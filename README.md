@@ -1,10 +1,12 @@
 # Vigilante
 
-Vigilante checks generated claims against cited evidence. Phase 01 delivers only the
+Vigilante checks generated claims against cited evidence. Phase 01 delivered the
 engineering foundation: a shared validation contract, semantic validators in two
-runtimes, a minimal API and a static web fixture page. There is **no retrieval, no
-model download, no training, no live search, no chat, no accounts and no deployment**
-in this phase.
+runtimes, a minimal API and a static web fixture page. Phase 02 adds reproducible
+lexical retrieval and terminal extractive answers over a pinned corpus. There is
+**no trained verifier yet, no model download, no training, no live search, no chat,
+no accounts and no deployment**. Retrieval answers are labeled unverified extracts:
+lexical overlap does not imply support.
 
 ## Actual capabilities
 
@@ -30,17 +32,32 @@ in this phase.
   It renders at build time and never calls the API.
 - A cross-runtime exchange check proving both runtimes accept the same bundles and
   reject every mutation with matching error categories.
+- Phase 02 retrieval (see `docs/retrieval.md`): a pinned-corpus manifest format
+  with content digests and provenance, deterministic 800/120 code point chunking,
+  BM25 ranking (`bm25-k1.2-b0.75-1`) over Unicode word-run tokens serialized as a
+  byte-reproducible JSON index, CLI commands `build` / `search` / `ask` / `show` /
+  `evaluate` / `demo`, extractive answers returned verbatim as labeled unverified
+  extracts with citations that `show` can reopen and digest-verify, abstention on
+  zero matching terms or no positive hit, and a frozen synthetic evaluation
+  (20 answerable questions, 6 unanswerable controls, pre-ranking 0/1/2 judgments,
+  nDCG@10, recall@10, abstention rates by class, false answers, warm p50/p95
+  search latency). The real-data Wikipedia gate is blocked pending explicit
+  network opt-in; the optional local generator comparison was not run because no
+  generator is approved.
 
 ## Structure
 
 ```
 contracts/v1/bundle.schema.json   Shared JSON Schema draft 2020-12 bundle
 services/api                      Python 3.12 API (FastAPI, uv, pytest, Ruff, mypy)
+services/api/app/retrieval        Phase 02 corpus, ranking, answers, evaluation, CLI
 apps/web                          Node 22 web app (Next.js, React, Ajv, ESLint, Prettier)
 tests/fixtures/valid              Shared valid fixture (example.invalid sources)
 tests/fixtures/invalid           One independent mutation per constraint + manifest
+tests/fixtures/retrieval          Synthetic retrieval corpus, frozen questions, judgments
+docs/retrieval.md                 Phase 02 retrieval reference and methodology
 scripts/exchange.py               Cross-runtime exchange check
-Makefile                          make setup / make check
+Makefile                          make setup / make check / retrieval-demo / retrieval-eval
 ```
 
 ## Setup
@@ -70,6 +87,18 @@ Runs every offline gate after setup; all must exit zero:
   (static export to `apps/web/out`)
 - Cross-runtime exchange: both runtimes validate every fixture and agree on
   every rejection category
+
+## Retrieval demo and evaluation
+
+```
+make retrieval-demo   # offline synthetic example: known question opens the
+                      # exact source, zero-overlap question abstains
+make retrieval-eval    # frozen evaluation on the pinned synthetic snapshot;
+                      # writes .retrieval/eval-report.json
+```
+
+See `docs/retrieval.md` for the corpus format, ranking contract, exact CLI
+commands, evaluation methodology and the blocked real-data gate.
 
 ## Running the API
 
@@ -111,8 +140,13 @@ standalone static page that needs no server and no API).
 ## Limitations
 
 - Phase 01 validates annotated examples only; verdicts are fixture data, not model
-  output, and nothing here performs retrieval or inference.
+  output.
+- Phase 02 answers are extractive and unverified: lexical overlap does not imply
+  support, and no trained verifier exists yet. Verification is planned, not
+  implemented.
 - `source_text` embeds the original source inside each passage for offline
   checking; this is a fixture convenience, not a production storage decision.
 - The web fixture page is a static export with no interactivity or API wiring.
+- The retrieval real-data gate (Wikipedia sample) is blocked pending explicit
+  network opt-in; evaluation results are synthetic-corpus results.
 - No authentication, rate limiting, deployment or observability yet.
