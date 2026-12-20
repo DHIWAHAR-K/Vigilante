@@ -102,8 +102,8 @@ make retrieval-demo        # offline synthetic example: known question opens the
                            # exact source, zero-overlap question abstains
 make retrieval-eval         # synthetic benchmark (explicit path overrides:
                            # CORPUS=, QUESTIONS=, JUDGMENTS=, REPORT=, SPLITS=)
-make retrieval-eval-real    # pinned Wikipedia benchmark (run
-                           # scripts/acquire_wikipedia.py first)
+make retrieval-eval-real    # pinned Wikipedia benchmark (first restore it:
+                           # python3 scripts/acquire_wikipedia.py --restore)
 ```
 
 See `docs/retrieval.md` for the corpus format, ranking contract, exact CLI

@@ -271,9 +271,21 @@ for the full provenance. Summary:
   — article content and the built index stay outside Git under
   `data/retrieval-wikipedia/` (gitignored). Only the manifest, questions and
   judgments are committed.
-- `python3 scripts/acquire_wikipedia.py` re-verifies every pinned digest
-  and fails on drift; `--bootstrap` re-pins current revisions (which
-  invalidates the frozen judgments and requires re-freezing).
+- The acquisition script separates three modes: local offline verification
+  (default), pinned restoration (`--restore`, network, fetches only the
+  exact recorded revisions from the read-only tracked manifest, verifies
+  both byte hashes before promoting anything, preserves the existing corpus
+  on failure, never re-pins, and is idempotent — a repeat run with valid
+  files fetches nothing), and intentional new-benchmark creation
+  (`--bootstrap`, local manifest only; the tracked manifest is never
+  written implicitly, only with the explicit `--write-tracked-manifest`
+  flag, which invalidates the frozen judgments).
+- Restoration was proven from an empty directory: the restored corpus is
+  byte-identical to the original (74 files), the local manifest is a byte
+  copy of the tracked authority, the rebuilt index matches the pinned
+  SHA-256 `1fa64280d74e0024039c4d28209e00231e414c22fd7668af01970ce78cd7dc2b`
+  (37 sources, 2,180 passages), and a development-only evaluation with the
+  restored files reproduced the frozen development metrics exactly.
 - No paid services, credentials, model downloads or publishing.
 
 ## Limitations and technical debt

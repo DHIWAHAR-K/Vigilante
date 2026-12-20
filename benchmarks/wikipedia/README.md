@@ -39,23 +39,52 @@ Wikipedia contributors. The recorded redistribution decision is
 redistributed in this repository. Only digests, revision URLs and
 provenance are committed.
 
-## Reproducing
+## Reproducing from a clean checkout
+
+The tracked manifest is the read-only authority. The corpus is restored
+locally with the pinned restoration mode — it fetches the exact recorded
+revisions only, never resolves current revisions and never rewrites pins:
 
 ```
-# 1. Acquire the pinned articles (public MediaWiki API, no credentials)
-python3 scripts/acquire_wikipedia.py            # verifies pinned digests
-python3 scripts/acquire_wikipedia.py --bootstrap  # re-pins current revisions
+# 1. Restore the frozen corpus into data/retrieval-wikipedia
+#    (network: public MediaWiki API, no credentials)
+python3 scripts/acquire_wikipedia.py --restore
 
-# 2. Evaluate (development first, then the single held-out run)
+# 2. Verify locally (offline; any drifted or missing source is named)
+python3 scripts/acquire_wikipedia.py
+
+# 3. Evaluate (development first, then the single held-out run)
 make retrieval-eval-real SPLITS=development
 make retrieval-eval-real
 ```
 
+Restore semantics:
+
+- Files already present and matching the pinned digests are kept; a repeat
+  run makes no network requests.
+- Both the raw and extracted byte hashes are verified **before** anything is
+  promoted; on any failure (unavailable historical revision, digest drift,
+  interrupted download) the run exits nonzero naming the affected source,
+  the existing corpus is preserved, and the pins are never re-written.
+- The local `manifest.json` is a byte copy of the tracked authority, so
+  snapshot IDs, passage IDs and judgments are exactly reproducible; a
+  restored corpus yields the pinned index SHA-256
+  `1fa64280d74e0024039c4d28209e00231e414c22fd7668af01970ce78cd7dc2b`
+  (37 sources, 2,180 passages).
+- `--data-dir` restores into any directory (for example an empty one, to
+  prove reproducibility from scratch without touching existing data).
+- If an exact historical extract can no longer be recovered, restoration
+  reports blocked and asks for approval of a deterministic replacement
+  benchmark; it never silently substitutes content or re-pins v1.
+
+Bootstrap (`--bootstrap`) is intentional new-benchmark creation only: it
+resolves current revisions and writes the **local** manifest. The tracked
+`benchmarks/wikipedia/manifest.json` is never written implicitly — that
+requires the explicit `--write-tracked-manifest` flag, which invalidates
+the frozen passage IDs and judgments.
+
 The acquisition script is polite (one request pair per article with a
 pause), uses no paid services, downloads no models and publishes nothing.
-Re-running the default mode verifies that every pinned revision still
-yields the recorded digests and fails loudly on drift.
-
 The evaluation reports are written to `.retrieval/real-eval-report.json`
 (outside Git) and are quoted in the pull request; synthetic results are
 reported separately and never substituted.
