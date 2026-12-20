@@ -1,0 +1,63 @@
+{
+  "schema_version": "1",
+  "questions": [
+    {
+      "id": "q-nul",
+      "text": "Do the null-identity sources agree?",
+      "status": "answered"
+    }
+  ],
+  "passages": [
+    {
+      "id": "a:b\u0000c:22:31",
+      "snapshot_id": "a",
+      "source_id": "b\u0000c",
+      "source_url": "https://one.example.invalid/nul",
+      "source_text": "The first source says one thing clearly.",
+      "start": 22,
+      "end": 31,
+      "text": "one thing",
+      "retrieval_score": 0.9,
+      "retriever_version": "fixture-retriever-0.1.0"
+    },
+    {
+      "id": "a\u0000b:c:26:39",
+      "snapshot_id": "a\u0000b",
+      "source_id": "c",
+      "source_url": "https://two.example.invalid/nul",
+      "source_text": "The second source notes a separate fact entirely.",
+      "start": 26,
+      "end": 39,
+      "text": "separate fact",
+      "retrieval_score": 0.86,
+      "retriever_version": "fixture-retriever-0.1.0"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim-nul",
+      "question_id": "q-nul",
+      "text": "The sources describe distinct facts.",
+      "passage_ids": [
+        "a:b\u0000c:22:31",
+        "a\u0000b:c:26:39"
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "claim_id": "claim-nul",
+      "passage_id": "a:b\u0000c:22:31",
+      "label": "supported",
+      "score": 0.91,
+      "model_version": "fixture-annotator-0.1.0"
+    },
+    {
+      "claim_id": "claim-nul",
+      "passage_id": "a:b\u0000c:22:31",
+      "label": "supported",
+      "score": 0.91,
+      "model_version": "fixture-annotator-0.1.0"
+    }
+  ]
+}

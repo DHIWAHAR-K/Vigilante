@@ -1,0 +1,53 @@
+# Secrets and local environment files (the example is kept)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local plans and private notes
+plans/
+notes/
+*.private.md
+
+# Dependencies
+node_modules/
+.venv/
+
+# Caches
+.cache/
+.npm/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+*.pyc
+__pycache__/
+.eslintcache/
+coverage/
+.coverage
+
+# Builds and generated output
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+
+# Datasets, model artifacts and checkpoints
+data/
+datasets/
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+
+# Local tooling
+.tools/
+
+# Operating system
+.DS_Store
+Thumbs.db

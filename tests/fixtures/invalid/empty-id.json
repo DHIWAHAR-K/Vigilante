@@ -1,0 +1,127 @@
+{
+  "schema_version": "1",
+  "questions": [
+    {
+      "id": "",
+      "text": "When did Starlight Hill Observatory open?",
+      "status": "answered"
+    },
+    {
+      "id": "q-architect",
+      "text": "Who was the architect of Starlight Hill Observatory?",
+      "status": "abstained"
+    },
+    {
+      "id": "q-funding",
+      "text": "Is Starlight Hill Observatory publicly funded?",
+      "status": "answered"
+    },
+    {
+      "id": "q-tours",
+      "text": "Does Starlight Hill Observatory offer public tours?",
+      "status": "answered"
+    }
+  ],
+  "passages": [
+    {
+      "id": "snap-2026-12-01:src-observatory-history:27:41",
+      "snapshot_id": "snap-2026-12-01",
+      "source_id": "src-observatory-history",
+      "source_url": "https://history.example.invalid/starlight-hill",
+      "source_text": "Starlight Hill Observatory opened in 1998 after a decade of planning. The idea came from a local astronomy club.",
+      "start": 27,
+      "end": 41,
+      "text": "opened in 1998",
+      "retrieval_score": 0.97,
+      "retriever_version": "fixture-retriever-0.1.0"
+    },
+    {
+      "id": "snap-2026-12-01:src-observatory-history:89:111",
+      "snapshot_id": "snap-2026-12-01",
+      "source_id": "src-observatory-history",
+      "source_url": "https://history.example.invalid/starlight-hill",
+      "source_text": "Starlight Hill Observatory opened in 1998 after a decade of planning. The idea came from a local astronomy club.",
+      "start": 89,
+      "end": 111,
+      "text": "a local astronomy club",
+      "retrieval_score": 0.88,
+      "retriever_version": "fixture-retriever-0.1.0"
+    },
+    {
+      "id": "snap-2026-12-02:src-observatory-tours:34:54",
+      "snapshot_id": "snap-2026-12-02",
+      "source_id": "src-observatory-tours",
+      "source_url": "https://tours.example.invalid/starlight-hill",
+      "source_text": "🌠 Starlight Hill Observatory runs free night-sky tours every clear evening. Bring a coat.",
+      "start": 34,
+      "end": 54,
+      "text": "free night-sky tours",
+      "retrieval_score": 0.93,
+      "retriever_version": "fixture-retriever-0.1.0"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim-opening-1998",
+      "question_id": "q-opening",
+      "text": "Starlight Hill Observatory opened in 1998.",
+      "passage_ids": [
+        "snap-2026-12-01:src-observatory-history:27:41"
+      ]
+    },
+    {
+      "id": "claim-opening-1989",
+      "question_id": "q-opening",
+      "text": "Starlight Hill Observatory opened in 1989.",
+      "passage_ids": [
+        "snap-2026-12-01:src-observatory-history:27:41"
+      ]
+    },
+    {
+      "id": "claim-public-funding",
+      "question_id": "q-funding",
+      "text": "Starlight Hill Observatory is publicly funded.",
+      "passage_ids": [
+        "snap-2026-12-01:src-observatory-history:89:111"
+      ]
+    },
+    {
+      "id": "claim-free-tours",
+      "question_id": "q-tours",
+      "text": "The observatory offers free night-sky tours.",
+      "passage_ids": [
+        "snap-2026-12-02:src-observatory-tours:34:54"
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "claim_id": "claim-opening-1998",
+      "passage_id": "snap-2026-12-01:src-observatory-history:27:41",
+      "label": "supported",
+      "score": 0.97,
+      "model_version": "fixture-annotator-0.1.0"
+    },
+    {
+      "claim_id": "claim-opening-1989",
+      "passage_id": "snap-2026-12-01:src-observatory-history:27:41",
+      "label": "contradicted",
+      "score": 0.96,
+      "model_version": "fixture-annotator-0.1.0"
+    },
+    {
+      "claim_id": "claim-public-funding",
+      "passage_id": "snap-2026-12-01:src-observatory-history:89:111",
+      "label": "insufficient",
+      "score": 0.41,
+      "model_version": "fixture-annotator-0.1.0"
+    },
+    {
+      "claim_id": "claim-free-tours",
+      "passage_id": "snap-2026-12-02:src-observatory-tours:34:54",
+      "label": "supported",
+      "score": 0.93,
+      "model_version": "fixture-annotator-0.1.0"
+    }
+  ]
+}
