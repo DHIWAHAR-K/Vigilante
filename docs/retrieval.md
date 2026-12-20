@@ -274,7 +274,8 @@ for the full provenance. Summary:
 - The acquisition script separates three modes: local offline verification
   (default), pinned restoration (`--restore`, network, fetches only the
   exact recorded revisions from the read-only tracked manifest, verifies
-  both byte hashes before promoting anything, preserves the existing corpus
+  both byte hashes before promoting anything, promotes atomically per file
+  so a destination is never a partial copy, preserves the existing corpus
   on failure, never re-pins, and is idempotent — a repeat run with valid
   files fetches nothing), and intentional new-benchmark creation
   (`--bootstrap`, local manifest only; the tracked manifest is never

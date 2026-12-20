@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -273,6 +274,25 @@ def bootstrap(data_dir: Path, write_tracked: bool = False) -> int:
     return 0
 
 
+def _promote(staged_file: Path, destination: Path) -> None:
+    """Atomically move a fully verified staged file into place.
+
+    The staging area lives inside the destination corpus directory, so the
+    rename stays on one filesystem and a destination is only ever the
+    complete previous file or the complete verified new file, never a
+    partial copy.
+    """
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(staged_file, destination)
+
+
+def _atomic_write(path: Path, payload: bytes) -> None:
+    """Atomically write a file via a temporary sibling and rename."""
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_bytes(payload)
+    os.replace(temporary, path)
+
+
 def _local_files_valid(data_dir: Path, record: dict[str, Any]) -> bool:
     raw = data_dir / record["raw_path"]
     extracted = data_dir / record["extracted_path"]
@@ -375,11 +395,25 @@ def restore(data_dir: Path, authority_path: Path) -> int:
             staged.append((staged_extracted, data_dir / record["extracted_path"]))
             time.sleep(REQUEST_PAUSE_SECONDS)
 
-        # Everything verified: promote the staged files, then the manifest.
-        for staged_file, destination in staged:
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(staged_file, destination)
-        (data_dir / "manifest.json").write_bytes(tracked_bytes)
+        # Everything verified: promote the staged files atomically, then the
+        # manifest. A destination only ever holds the complete previous file
+        # or the complete verified new file, never a partial copy.
+        promoted = 0
+        try:
+            for staged_file, destination in staged:
+                _promote(staged_file, destination)
+                promoted += 1
+            _atomic_write(data_dir / "manifest.json", tracked_bytes)
+        except OSError as error:
+            print(
+                f"FAIL promotion interrupted after {promoted} of {len(staged)} "
+                f"verified files: {error}; already promoted files are complete "
+                "and pin-verified, nothing partial was written; run local "
+                "verification (default mode) to see what is missing and run "
+                "--restore again to resume",
+                file=sys.stderr,
+            )
+            return 1
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 

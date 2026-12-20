@@ -63,9 +63,15 @@ Restore semantics:
 - Files already present and matching the pinned digests are kept; a repeat
   run makes no network requests.
 - Both the raw and extracted byte hashes are verified **before** anything is
-  promoted; on any failure (unavailable historical revision, digest drift,
-  interrupted download) the run exits nonzero naming the affected source,
-  the existing corpus is preserved, and the pins are never re-written.
+  promoted; promotion itself is atomic per file (rename within the corpus
+  directory), so a destination only ever holds the complete previous file
+  or the complete verified new file, never a partial copy. On any failure
+  (unavailable historical revision, digest drift, interrupted download, or
+  a disk error during promotion) the run exits nonzero naming the affected
+  source, the existing corpus is preserved, already promoted files remain
+  complete and pin-verified, and the pins are never re-written; local
+  verification after an interruption names what is missing and a further
+  `--restore` resumes.
 - The local `manifest.json` is a byte copy of the tracked authority, so
   snapshot IDs, passage IDs and judgments are exactly reproducible; a
   restored corpus yields the pinned index SHA-256

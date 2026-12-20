@@ -377,6 +377,69 @@ def test_local_verification_detects_drift(
     assert "wiki-article-a" in error
 
 
+def test_restore_promotion_failure_is_atomic_and_resumable(
+    acquire: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A disk error mid-promotion leaves complete files, never partial ones."""
+    authority, payloads = _authority(tmp_path)
+    data_dir = tmp_path / "promotion-failure"
+    _install_mock(monkeypatch, payloads)
+
+    real_promote = acquire._promote
+    promoted: list[Path] = []
+
+    def failing_promote(staged_file: Path, destination: Path) -> None:
+        if promoted:
+            raise OSError("simulated disk failure during promotion")
+        promoted.append(destination)
+        real_promote(staged_file, destination)
+
+    monkeypatch.setattr(acquire, "_promote", failing_promote)
+    exit_code = acquire.main(
+        ["--restore", "--data-dir", str(data_dir), "--benchmark-manifest", str(authority)]
+    )
+    assert exit_code == 1
+    error = capsys.readouterr().err
+    assert "promotion" in error or "interrupted" in error
+
+    # Exactly one file was promoted: it exists, complete and pin-verified.
+    promoted_file = promoted[0]
+    assert promoted_file.exists()
+    manifest = json.loads(authority.read_text(encoding="utf-8"))
+    for record in manifest["sources"]:
+        for key in ("raw_path", "extracted_path"):
+            path = data_dir / record[key]
+            if path.exists():
+                digest_field = "raw_sha256" if "raw" in key else "extracted_sha256"
+                assert hashlib.sha256(path.read_bytes()).hexdigest() == record[digest_field], (
+                    f"partial or corrupt promoted file: {path}"
+                )
+    # No partial destination files: anything not promoted is simply absent.
+    expected_files = 4
+    existing = [p for p in data_dir.rglob("*") if p.is_file()]
+    assert len(existing) == 1  # only the first promoted file
+    # The manifest was not written; staging was cleaned.
+    assert not (data_dir / "manifest.json").exists()
+    assert not (data_dir / ".restore-staging").exists()
+
+    # Verify locally after interruption: names the problem and suggests restore.
+    exit_code = acquire.main(["--data-dir", str(data_dir)])
+    assert exit_code == 1
+    assert "restore" in capsys.readouterr().err
+
+    # Resume: a fresh restore with working promotion completes the corpus.
+    monkeypatch.setattr(acquire, "_promote", real_promote)
+    exit_code = acquire.main(
+        ["--restore", "--data-dir", str(data_dir), "--benchmark-manifest", str(authority)]
+    )
+    assert exit_code == 0
+    assert len([p for p in data_dir.rglob("*") if p.is_file()]) == expected_files + 1
+    assert (data_dir / "manifest.json").read_bytes() == authority.read_bytes()
+
+
 def test_bootstrap_does_not_write_tracked_manifest_without_flag(
     acquire: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
