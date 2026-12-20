@@ -3,7 +3,7 @@ SHELL := /bin/bash
 # Next.js telemetry stays disabled for every target in this file.
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: setup check python-checks web-checks exchange
+.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval
 
 ## setup: install locked dependencies for both runtimes (requires network once)
 setup:
@@ -32,3 +32,17 @@ web-checks:
 ## exchange: cross-runtime fixture round-trip and rejection-category comparison
 exchange:
 	cd services/api && uv run --no-sync python ../../scripts/exchange.py
+
+## retrieval-demo: offline synthetic retrieval example (build, ask, abstain)
+retrieval-demo:
+	cd services/api && uv run --no-sync python -m app.retrieval.cli demo \
+		--corpus ../../tests/fixtures/retrieval/corpus
+
+## retrieval-eval: run the frozen retrieval evaluation on the pinned synthetic snapshot
+retrieval-eval:
+	cd services/api && uv run --no-sync python -m app.retrieval.cli evaluate \
+		--corpus ../../tests/fixtures/retrieval/corpus \
+		--questions ../../tests/fixtures/retrieval/questions.json \
+		--judgments ../../tests/fixtures/retrieval/judgments.json \
+		--report ../../.retrieval/eval-report.json \
+		--index-out ../../.retrieval/eval-index.json

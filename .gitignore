@@ -45,6 +45,13 @@ checkpoints/
 *.pt
 *.pth
 
+# Generated retrieval indexes and evaluation reports
+.retrieval/
+
+# Raw and extracted corpus material stays outside Git
+raw/
+extracted/
+
 # Local tooling
 .tools/
 
