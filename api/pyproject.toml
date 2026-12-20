@@ -1,0 +1,50 @@
+[project]
+name = "vigilante-api"
+version = "0.1.0"
+description = "Vigilante citation service - Phase 01 engineering foundation"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "jsonschema>=4.23",
+    "pydantic>=2.9",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "datamodel-code-generator>=0.30",
+    "httpx>=0.28",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.9",
+    "types-jsonschema>=4.23",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py313"
+src = ["."]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/contracts/v1.py" = ["E501"]  # generated file; edit the schema, not the output
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "."
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["jsonschema.*"]
+disallow_untyped_calls = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
