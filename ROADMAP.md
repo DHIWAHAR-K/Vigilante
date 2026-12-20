@@ -14,12 +14,12 @@ Tick tasks when their evidence is available. The reviewer checks the final box i
 
 - [ ] Reviewer reran acceptance; record PR and evidence here before merge.
 
-Platform · Start here · contracts/ and tests/fixtures/
+Platform · Start here · contracts/ and tests/fixtures/ · PR: [#1](https://github.com/DHIWAHAR-K/Vigilante/pull/1)
 
-- [ ] Create a Python service, a web app and a shared test command. Document setup for the M3 Max and a CPU-only test path.
-- [ ] Define versioned records for questions, passages, claims and verdicts. Include stable source IDs, text offsets, scores and model versions.
-- [ ] Add a tiny offline fixture with one supported claim, one contradiction and one question with no evidence.
-- [ ] **Acceptance:** Pass a round-trip contract test and reject a citation pointing to a missing passage.
+- [x] Create a Python service, a web app and a shared test command. Document setup for the M3 Max and a CPU-only test path.
+- [x] Define versioned records for questions, passages, claims and verdicts. Include stable source IDs, text offsets, scores and model versions.
+- [x] Add a tiny offline fixture with one supported claim, one contradiction and one question with no evidence.
+- [x] **Acceptance:** Pass a round-trip contract test and reject a citation pointing to a missing passage.
 
 ## 02 · Build a searchable corpus
 
