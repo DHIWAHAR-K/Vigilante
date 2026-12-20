@@ -2,9 +2,11 @@
 
 Phase 02 adds reproducible lexical retrieval and terminal extractive answers on
 top of the Phase 01 validation contract. Everything runs offline with the
-standard library only. This document is the complete reference: corpus format,
-identity rules, ranking, the CLI, the evaluation methodology, and the blocked
-real-data gate.
+standard library only, except the one-time acquisition of the pinned
+Wikipedia benchmark, which uses the public MediaWiki API with explicit owner
+opt-in. This document is the complete reference: corpus format, identity
+rules, ranking, the CLI, the evaluation methodology, both benchmarks, and
+provenance.
 
 Answers produced by this phase are **unverified extracts**: lexical overlap does
 not imply support, and no verifier exists yet. Retrieval output never enters the
@@ -23,16 +25,23 @@ returned.
   (`bm25-k1.2-b0.75-1`), serialized as a sorted, byte-reproducible JSON index.
 - Terminal commands: `build`, `search`, `ask`, `show`, `evaluate`, `demo`
   (`services/api/app/retrieval/cli.py`).
-- A frozen synthetic evaluation: 20 answerable questions (10 development,
-  10 held-out), 6 unanswerable controls, manual 0/1/2 judgments made before any
-  ranking run, nDCG@10 / recall@10 / abstention / false-answer metrics, and
-  warm search latency percentiles.
+- Two frozen benchmarks, reported separately and never mixed:
+  - Synthetic benchmark v2 (`synthetic-retrieval-v2`): 9 original sources in
+    6 entity-level families, 38 questions. The v1 results are retained as
+    historical only.
+  - Real benchmark (`wikipedia-retrieval-v1`): 37 pinned English Wikipedia
+    articles in 6 families across 3 subjects, 26 questions.
+- An evaluation harness with entity-level family discipline, split-separated
+  scoring, per-query failure recording, nDCG@10 / recall@10 / abstention /
+  false-answer metrics, and warm search latency percentiles.
 
 ## Corpus manifest
 
 A corpus is a directory containing `manifest.json` and the extracted text
 files it references. The committed synthetic corpus lives in
-`tests/fixtures/retrieval/corpus/`. Each source record must contain:
+`tests/fixtures/retrieval/corpus/`; the Wikipedia corpus is materialized
+locally under `data/retrieval-wikipedia/` (outside Git) from
+`benchmarks/wikipedia/manifest.json`. Each source record must contain:
 
 | Field | Meaning |
 | --- | --- |
@@ -94,7 +103,8 @@ outside the BMP is handled correctly.
 
 Run from `services/api` (or use the Makefile targets below). Every command
 prints one JSON document. Exit codes: 0 success (an abstained answer is a
-valid outcome), 1 data or integrity failure, 2 usage error.
+valid outcome), 1 data or integrity failure or an incomplete evaluation, 2
+usage error.
 
 ```
 # Build an index from a corpus directory
@@ -120,32 +130,42 @@ uv run python -m app.retrieval.cli show \
   --manifest ../../tests/fixtures/retrieval/corpus/manifest.json \
   --passage-id "<passage id from ask>"
 
-# Evaluate: frozen questions and judgments, report written to --report
+# Evaluate: frozen questions and judgments, report written to --report.
+# Score development first, then the single held-out run.
 uv run python -m app.retrieval.cli evaluate \
   --corpus ../../tests/fixtures/retrieval/corpus \
   --questions ../../tests/fixtures/retrieval/questions.json \
   --judgments ../../tests/fixtures/retrieval/judgments.json \
-  --report ../../.retrieval/eval-report.json
+  --report ../../.retrieval/eval-report.json --splits development
 ```
 
-Make targets:
+Make targets (all paths are explicit local overrides):
 
 ```
-make retrieval-demo   # offline synthetic example: known question opens the
-                      # exact source; zero-overlap question abstains
-make retrieval-eval    # run the frozen evaluation on the pinned snapshot and
-                      # write .retrieval/eval-report.json
+make retrieval-demo        # offline synthetic example: known question opens the
+                           # exact source; zero-overlap question abstains
+make retrieval-eval        # synthetic benchmark, defaults below; override with
+                           # make retrieval-eval CORPUS=... QUESTIONS=... \
+                           #   JUDGMENTS=... REPORT=... SPLITS=...
+make retrieval-eval-real   # Wikipedia benchmark via data/retrieval-wikipedia
 ```
+
+`retrieval-eval` defaults to the committed synthetic fixtures and writes
+`.retrieval/eval-report.json`; `retrieval-eval-real` evaluates the locally
+acquired Wikipedia snapshot and writes `.retrieval/real-eval-report.json`.
+The two reports are separate and never substituted for each other; the
+`--corpus-kind` label and the recorded input hashes keep them distinguishable.
 
 ## Evaluation methodology
 
-Frozen inputs live in `tests/fixtures/retrieval/`:
+Frozen inputs live in `tests/fixtures/retrieval/` (synthetic) and
+`benchmarks/wikipedia/` (real):
 
-- `questions.json` — 20 answerable questions (10 development, 10 held-out)
-  and 6 unanswerable controls (3 development, 3 held-out) over three subject
-  families (observatory, reef, railway).
+- `questions.json` — per split at least 10 answerable questions and at least
+  3 unanswerable controls. Controls may declare the `family` they reference.
 - `judgments.json` — manual passage grades 0/1/2 with the rubric below, the
-  corpus snapshot IDs, and a canonical SHA-256 over the judgment content.
+  corpus snapshot IDs, the source-to-family mapping, and a canonical SHA-256
+  over the judgment content.
 
 Judgment rubric (written before any ranking results were inspected):
 
@@ -158,64 +178,119 @@ Judgment rubric (written before any ranking results were inspected):
 
 Discipline enforced by the code:
 
-- Source families are disjoint across splits: a source judged for one split
-  never appears in the other.
-- Dangling passage IDs and answerable questions without a positive judgment
-  are rejected; the judgment file's integrity hash is verified.
-- The held-out split is evaluated once, after development only. The lexical
-  ranker has no tunable parameters, so no tuning was performed.
+- **Families are entities or related article groups**, never broad subjects
+  or individual filenames. The judgment file carries an explicit
+  source-to-family mapping that must cover every corpus source exactly.
+  A family never spans both splits — distinct document IDs of the same entity
+  do not separate families — and a control linked to a family must sit in
+  that family's split. Held-out scores therefore measure retrieval on
+  unseen families.
+- Development execution and held-out scoring are separate: the caller
+  scores development first (`--splits development`) and held-out exactly
+  once, after development only. All frozen inputs (split minimums, family
+  coverage, judgment integrity, dangling IDs, positive judgments, snapshot
+  IDs) are validated before any split runs. The ranker has no tunable
+  parameters, so no tuning was performed and settings were frozen before
+  the final held-out run.
+- **Query-local retrieval or usage errors are recorded by question ID and
+  the run continues**; the report exposes failed counts and metric
+  denominators, is marked `incomplete`, and the CLI exits nonzero. Manifest
+  and index integrity failures remain fatal.
 - Metrics: mean nDCG@10 over answerable questions (gain `2^rel - 1`,
-  discount `log2(rank + 1)`), recall@10, per-query results with miss lists,
-  abstention rates separately for answerable and unanswerable classes, and
-  false answers (answering an unanswerable control, or answering an
-  answerable question with a passage judged 0 or unjudged).
+  discount `log2(rank + 1)`), recall@10, per-query results with the frozen
+  question text, split and class plus miss lists, abstention rates
+  separately for answerable and unanswerable classes, and false answers
+  (answering an unanswerable control, or answering an answerable question
+  with a passage judged 0 or unjudged).
+- The report binds its inputs: benchmark version, canonical hashes of the
+  frozen questions, judgments and family mapping, and the corpus manifest
+  digest.
 - Latency: warm search p50/p95 over five timed repeats per query after one
   warmup, excluding index load and answer generation, with hardware, index
   size, build time and counts recorded.
 - Failures are preserved in the report. No quality threshold is asserted.
 
-Run `make retrieval-eval` and read `.retrieval/eval-report.json` for the
-current numbers. Results are synthetic-corpus results; real-data results are
-reported separately once the gate below is opened.
+## Results
 
-## Real-data gate (blocked)
+Numbers below were produced by the commands shown; reports live outside Git
+under `.retrieval/`. The synthetic benchmark v2 replaced v1 (which grouped
+by document rather than entity); v1 results (dev nDCG 0.888, held 0.973)
+are historical only and not comparable.
 
-The specification requires a bounded English Wikipedia sample of at least 30
-articles across three subjects, pinned to exact revision URLs, with rights
-checked before download or publication. Network acquisition requires explicit
-opt-in, which has not been given, so this gate is **blocked** and reported as
-blocked rather than substituting fixture scores.
+### Synthetic benchmark v2 (`synthetic-retrieval-v2`)
 
-Reproducible preparation instructions (to execute only after opt-in):
+9 sources, 6 families (3 development, 3 held-out), 28 passages.
+Development: 20 answerable + 5 controls. Held-out: 10 answerable + 3
+controls, all over held-out entities unseen in development.
 
-1. For each article, resolve the pinned revision URL
-   `https://en.wikipedia.org/w/index.php?title=<title>&oldid=<oldid>` and
-   fetch wikitext via the MediaWiki API
-   (`action=parse&oldid=<oldid>&prop=wikitext`), recording `oldid`.
-2. Save the raw wikitext under `raw/` and the extracted plain text under
-   `extracted/` (both outside Git). Extraction is plaintext rendering of the
-   wikitext with references and templates stripped; record the extractor
-   version.
-3. Record per source: acquisition method, timestamp, attribution
-   (Wikipedia contributors), license URL
-   `https://creativecommons.org/licenses/by-sa/4.0/`, and the redistribution
-   decision. Wikipedia text is CC BY-SA 4.0; redistribution is permitted
-   only with attribution and the same license, and the decision must be
-   reviewed before committing any text.
-4. Compute `raw_sha256` and `extracted_sha256`, then write manifest records
-   and commit only the manifest, judgments and these instructions.
+| Split | nDCG@10 | Recall@10 | Abstain (answerable) | Abstain (unanswerable) | False answers (ans. / unans.) |
+| --- | --- | --- | --- | --- | --- |
+| development | 0.9284 | 1.000 | 0.000 | 0.200 | 2 / 4 |
+| held_out | 0.8909 | 1.000 | 0.000 | 0.333 | 2 / 2 |
+
+Warm search p50 0.023 ms / p95 0.029 ms (190 samples, 28-passage index).
+
+### Real benchmark (`wikipedia-retrieval-v1`)
+
+37 pinned articles, 6 families (3 development, 3 held-out), 2180 passages,
+25.6 MB index, build ~0.1 s. Development: 10 answerable + 3 controls.
+Held-out: 10 answerable + 3 controls, over unseen families.
+
+| Split | nDCG@10 | Recall@10 | Abstain (answerable) | Abstain (unanswerable) | False answers (ans. / unans.) |
+| --- | --- | --- | --- | --- | --- |
+| development | 0.6648 | 0.750 | 0.000 | 0.000 | 5 / 3 |
+| held_out | 0.5859 | 0.750 | 0.000 | 0.000 | 6 / 3 |
+
+Warm search p50 1.08 ms / p95 1.37 ms (130 samples) on macOS arm64
+(Apple M3 Max). Development was scored first; the ranker was frozen before
+the single held-out run; no tuning was performed.
+
+Honest findings on real data: recall@10 drops to 0.75 because long articles
+push gold passages below rank 10 (e.g. the Snowdon gauge fact sits 12,920
+code points into its article); every unanswerable control is answered
+because stopword overlap always yields a positive BM25 score, so the
+extractive baseline cannot abstain on real corpora without a threshold; and
+roughly half the answerable questions are answered from a passage not judged
+positive even when the gold passage is retrieved. Miss examples:
+`dev-mars-moons` and `held-spermwhale-diet` (gold passage outside the top
+10), `held-snowdon-gauge` (gold at rank > 10), `dev-parrotfish-diet`
+(nDCG 0.264). No quality threshold is asserted; these numbers are the
+un-tuned lexical baseline.
+
+## Real-data acquisition (Wikipedia)
+
+Acquired with explicit owner opt-in; see `benchmarks/wikipedia/README.md`
+for the full provenance. Summary:
+
+- 37 articles pinned to permanent revision URLs (`oldid`), fetched through
+  the public MediaWiki API (`action=parse&prop=wikitext` for raw,
+  `action=query&prop=extracts&explaintext` for the plain-text extract,
+  extractor version `wikipedia-textextracts-1`).
+- Rights verified before use: English Wikipedia text is CC BY-SA 4.0,
+  attribution "Wikipedia contributors", redistribution decision `restricted`
+  — article content and the built index stay outside Git under
+  `data/retrieval-wikipedia/` (gitignored). Only the manifest, questions and
+  judgments are committed.
+- `python3 scripts/acquire_wikipedia.py` re-verifies every pinned digest
+  and fails on drift; `--bootstrap` re-pins current revisions (which
+  invalidates the frozen judgments and requires re-freezing).
+- No paid services, credentials, model downloads or publishing.
 
 ## Limitations and technical debt
 
 - Lexical overlap does not imply support; BM25 has no notion of entailment.
-  Controls that share only stopwords with the corpus are answered and show up
-  as false answers. This is reported honestly, not thresholded away.
-- Abstention happens only on zero matching terms or no positive hit; there
-  is no calibrated confidence.
+  On the real corpus every unanswerable control is answered (stopword
+  overlap yields positive scores), so abstention is 0 there; abstention only
+  triggers on zero matching terms or no positive hit.
+- Long documents push gold passages below rank 10 (recall@10 0.75 on the
+  real corpus); no passage re-ranking or windowing beyond the fixed chunker.
 - The optional local-generator comparison is not run: no approved local
   generator exists. Opting in requires separate model approval; there is no
   automatic model installation, API key use or remote fallback.
-- The index stores full source text per source and per-passage text, which
-  duplicates content; acceptable at this corpus size, not designed to scale.
+- The index stores full source text per source and per-passage text
+  (25.6 MB for the Wikipedia corpus); acceptable for evaluation, not
+  designed to scale.
 - Only English word runs are tokenized; no stemming, synonyms or
   cross-lingual handling.
+- Judgments cover the frozen question set only; the unjudged-as-zero policy
+  means unjudged retrieved passages count against nDCG.
