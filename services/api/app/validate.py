@@ -137,7 +137,12 @@ def _check_passage_ids(passages: list[Any]) -> None:
             raise BundleValidationError(E_PASSAGE_ID, f"/passages/{i}/snapshot_id")
         if ":" in source_id:
             raise BundleValidationError(E_PASSAGE_ID, f"/passages/{i}/source_id")
-        expected_id = f"{snapshot_id}:{source_id}:{passage['start']}:{passage['end']}"
+        # The schema guarantees integral values, but JSON preserves each
+        # token's numeric form: 27, 27.0 and 2.7e1 all arrive here and must
+        # format as "27". Cast to int without mutating the document.
+        start = int(passage["start"])
+        end = int(passage["end"])
+        expected_id = f"{snapshot_id}:{source_id}:{start}:{end}"
         if passage["id"] != expected_id:
             raise BundleValidationError(E_PASSAGE_ID, f"/passages/{i}/id")
 
@@ -159,8 +164,10 @@ def _check_source_metadata(passages: list[Any]) -> None:
 def _check_offsets(passages: list[Any]) -> None:
     for i, passage in enumerate(passages):
         source_text = passage["source_text"]
-        start = passage["start"]
-        end = passage["end"]
+        # Schema-verified integral values; cast for bounds and slicing so
+        # integral float tokens (27.0, 2.7e1) behave exactly like 27.
+        start = int(passage["start"])
+        end = int(passage["end"])
         if end > len(source_text):
             raise BundleValidationError(E_OFFSETS, f"/passages/{i}/end")
         if start >= end:
