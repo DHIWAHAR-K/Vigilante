@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.claims {
+  padding-left: 1.25rem;
+  line-height: 2;
+}
+
+.verdict {
+  font-size: 0.8rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid currentcolor;
+}
+
+.verdict-unverified {
+  color: #8a6d00;
+}
+
+.verdict-supported {
+  color: #1a7f37;
+}
+
+.verdict-contradicted {
+  color: #b42318;
+}
+
+.verdict-insufficient_evidence {
+  color: #57606a;
+}
+
+.expected,
+.no-citation {
+  font-size: 0.8rem;
+  color: #57606a;
+  margin-left: 0.5rem;
+}
+
+.citation-links button {
+  margin-left: 0.35rem;
+  cursor: pointer;
+}
+
+.passage {
+  font-size: 1.1rem;
+  line-height: 1.8;
+}
+
+.passage mark {
+  background: #ffd33d;
+  color: #1f2328;
+  padding: 0.1rem 0.15rem;
+  border-radius: 0.2rem;
+}
+
+.connection-connected {
+  color: #1a7f37;
+}
+
+.connection-unavailable {
+  color: #b42318;
+}
+
+.meta {
+  font-size: 0.85rem;
+  color: #57606a;
+}

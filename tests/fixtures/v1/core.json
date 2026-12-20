@@ -1,0 +1,70 @@
+{
+  "schema_version": "v1",
+  "bundle_id": "phase01-core",
+  "questions": [
+    {
+      "id": "q1",
+      "text": "When did Orbit launch?"
+    },
+    {
+      "id": "q2",
+      "text": "When did Nimbus reach orbit?"
+    }
+  ],
+  "passages": [
+    {
+      "id": "p1",
+      "source_id": "s1",
+      "source_url": "https://example.com/articles/orbit-launch",
+      "text": "Orbit launched in 2024.",
+      "article_start": 0,
+      "article_end": 23
+    },
+    {
+      "id": "p2",
+      "source_id": "s2",
+      "source_url": "https://example.com/articles/liftoff-log",
+      "text": "The rocket 🚀 lifted off in 2025.",
+      "article_start": 0,
+      "article_end": 32
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "question_id": "q1",
+      "text": "Orbit launched in 2024.",
+      "citations": [{ "passage_id": "p1", "start": 18, "end": 22 }]
+    },
+    {
+      "id": "c2",
+      "question_id": "q1",
+      "text": "Orbit launched in 2023.",
+      "citations": [{ "passage_id": "p1", "start": 18, "end": 22 }]
+    },
+    {
+      "id": "c3",
+      "question_id": "q2",
+      "text": "Nimbus reached orbit in 2024.",
+      "citations": []
+    },
+    {
+      "id": "c4",
+      "question_id": "q1",
+      "text": "The rocket lifted off in 2025.",
+      "citations": [{ "passage_id": "p2", "start": 27, "end": 31 }]
+    }
+  ],
+  "verdicts": [
+    { "claim_id": "c1", "status": "unverified" },
+    { "claim_id": "c2", "status": "unverified" },
+    { "claim_id": "c3", "status": "unverified" },
+    { "claim_id": "c4", "status": "unverified" }
+  ],
+  "expected": {
+    "c1": "supported",
+    "c2": "contradicted",
+    "c3": "insufficient_evidence",
+    "c4": "supported"
+  }
+}
