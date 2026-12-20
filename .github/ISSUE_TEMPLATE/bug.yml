@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a defect in Vigilante
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear description of the defect.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands or requests that trigger the defect.
+      placeholder: |
+        curl -X POST http://127.0.0.1:8000/v1/validate --data @bundle.json
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the error code and JSON Pointer path when the validator rejects a bundle.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, Node version, uv version, commit SHA.
+      placeholder: |
+        macOS 15, Python 3.12.16, Node 22.23.2, uv 0.13.4, c9ea019
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Preflight
+      options:
+        - label: I ran `make check` and the failure reproduces on a clean checkout
+          required: false
