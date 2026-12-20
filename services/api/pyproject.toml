@@ -37,3 +37,7 @@ files = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Import the app package from the project directory directly. This keeps
+# the test suite independent of the editable-install .pth hook, which some
+# sandboxed macOS environments mark hidden (Python skips hidden .pth files).
+pythonpath = ["."]
