@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,6 +16,63 @@ const manifest: Record<string, string> = JSON.parse(
 test("valid fixture passes", () => {
   const result = validateDocument(readFileSync(validPath, "utf8"));
   assert.deepEqual(result, { valid: true });
+});
+
+test("every valid fixture passes", () => {
+  const validDir = join(fixturesRoot, "valid");
+  for (const file of readdirSync(validDir)) {
+    if (file.endsWith(".json")) {
+      const result = validateDocument(readFileSync(join(validDir, file), "utf8"));
+      assert.deepEqual(result, { valid: true }, file);
+    }
+  }
+});
+
+test("integral float offset tokens format canonically in IDs", () => {
+  for (const name of ["observatory-float-offset.json", "observatory-exponent-offset.json"]) {
+    const result = validateDocument(readFileSync(join(fixturesRoot, "valid", name), "utf8"));
+    assert.deepEqual(result, { valid: true }, name);
+  }
+});
+
+test("noncanonical passage IDs are rejected as passage-ID errors", () => {
+  const result = validateDocument(
+    readFileSync(join(invalidDir, "passage-id-noncanonical.json"), "utf8"),
+  );
+  assert.deepEqual(result, {
+    valid: false,
+    code: "E_PASSAGE_ID",
+    path: "/passages/0/id",
+  });
+});
+
+test("distinct NUL source identities do not collapse", () => {
+  const result = validateDocument(
+    readFileSync(join(fixturesRoot, "valid", "nul-source-identities.json"), "utf8"),
+  );
+  assert.deepEqual(result, { valid: true });
+});
+
+test("true NUL source conflicts are still rejected", () => {
+  const result = validateDocument(
+    readFileSync(join(invalidDir, "nul-source-conflict.json"), "utf8"),
+  );
+  assert.deepEqual(result, {
+    valid: false,
+    code: "E_SOURCE_MISMATCH",
+    path: "/passages/1/source_text",
+  });
+});
+
+test("duplicate verdicts on NUL-identified pairs are still rejected", () => {
+  const result = validateDocument(
+    readFileSync(join(invalidDir, "nul-duplicate-verdict.json"), "utf8"),
+  );
+  assert.deepEqual(result, {
+    valid: false,
+    code: "E_DUPLICATE_VERDICT",
+    path: "/verdicts/1",
+  });
 });
 
 test("every invalid fixture is rejected with its expected code", () => {

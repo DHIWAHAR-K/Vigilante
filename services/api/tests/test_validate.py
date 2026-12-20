@@ -26,6 +26,12 @@ def test_valid_fixture_passes() -> None:
     assert isinstance(result["bundle"], dict)
 
 
+@pytest.mark.parametrize("name", sorted(p.name for p in (FIXTURES / "valid").glob("*.json")))
+def test_every_valid_fixture_passes(name: str) -> None:
+    result = validate_document(load(FIXTURES / "valid" / name))
+    assert result["valid"] is True, name
+
+
 def test_valid_fixture_round_trips_through_the_parser() -> None:
     text = load(VALID_BUNDLE)
     parsed = parse(text)
@@ -73,3 +79,44 @@ def test_non_bmp_offsets_are_code_points() -> None:
 def test_error_object_carries_code_and_path() -> None:
     result = validate_document(load(INVALID_DIR / "wrong-version.json"))
     assert result == {"valid": False, "code": "E_VERSION", "path": "/schema_version"}
+
+
+def test_integral_float_offset_tokens_format_canonically() -> None:
+    """27.0 and 2.7e1 must format as 27 in passage IDs, matching TypeScript."""
+    for name in ("observatory-float-offset.json", "observatory-exponent-offset.json"):
+        result = validate_document(load(FIXTURES / "valid" / name))
+        assert result["valid"] is True, name
+
+
+def test_noncanonical_passage_id_is_rejected_without_internal_error() -> None:
+    """An ID embedding 27.0 is rejected as E_PASSAGE_ID, never a TypeError."""
+    result = validate_document(load(INVALID_DIR / "passage-id-noncanonical.json"))
+    assert result == {
+        "valid": False,
+        "code": "E_PASSAGE_ID",
+        "path": "/passages/0/id",
+    }
+
+
+def test_distinct_nul_source_identities_do_not_collapse() -> None:
+    """("a", "b\\u0000c") and ("a\\u0000b", "c") are distinct source pairs."""
+    result = validate_document(load(FIXTURES / "valid" / "nul-source-identities.json"))
+    assert result["valid"] is True
+
+
+def test_true_nul_source_conflict_is_rejected() -> None:
+    result = validate_document(load(INVALID_DIR / "nul-source-conflict.json"))
+    assert result == {
+        "valid": False,
+        "code": "E_SOURCE_MISMATCH",
+        "path": "/passages/1/source_text",
+    }
+
+
+def test_duplicate_verdict_on_nul_identified_pair_is_rejected() -> None:
+    result = validate_document(load(INVALID_DIR / "nul-duplicate-verdict.json"))
+    assert result == {
+        "valid": False,
+        "code": "E_DUPLICATE_VERDICT",
+        "path": "/verdicts/1",
+    }

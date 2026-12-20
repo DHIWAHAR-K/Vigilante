@@ -61,3 +61,20 @@ def test_validate_rejects_unknown_field() -> None:
     response = client.post("/v1/validate", content=text)
     assert response.status_code == 422
     assert response.json() == {"error": {"code": "E_SCHEMA", "path": "/"}}
+
+
+def test_validate_returns_unchanged_200_for_float_offset_tokens() -> None:
+    """Integral float offsets stay valid and the raw body is returned unchanged."""
+    text = (FIXTURES / "valid" / "observatory-float-offset.json").read_text(encoding="utf-8")
+    assert '"start": 27.0,' in text
+    response = client.post("/v1/validate", content=text)
+    assert response.status_code == 200
+    assert response.text == text
+
+
+def test_validate_returns_structured_422_for_noncanonical_id() -> None:
+    """A noncanonical passage ID yields E_PASSAGE_ID, never an internal error."""
+    text = (INVALID_DIR / "passage-id-noncanonical.json").read_text(encoding="utf-8")
+    response = client.post("/v1/validate", content=text)
+    assert response.status_code == 422
+    assert response.json() == {"error": {"code": "E_PASSAGE_ID", "path": "/passages/0/id"}}
