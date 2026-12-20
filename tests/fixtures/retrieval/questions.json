@@ -1,0 +1,162 @@
+{
+  "questions_version": "retrieval-questions-1",
+  "description": "Frozen evaluation questions for the Vigilante Phase 02 synthetic corpus",
+  "questions": [
+    {
+      "id": "dev-obs-open",
+      "split": "development",
+      "class": "answerable",
+      "text": "When did Starlight Hill Observatory open?"
+    },
+    {
+      "id": "dev-obs-club",
+      "split": "development",
+      "class": "answerable",
+      "text": "Which club petitioned the county for the Starlight Hill dark-sky site?"
+    },
+    {
+      "id": "dev-obs-elevation",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the elevation of Starlight Hill Observatory?"
+    },
+    {
+      "id": "dev-obs-retrofit",
+      "split": "development",
+      "class": "answerable",
+      "text": "What caused the main dome retrofit at Starlight Hill Observatory?"
+    },
+    {
+      "id": "dev-reef-fish",
+      "split": "development",
+      "class": "answerable",
+      "text": "Which fish scrapes algae from Marisol Reef coral heads?"
+    },
+    {
+      "id": "dev-reef-bleach",
+      "split": "development",
+      "class": "answerable",
+      "text": "How much coral cover was lost in the 2015 bleaching at Marisol Reef?"
+    },
+    {
+      "id": "dev-reef-established",
+      "split": "development",
+      "class": "answerable",
+      "text": "When was Marisol Reef Marine Sanctuary established?"
+    },
+    {
+      "id": "dev-reef-recovery",
+      "split": "development",
+      "class": "answerable",
+      "text": "By what year had Marisol Reef coral cover largely recovered?"
+    },
+    {
+      "id": "dev-copper-gauge",
+      "split": "development",
+      "class": "answerable",
+      "text": "What gauge was the Copperline Railway built to?"
+    },
+    {
+      "id": "dev-copper-closed",
+      "split": "development",
+      "class": "answerable",
+      "text": "When did the original Copperline Railway close?"
+    },
+    {
+      "id": "held-obs-aperture",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What is the aperture of the Meridian telescope?"
+    },
+    {
+      "id": "held-obs-comet",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "Which comet was discovered at Starlight Hill Observatory?"
+    },
+    {
+      "id": "held-obs-type",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What type of telescope is the Meridian?"
+    },
+    {
+      "id": "held-reef-permit",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What is required for research diving in the Marisol sanctuary?"
+    },
+    {
+      "id": "held-reef-buoys",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "When were the Marisol Reef mooring buoys installed?"
+    },
+    {
+      "id": "held-reef-zonea",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "Which sanctuary zone is closed to all fishing?"
+    },
+    {
+      "id": "held-copper-engine",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What is the name of the Copperline's best-known steam locomotive?"
+    },
+    {
+      "id": "held-copper-dining",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What is the dining car on the Copperline called?"
+    },
+    {
+      "id": "held-copper-track",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "How many kilometers of Copperline track are in operation?"
+    },
+    {
+      "id": "held-copper-trips",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "How many return trips does the Copperline run each operating day?"
+    },
+    {
+      "id": "ctrl-dev-architect",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "Who was the architect of Starlight Hill Observatory?"
+    },
+    {
+      "id": "ctrl-dev-admission",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "What is the admission price for Marisol Reef?"
+    },
+    {
+      "id": "ctrl-dev-zero",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "Which volcanoes surround Lake Halloway?"
+    },
+    {
+      "id": "ctrl-held-rangers",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "How many rangers patrol Marisol Reef?"
+    },
+    {
+      "id": "ctrl-held-speed",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "What is the top speed of the Aurora locomotive?"
+    },
+    {
+      "id": "ctrl-held-zero",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "Which quokkas inhabit Larkspur Atoll?"
+    }
+  ]
+}
