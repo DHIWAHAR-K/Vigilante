@@ -30,6 +30,8 @@ make dev               # API on :8000 and web on :5173, Ctrl-C stops both
 2. Open http://localhost:5173 to see the connection state and the fixture bundle. Click a citation number to highlight the exact code-point span; the claim with no evidence shows no citation.
 3. Stop both processes with Ctrl-C.
 
+Optional: install the pre-commit hooks once with `uv tool install pre-commit && pre-commit install`. They run the same Ruff and ESLint checks as CI.
+
 ## Troubleshooting
 
 - **Port already in use:** override with `make dev API_PORT=8001 WEB_PORT=5174`, or free the port (`lsof -i :8000`).

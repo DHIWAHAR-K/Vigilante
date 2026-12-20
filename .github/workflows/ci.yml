@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: api (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install locked Python dependencies
+        run: uv sync --directory api --locked
+      - name: Lint
+        run: uv --directory api run ruff check .
+      - name: Typecheck
+        run: uv --directory api run mypy .
+      - name: Test (offline, CPU-only)
+        run: uv --directory api run pytest -q
+
+  web:
+    name: web (eslint, tsc, vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked Node dependencies
+        run: npm ci
+        working-directory: web
+      - name: Lint
+        run: npm run lint
+        working-directory: web
+      - name: Typecheck
+        run: npm run typecheck
+        working-directory: web
+      - name: Test (offline, CPU-only)
+        run: npm run test
+        working-directory: web
+
+  contracts:
+    name: schema drift check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --directory api --locked
+      - run: npm ci
+        working-directory: web
+      - name: Fail if generated types drift from contracts/schema/v1.json
+        run: make codegen-check

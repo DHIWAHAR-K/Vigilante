@@ -1,0 +1,25 @@
+# Pre-commit checks for Vigilante. Run `pre-commit install` once.
+# System hooks reuse the pinned project toolchains; they download nothing extra.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: check-json
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff check (api)
+        entry: bash -c 'cd api && uv run ruff check --fix .'
+        language: system
+        pass_filenames: false
+        files: ^api/
+      - id: eslint
+        name: eslint (web)
+        entry: bash -c 'cd web && npx eslint . --fix'
+        language: system
+        pass_filenames: false
+        files: ^web/
