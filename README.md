@@ -16,7 +16,9 @@ in this phase.
   (`snapshot_id:source_id:start:end` with colon-free components), identical source
   metadata per snapshot/source pair, zero-based half-open Unicode code point offsets
   with exact slice equality, reference resolution, exactly one verdict per cited
-  pair, and answered/abstained status rules.
+  pair, and answered/abstained status rules. Offset tokens may use any integral
+  JSON number form (`27`, `27.0`, `2.7e1`); passage IDs always use the canonical
+  integer spelling, and source identity is the `(snapshot_id, source_id)` pair.
 - Stable error codes and JSON Pointer paths, without echoing payloads:
   `E_PARSE`, `E_VERSION`, `E_SCHEMA`, `E_NONFINITE`, `E_DUPLICATE_ID`,
   `E_PASSAGE_ID`, `E_SOURCE_MISMATCH`, `E_OFFSETS`, `E_SLICE`, `E_UNRESOLVED_REF`,

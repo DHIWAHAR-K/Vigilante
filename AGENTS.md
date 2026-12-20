@@ -38,7 +38,14 @@ Next.js tooling rules that apply inside that directory.
   order is: parse, version, nonfinite scores, schema, duplicate IDs, passage ID
   formula, source metadata, offsets, slice, references, verdict pairs, status.
 - "Source metadata" per snapshot/source pair means `source_url` and
-  `source_text`; retrieval scores and versions may differ per passage.
+  `source_text`; retrieval scores and versions may differ per passage. Source
+  identity is the exact `(snapshot_id, source_id)` pair — key it with tuples
+  (Python) or nested maps (TypeScript), never joined strings, because IDs may
+  contain U+0000.
+- Offset tokens may use any integral JSON number form (`27`, `27.0`, `2.7e1`);
+  the schema guarantees integrality, both runtimes cast to integers for ID
+  formatting, bounds and slicing, and passage IDs always use the canonical
+  integer spelling. Fractions are schema errors.
 - Passages that no claim cites are allowed; claims and verdicts must always
   resolve.
 - Offsets are zero-based half-open Unicode code point ranges with no
