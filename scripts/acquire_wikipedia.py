@@ -1,24 +1,42 @@
-"""Acquire the pinned English Wikipedia retrieval benchmark.
+"""Acquire and restore the pinned English Wikipedia retrieval benchmark.
 
 Downloads publicly available Wikipedia article text at pinned revisions
 through the standard MediaWiki API. No credentials, no paid services, no
 model downloads, no publishing: article content and indexes stay outside
-Git under data/retrieval-wikipedia/, and only the provenance manifest,
-questions and judgments are committed under benchmarks/wikipedia/.
+Git under data/, and only the provenance manifest, questions and judgments
+are committed under benchmarks/wikipedia/.
 
-Modes:
-  --bootstrap  Resolve the current revision of every seed article, fetch the
-               raw wikitext and the plain-text extract, compute digests and
-               write the corpus plus the committed manifest copy.
-  (default)    Verify that every pinned revision still yields the recorded
-               digests; exit nonzero on drift.
+Three separated modes:
+
+  (default)      Local offline verification of the existing corpus against
+                 the local manifest; exit nonzero naming any drifted or
+                 missing source.
+  --restore      Pinned restoration (network, explicit opt-in): rebuild the
+                 local corpus from the read-only tracked manifest
+                 benchmarks/wikipedia/manifest.json by fetching the exact
+                 recorded revisions only. Never resolves current revisions,
+                 never rewrites pins, never calls bootstrap. Both byte
+                 hashes are verified before any file is promoted; on any
+                 failure the existing corpus is preserved and the affected
+                 source is named. A repeat run with valid files fetches
+                 nothing.
+  --bootstrap    Intentional new benchmark creation: resolve the current
+                 revision of every seed article and write the LOCAL manifest
+                 only. The tracked benchmarks/wikipedia/manifest.json is
+                 never written implicitly; pass --write-tracked-manifest to
+                 record the new pins deliberately (this invalidates frozen
+                 passage IDs and judgments).
 
 Rights: English Wikipedia text is CC BY-SA 4.0 (attribution: Wikipedia
 contributors). The redistribution decision recorded in the manifest is
 "restricted": content is used locally for evaluation and kept out of the
 repository.
 
-Usage: python3 scripts/acquire_wikipedia.py [--bootstrap] [--data-dir DIR]
+Usage:
+  python3 scripts/acquire_wikipedia.py                  # local verification
+  python3 scripts/acquire_wikipedia.py --restore       # pinned restoration
+  python3 scripts/acquire_wikipedia.py --restore --data-dir EMPTY_DIR
+  python3 scripts/acquire_wikipedia.py --bootstrap      # new benchmark, local
 """
 
 from __future__ import annotations
@@ -27,6 +45,7 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -180,7 +199,7 @@ def _write_bytes(path: Path, payload: bytes) -> None:
     path.write_bytes(payload)
 
 
-def bootstrap(data_dir: Path) -> int:
+def bootstrap(data_dir: Path, write_tracked: bool = False) -> int:
     acquired_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     records: list[dict[str, Any]] = []
     for position, (subject, family, title) in enumerate(SEED):
@@ -235,61 +254,175 @@ def bootstrap(data_dir: Path) -> int:
     (data_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
-    (BENCHMARK_DIR / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    print(f"bootstrap complete: {len(records)} articles pinned in {data_dir}")
-    print(f"manifest copy committed at {BENCHMARK_DIR / 'manifest.json'}")
+    if write_tracked:
+        BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
+        (BENCHMARK_DIR / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(
+            f"bootstrap complete: {len(records)} articles pinned in {data_dir}; "
+            f"tracked manifest written to {BENCHMARK_DIR / 'manifest.json'} "
+            "(frozen passage IDs and judgments are now invalidated)"
+        )
+    else:
+        print(f"bootstrap complete: {len(records)} articles pinned in {data_dir}")
+        print(
+            "the tracked manifest was NOT written; pass --write-tracked-manifest to "
+            "deliberately record new pins (this invalidates the frozen benchmark)"
+        )
     return 0
 
 
-def verify(data_dir: Path) -> int:
+def _local_files_valid(data_dir: Path, record: dict[str, Any]) -> bool:
+    raw = data_dir / record["raw_path"]
+    extracted = data_dir / record["extracted_path"]
+    if not raw.exists() or not extracted.exists():
+        return False
+    return (
+        hashlib.sha256(raw.read_bytes()).hexdigest() == record["raw_sha256"]
+        and hashlib.sha256(extracted.read_bytes()).hexdigest() == record["extracted_sha256"]
+    )
+
+
+def verify_local(data_dir: Path) -> int:
+    """Offline verification of the local corpus against the local manifest."""
     manifest_path = data_dir / "manifest.json"
     if not manifest_path.exists():
-        print(f"no corpus at {manifest_path}; run with --bootstrap first", file=sys.stderr)
+        print(
+            f"no local corpus at {manifest_path}; restore it with "
+            "'python3 scripts/acquire_wikipedia.py --restore'",
+            file=sys.stderr,
+        )
         return 1
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     failures = 0
     for record in manifest["sources"]:
-        slug = record["source_id"]
-        revid = int(record["revision"])
-        try:
-            wikitext = _fetch_wikitext(revid)
-            extract = _fetch_extract(revid)
-        except (RuntimeError, OSError) as error:
-            print(f"FAIL {slug}: {error}", file=sys.stderr)
-            failures += 1
-            continue
-        raw_ok = hashlib.sha256(wikitext.encode("utf-8")).hexdigest() == record["raw_sha256"]
-        extracted_ok = (
-            hashlib.sha256(extract.encode("utf-8")).hexdigest() == record["extracted_sha256"]
-        )
-        if raw_ok and extracted_ok:
-            print(f"ok   {slug} (oldid {revid})")
+        if _local_files_valid(data_dir, record):
+            print(f"ok   {record['source_id']} (oldid {record['revision']})")
         else:
             print(
-                f"FAIL {slug}: digest drift (raw={raw_ok}, extracted={extracted_ok})",
+                f"FAIL {record['source_id']}: missing or drifted local files; "
+                "restore with --restore",
                 file=sys.stderr,
             )
             failures += 1
-        time.sleep(REQUEST_PAUSE_SECONDS)
     if failures:
-        print(f"verification failed for {failures} article(s)", file=sys.stderr)
+        print(f"local verification failed for {failures} article(s)", file=sys.stderr)
         return 1
-    print(f"verification passed for all {len(manifest['sources'])} articles")
+    print(f"local verification passed for all {len(manifest['sources'])} articles")
     return 0
+
+
+def restore(data_dir: Path, authority_path: Path) -> int:
+    """Pinned restoration from the read-only tracked manifest.
+
+    Fetches the exact recorded revisions only, verifies both byte hashes
+    before promoting anything, preserves the existing corpus on failure and
+    never rewrites the tracked pins.
+    """
+    if not authority_path.exists():
+        print(f"tracked manifest not found at {authority_path}", file=sys.stderr)
+        return 1
+    tracked_bytes = authority_path.read_bytes()
+    manifest = json.loads(tracked_bytes.decode("utf-8"))
+    records = sorted(manifest["sources"], key=lambda record: record["source_id"])
+    staging = data_dir / ".restore-staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    staged: list[tuple[Path, Path]] = []  # (staged file, final destination)
+    try:
+        for record in records:
+            source_id = record["source_id"]
+            if _local_files_valid(data_dir, record):
+                print(f"keep {source_id} (local files already match the pins)")
+                continue
+            revid = int(record["revision"])
+            print(f"fetch {source_id} at pinned oldid {revid} ...", flush=True)
+            try:
+                wikitext = _fetch_wikitext(revid)
+                extract = _fetch_extract(revid)
+            except (RuntimeError, OSError) as error:
+                print(
+                    f"FAIL {source_id}: cannot fetch pinned revision {revid}: {error}; "
+                    "the local corpus is unchanged; if the historical revision is no "
+                    "longer recoverable, report blocked and seek approval for a "
+                    "deterministic replacement benchmark instead of re-pinning",
+                    file=sys.stderr,
+                )
+                return 1
+            raw_bytes = wikitext.encode("utf-8")
+            extracted_bytes = extract.encode("utf-8")
+            raw_ok = hashlib.sha256(raw_bytes).hexdigest() == record["raw_sha256"]
+            extracted_ok = (
+                hashlib.sha256(extracted_bytes).hexdigest() == record["extracted_sha256"]
+            )
+            if not (raw_ok and extracted_ok):
+                print(
+                    f"FAIL {source_id}: digest drift against the pinned manifest "
+                    f"(raw={raw_ok}, extracted={extracted_ok}); the pins were not "
+                    "re-written and the local corpus is unchanged",
+                    file=sys.stderr,
+                )
+                return 1
+            staged_raw = staging / record["raw_path"]
+            staged_extracted = staging / record["extracted_path"]
+            staged_raw.parent.mkdir(parents=True, exist_ok=True)
+            staged_extracted.parent.mkdir(parents=True, exist_ok=True)
+            staged_raw.write_bytes(raw_bytes)
+            staged_extracted.write_bytes(extracted_bytes)
+            staged.append((staged_raw, data_dir / record["raw_path"]))
+            staged.append((staged_extracted, data_dir / record["extracted_path"]))
+            time.sleep(REQUEST_PAUSE_SECONDS)
+
+        # Everything verified: promote the staged files, then the manifest.
+        for staged_file, destination in staged:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(staged_file, destination)
+        (data_dir / "manifest.json").write_bytes(tracked_bytes)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+    total = len(records)
+    hashes = 2 * total
+    print(
+        f"restore complete: {total} sources, {hashes} verified files in {data_dir}; "
+        "the local manifest is a byte copy of the tracked authority"
+    )
+    return verify_local(data_dir)
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bootstrap", action="store_true", help="pin current revisions")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--restore",
+        action="store_true",
+        help="restore the pinned corpus from the tracked manifest (network)",
+    )
+    modes.add_argument(
+        "--bootstrap",
+        action="store_true",
+        help="pin CURRENT revisions for a new benchmark (local manifest only)",
+    )
     parser.add_argument("--data-dir", default=str(DATA_DIR), help="corpus directory")
+    parser.add_argument(
+        "--benchmark-manifest",
+        default=str(BENCHMARK_DIR / "manifest.json"),
+        help="read-only authority for --restore (default: tracked manifest)",
+    )
+    parser.add_argument(
+        "--write-tracked-manifest",
+        action="store_true",
+        help="with --bootstrap only: deliberately write the tracked manifest",
+    )
     args = parser.parse_args(argv)
     data_dir = Path(args.data_dir)
+    if args.restore:
+        return restore(data_dir, Path(args.benchmark_manifest))
     if args.bootstrap:
-        return bootstrap(data_dir)
-    return verify(data_dir)
+        return bootstrap(data_dir, write_tracked=args.write_tracked_manifest)
+    return verify_local(data_dir)
 
 
 if __name__ == "__main__":
