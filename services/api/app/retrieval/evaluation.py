@@ -1,20 +1,30 @@
 """Retrieval evaluation: frozen questions, manual judgments and metrics.
 
-Evaluation discipline for Phase 02:
+Evaluation discipline for Phase 02 (corrections r01):
 
-- Questions are frozen before evaluation: at least 20 answerable questions
-  (10 development, 10 held-out) plus unanswerable controls split evenly.
-- Source families are disjoint across splits: a source judged for one
-  split is never judged for the other.
+- Questions are frozen before evaluation: at least 10 answerable and at
+  least 3 unanswerable questions per split.
+- Families are the underlying entities or related article groups, never
+  broad subjects or individual filenames. An explicit source-to-family
+  mapping in the frozen judgment metadata must cover every corpus source,
+  a family never spans both splits, and unanswerable controls may declare
+  the family they reference, which must sit in that family's split.
 - Passage judgments use grades 0/1/2 against a written rubric, made before
   looking at any ranking results. The judgment file records its own
   canonical SHA-256 and the corpus snapshot IDs.
-- The held-out split is evaluated once, after development only; the
-  lexical ranker of this phase has no tunable parameters, so no tuning
-  was performed.
+- Development execution is separate from held-out scoring: the caller
+  chooses which splits to score, and development never scores held-out
+  questions. All frozen inputs are validated before any split runs. The
+  held-out split is evaluated once, after development only; the lexical
+  ranker has no tunable parameters, so no tuning was performed.
+- Query-local retrieval and usage errors are recorded by question ID and
+  the run continues with the remaining queries; failed counts and metric
+  denominators are exposed, the incomplete report is written and the CLI
+  exits nonzero. Manifest and index integrity failures stay fatal.
 - Mean nDCG@10 uses gain 2^rel - 1 and discount log2(rank + 1), with
-  unjudged passages counted as grade zero. Recall@10, per-query results,
-  abstention rates by class and false answers are reported alongside.
+  unjudged passages counted as grade zero. Recall@10, per-query results
+  (with the frozen question text, split and class), abstention rates by
+  class and false answers are reported alongside.
 - Warm search latency is measured as p50/p95 over five timed repeats per
   query after one warmup, excluding index load and answer generation.
 - No quality threshold is invented: raw numbers, misses and failures are
@@ -29,20 +39,25 @@ import math
 import platform
 import statistics
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from app.retrieval.answer import ask
 from app.retrieval.corpus import canonical_json
-from app.retrieval.errors import EvaluationError
+from app.retrieval.errors import EvaluationError, RetrievalError, UsageError
 from app.retrieval.ranking import RetrievalIndex, search
 
-EVALUATION_VERSION = "retrieval-eval-1"
-QUESTIONS_VERSION = "retrieval-questions-1"
-JUDGMENTS_VERSION = "retrieval-judgments-1"
+EVALUATION_VERSION = "retrieval-eval-2"
+QUESTIONS_VERSION = "retrieval-questions-2"
+JUDGMENTS_VERSION = "retrieval-judgments-2"
 NDCG_CUTOFF = 10
 TIMING_REPEATS = 5
 TIMING_WARMUPS = 1
+MIN_ANSWERABLE_PER_SPLIT = 10
+MIN_UNANSWERABLE_PER_SPLIT = 3
+SPLITS = ("development", "held_out")
+QUERY_LOCAL_ERRORS = (RetrievalError, UsageError)
 
 RUBRIC = (
     "Grade 2: the passage alone contains the specific fact the question asks "
@@ -50,7 +65,9 @@ RUBRIC = (
     "the same subject and gives partial or related context but not the "
     "specific fact. Grade 0: the passage does not help answer the question. "
     "Unjudged passages count as grade 0. Judgments were written from the "
-    "corpus text before any ranking results were inspected."
+    "corpus text before any ranking results were inspected. Families are the "
+    "underlying entities, not subjects or filenames; a family never spans "
+    "both splits."
 )
 
 
@@ -68,7 +85,7 @@ def _load_json(path: Path, kind: str) -> dict[str, Any]:
     return document
 
 
-def load_questions(path: Path) -> list[dict[str, str]]:
+def load_questions(path: Path) -> list[dict[str, Any]]:
     """Load and validate the frozen question set."""
     document = _load_json(path, "questions")
     if document.get("questions_version") != QUESTIONS_VERSION:
@@ -80,7 +97,7 @@ def load_questions(path: Path) -> list[dict[str, str]]:
     if not isinstance(questions, list) or not questions:
         raise EvaluationError(f"questions file {path} must list at least one question")
     seen: set[str] = set()
-    frozen: list[dict[str, str]] = []
+    frozen: list[dict[str, Any]] = []
     for position, question in enumerate(questions):
         if not isinstance(question, dict):
             raise EvaluationError(f"question #{position} must be an object")
@@ -91,24 +108,31 @@ def load_questions(path: Path) -> list[dict[str, str]]:
         if question["id"] in seen:
             raise EvaluationError(f"duplicate question id {question['id']!r}")
         seen.add(question["id"])
-        if question["split"] not in ("development", "held_out"):
+        if question["split"] not in SPLITS:
             raise EvaluationError(
                 f"question {question['id']!r} has split {question['split']!r}; "
-                "expected 'development' or 'held_out'"
+                f"expected one of {SPLITS}"
             )
         if question["class"] not in ("answerable", "unanswerable"):
             raise EvaluationError(
                 f"question {question['id']!r} has class {question['class']!r}; "
                 "expected 'answerable' or 'unanswerable'"
             )
-        frozen.append(
-            {
-                "id": question["id"],
-                "text": question["text"],
-                "split": question["split"],
-                "class": question["class"],
-            }
-        )
+        family = question.get("family")
+        if family is not None and (not isinstance(family, str) or not family):
+            raise EvaluationError(
+                f"question {question['id']!r} has an invalid 'family'; "
+                "omit it or use a non-empty string"
+            )
+        record: dict[str, Any] = {
+            "id": question["id"],
+            "text": question["text"],
+            "split": question["split"],
+            "class": question["class"],
+        }
+        if family is not None:
+            record["family"] = family
+        frozen.append(record)
     return frozen
 
 
@@ -120,13 +144,15 @@ def load_judgments(path: Path) -> dict[str, Any]:
             f"judgments file {path} has unsupported judgments_version; "
             f"expected {JUDGMENTS_VERSION!r}"
         )
-    for field in ("rubric", "judgment_sha256", "snapshot_ids", "judgments"):
+    for field in ("rubric", "judgment_sha256", "snapshot_ids", "source_families", "judgments"):
         if field not in document:
             raise EvaluationError(f"judgments file {path} is missing {field!r}")
     if not isinstance(document["rubric"], str) or not document["rubric"]:
         raise EvaluationError(f"judgments file {path} has an invalid rubric")
     if not isinstance(document["snapshot_ids"], dict):
         raise EvaluationError(f"judgments file {path} has invalid snapshot_ids")
+    if not isinstance(document["source_families"], dict):
+        raise EvaluationError(f"judgments file {path} has invalid source_families")
     if not isinstance(document["judgments"], dict):
         raise EvaluationError(f"judgments file {path} has invalid judgments")
     recorded = document["judgment_sha256"]
@@ -141,24 +167,75 @@ def load_judgments(path: Path) -> dict[str, Any]:
     return document
 
 
-def _validate_inputs(
+def validate_evaluation_inputs(
     index: RetrievalIndex,
-    questions: list[dict[str, str]],
+    questions: list[dict[str, Any]],
     judgments: dict[str, Any],
 ) -> dict[str, dict[str, int]]:
-    """Cross-check judgments against the index and the question set."""
-    question_ids = {question["id"] for question in questions}
-    question_classes = {question["id"]: question["class"] for question in questions}
+    """Validate the full frozen inputs before any scoring happens.
+
+    Returns the graded judgments keyed by question ID. Raises
+    EvaluationError on any violation; callers treat these as fatal.
+    """
+    _check_split_minimums(questions)
+    _check_family_coverage(index, judgments)
+    graded = _check_judgments(index, questions, judgments)
+    _check_family_splits(index, questions, judgments, graded)
+    _check_control_families(index, questions, judgments, graded)
+    _check_snapshot_ids(index, judgments)
+    return graded
+
+
+def _check_split_minimums(questions: list[dict[str, Any]]) -> None:
+    for split in SPLITS:
+        answerable = sum(1 for q in questions if q["split"] == split and q["class"] == "answerable")
+        unanswerable = sum(
+            1 for q in questions if q["split"] == split and q["class"] == "unanswerable"
+        )
+        if answerable < MIN_ANSWERABLE_PER_SPLIT:
+            raise EvaluationError(
+                f"split {split!r} has {answerable} answerable questions; "
+                f"the frozen set requires at least {MIN_ANSWERABLE_PER_SPLIT}"
+            )
+        if unanswerable < MIN_UNANSWERABLE_PER_SPLIT:
+            raise EvaluationError(
+                f"split {split!r} has {unanswerable} unanswerable controls; "
+                f"the frozen set requires at least {MIN_UNANSWERABLE_PER_SPLIT}"
+            )
+
+
+def _check_family_coverage(index: RetrievalIndex, judgments: dict[str, Any]) -> None:
+    families = judgments["source_families"]
+    mapped = set(families)
+    corpus_sources = set(index.sources)
+    missing = sorted(corpus_sources - mapped)
+    extra = sorted(mapped - corpus_sources)
+    if missing or extra:
+        raise EvaluationError(
+            "source_families must cover every corpus source exactly; "
+            f"missing: {missing}, unknown: {extra}"
+        )
+    for source_id, family in families.items():
+        if not isinstance(family, str) or not family:
+            raise EvaluationError(f"source_families entry for {source_id!r} is invalid")
+
+
+def _check_judgments(
+    index: RetrievalIndex,
+    questions: list[dict[str, Any]],
+    judgments: dict[str, Any],
+) -> dict[str, dict[str, int]]:
+    question_by_id = {question["id"]: question for question in questions}
     graded: dict[str, dict[str, int]] = {}
     for question_id, grades in judgments["judgments"].items():
-        if question_id not in question_ids:
+        if question_id not in question_by_id:
             raise EvaluationError(
                 f"judgments reference unknown question {question_id!r}; "
                 "the question set and judgments are out of sync"
             )
         if not isinstance(grades, dict) or not grades:
             raise EvaluationError(f"judgments for {question_id!r} must be a non-empty object")
-        if question_classes[question_id] == "unanswerable":
+        if question_by_id[question_id]["class"] == "unanswerable":
             raise EvaluationError(f"unanswerable question {question_id!r} must not carry judgments")
         checked: dict[str, int] = {}
         for passage_id, grade in grades.items():
@@ -183,28 +260,77 @@ def _validate_inputs(
                 f"answerable question {question['id']!r} has no positive judgment; "
                 "judge it before evaluating"
             )
-    _check_family_disjointness(index, questions, graded)
     return graded
 
 
-def _check_family_disjointness(
+def _family_splits(
     index: RetrievalIndex,
-    questions: list[dict[str, str]],
+    questions: list[dict[str, Any]],
+    judgments: dict[str, Any],
     graded: dict[str, dict[str, int]],
-) -> None:
-    """A source family judged for one split must not appear in the other."""
+) -> dict[str, set[str]]:
+    """Map each family to the splits whose questions judge its sources."""
     split_by_question = {question["id"]: question["split"] for question in questions}
-    source_splits: dict[str, set[str]] = {}
+    family_splits: dict[str, set[str]] = {}
     for question_id, grades in graded.items():
         split = split_by_question[question_id]
         for passage_id in grades:
             source_id = index.passages[passage_id]["source_id"]
-            source_splits.setdefault(source_id, set()).add(split)
-    for source_id, splits in sorted(source_splits.items()):
+            family = judgments["source_families"][source_id]
+            family_splits.setdefault(family, set()).add(split)
+    return family_splits
+
+
+def _check_family_splits(
+    index: RetrievalIndex,
+    questions: list[dict[str, Any]],
+    judgments: dict[str, Any],
+    graded: dict[str, dict[str, int]],
+) -> None:
+    family_splits = _family_splits(index, questions, judgments, graded)
+    for family, splits in sorted(family_splits.items()):
         if len(splits) > 1:
             raise EvaluationError(
-                f"source family {source_id!r} is not disjoint across splits: "
-                f"{sorted(splits)}; re-freeze the question set"
+                f"family {family!r} spans both splits {sorted(splits)}; "
+                "families must stay within one split (distinct document IDs "
+                "of the same entity do not separate families)"
+            )
+
+
+def _check_control_families(
+    index: RetrievalIndex,
+    questions: list[dict[str, Any]],
+    judgments: dict[str, Any],
+    graded: dict[str, dict[str, int]],
+) -> None:
+    known_families = set(judgments["source_families"].values())
+    family_splits = _family_splits(index, questions, judgments, graded)
+    for question in questions:
+        family = question.get("family")
+        if family is None:
+            continue
+        if family not in known_families:
+            raise EvaluationError(
+                f"control question {question['id']!r} references family {family!r} "
+                "which no corpus source maps to"
+            )
+        judged_splits = family_splits.get(family, set())
+        if judged_splits and question["split"] not in judged_splits:
+            raise EvaluationError(
+                f"control question {question['id']!r} references family {family!r} "
+                f"judged in {sorted(judged_splits)}, but the control sits in split "
+                f"{question['split']!r}; controls linked to an entity must sit in "
+                "that entity's split"
+            )
+
+
+def _check_snapshot_ids(index: RetrievalIndex, judgments: dict[str, Any]) -> None:
+    for source_id, snapshot_id in judgments["snapshot_ids"].items():
+        source = index.sources.get(source_id)
+        if source is None or source["snapshot_id"] != snapshot_id:
+            raise EvaluationError(
+                f"judgments were frozen against a different snapshot for {source_id!r}; "
+                "re-freeze the judgments or rebuild the index from the pinned corpus"
             )
 
 
@@ -258,42 +384,39 @@ def _time_search(index: RetrievalIndex, question: str) -> tuple[float, list[floa
     return statistics.median(samples), samples
 
 
-def evaluate(
+def run_split(
     index: RetrievalIndex,
-    questions: list[dict[str, str]],
-    judgments: dict[str, Any],
-    corpus_kind: str,
-    build_time_ms: float,
-    index_bytes: int,
-    index_sha256: str,
+    questions: list[dict[str, Any]],
+    graded: dict[str, dict[str, int]],
+    split: str,
 ) -> dict[str, Any]:
-    """Run the frozen evaluation and produce the report document."""
-    graded = _validate_inputs(index, questions, judgments)
-
+    """Score one split. Query-local errors are recorded; the run continues."""
     per_query: list[dict[str, Any]] = []
-    all_samples: list[float] = []
     failures: list[dict[str, str]] = []
-    split_summary: dict[str, dict[str, Any]] = {}
-    for split in ("development", "held_out"):
-        split_summary[split] = {
-            "answerable": 0,
-            "unanswerable": 0,
-            "ndcg_values": [],
-            "recall_values": [],
-            "answerable_abstained": 0,
-            "unanswerable_abstained": 0,
-            "false_answers_answerable": 0,
-            "false_answers_unanswerable": 0,
-        }
+    all_samples: list[float] = []
+    totals = {
+        "answerable": 0,
+        "unanswerable": 0,
+        "answerable_evaluated": 0,
+        "unanswerable_evaluated": 0,
+        "answerable_abstained": 0,
+        "unanswerable_abstained": 0,
+        "false_answers_answerable": 0,
+        "false_answers_unanswerable": 0,
+    }
+    ndcg_values: list[float] = []
+    recall_values: list[float] = []
 
     for question in questions:
+        if question["split"] != split:
+            continue
         record: dict[str, Any] = {
             "question_id": question["id"],
+            "question": question["text"],
             "split": question["split"],
             "class": question["class"],
         }
-        summary = split_summary[question["split"]]
-        summary[question["class"]] += 1
+        totals[question["class"]] += 1
         try:
             grades = graded.get(question["id"], {})
             draft = ask(index, question["text"])
@@ -308,72 +431,108 @@ def evaluate(
                 record["recall_at_10"] = recall_at_10(ranked_ids, grades)
                 positives = {pid for pid, grade in grades.items() if grade >= 1}
                 record["misses"] = sorted(positives - set(ranked_ids[:NDCG_CUTOFF]))
-                summary["ndcg_values"].append(record["ndcg_at_10"])
-                summary["recall_values"].append(record["recall_at_10"])
+                ndcg_values.append(record["ndcg_at_10"])
+                recall_values.append(record["recall_at_10"])
+                totals["answerable_evaluated"] += 1
                 if draft["status"] == "abstained":
-                    summary["answerable_abstained"] += 1
+                    totals["answerable_abstained"] += 1
                 else:
                     top_id = draft["citations"][0]["passage_id"]
                     record["top_passage_id"] = top_id
                     record["top_passage_grade"] = grades.get(top_id, 0)
                     if grades.get(top_id, 0) < 1:
-                        summary["false_answers_answerable"] += 1
+                        totals["false_answers_answerable"] += 1
                         record["false_answer"] = (
                             "answered with a passage judged grade 0 or unjudged"
                         )
             else:
+                totals["unanswerable_evaluated"] += 1
                 if draft["status"] == "abstained":
-                    summary["unanswerable_abstained"] += 1
+                    totals["unanswerable_abstained"] += 1
                 else:
-                    summary["false_answers_unanswerable"] += 1
+                    totals["false_answers_unanswerable"] += 1
                     record["top_passage_id"] = draft["citations"][0]["passage_id"]
                     record["false_answer"] = "answered an unanswerable control"
-        except EvaluationError as error:
+        except QUERY_LOCAL_ERRORS as error:
+            # Query-local failure: record it by ID and keep scoring the rest.
             record["status"] = "failed"
             record["failure"] = str(error)
             failures.append({"question_id": question["id"], "error": str(error)})
         per_query.append(record)
 
-    metrics: dict[str, Any] = {}
-    for split in ("development", "held_out"):
-        summary = split_summary[split]
-        answerable = summary["answerable"]
-        unanswerable = summary["unanswerable"]
-        metrics[split] = {
-            "answerable_questions": answerable,
-            "unanswerable_controls": unanswerable,
-            "mean_ndcg_at_10": (
-                sum(summary["ndcg_values"]) / len(summary["ndcg_values"])
-                if summary["ndcg_values"]
-                else None
-            ),
-            "mean_recall_at_10": (
-                sum(summary["recall_values"]) / len(summary["recall_values"])
-                if summary["recall_values"]
-                else None
-            ),
-            "abstention_rate_answerable": (
-                summary["answerable_abstained"] / answerable if answerable else None
-            ),
-            "abstention_rate_unanswerable": (
-                summary["unanswerable_abstained"] / unanswerable if unanswerable else None
-            ),
-            "false_answers_answerable": summary["false_answers_answerable"],
-            "false_answers_unanswerable": summary["false_answers_unanswerable"],
-        }
+    answerable_evaluated = totals["answerable_evaluated"]
+    unanswerable_evaluated = totals["unanswerable_evaluated"]
+    metrics: dict[str, Any] = {
+        "answerable_questions": totals["answerable"],
+        "unanswerable_controls": totals["unanswerable"],
+        "answerable_evaluated": answerable_evaluated,
+        "unanswerable_evaluated": unanswerable_evaluated,
+        "failed_queries": len(failures),
+        "mean_ndcg_at_10": (sum(ndcg_values) / len(ndcg_values) if ndcg_values else None),
+        "mean_recall_at_10": (sum(recall_values) / len(recall_values) if recall_values else None),
+        "abstention_rate_answerable": (
+            totals["answerable_abstained"] / answerable_evaluated if answerable_evaluated else None
+        ),
+        "abstention_rate_unanswerable": (
+            totals["unanswerable_abstained"] / unanswerable_evaluated
+            if unanswerable_evaluated
+            else None
+        ),
+        "false_answers_answerable": totals["false_answers_answerable"],
+        "false_answers_unanswerable": totals["false_answers_unanswerable"],
+    }
+    return {
+        "per_query": per_query,
+        "metrics": metrics,
+        "failures": failures,
+        "samples": all_samples,
+    }
 
-    judgment_snapshot_ok = all(
-        index.sources[source_id]["snapshot_id"] == snapshot_id
-        for source_id, snapshot_id in judgments["snapshot_ids"].items()
-    )
-    if not judgment_snapshot_ok:
-        raise EvaluationError(
-            "judgments were frozen against different snapshot IDs than the index; "
-            "re-freeze the judgments or rebuild the index from the pinned corpus"
-        )
+
+def evaluate(
+    index: RetrievalIndex,
+    questions: list[dict[str, Any]],
+    judgments: dict[str, Any],
+    corpus_kind: str,
+    build_time_ms: float,
+    index_bytes: int,
+    index_sha256: str,
+    splits: Sequence[str] = SPLITS,
+    data_provenance: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Validate all frozen inputs, then score the requested splits.
+
+    Development and held-out scoring are separate: callers score
+    development first and held-out exactly once, after development only.
+    """
+    chosen = list(dict.fromkeys(splits))
+    for split in chosen:
+        if split not in SPLITS:
+            raise EvaluationError(f"unknown split {split!r}; expected one of {SPLITS}")
+    graded = validate_evaluation_inputs(index, questions, judgments)
+
+    results = {split: run_split(index, questions, graded, split) for split in chosen}
+    per_query = [record for split in chosen for record in results[split]["per_query"]]
+    failures = [failure for split in chosen for failure in results[split]["failures"]]
+    all_samples = [sample for split in chosen for sample in results[split]["samples"]]
+
+    families_sha256 = hashlib.sha256(
+        canonical_json(judgments["source_families"]).encode("utf-8")
+    ).hexdigest()
+    questions_sha256 = hashlib.sha256(canonical_json(questions).encode("utf-8")).hexdigest()
+    benchmark_version = judgments.get("benchmark_version")
 
     return {
         "evaluation_version": EVALUATION_VERSION,
+        "status": "incomplete" if failures else "complete",
+        "splits_scored": chosen,
+        "inputs": {
+            "benchmark_version": benchmark_version,
+            "questions_sha256": questions_sha256,
+            "judgment_sha256": judgments["judgment_sha256"],
+            "families_sha256": families_sha256,
+            "manifest_digest": index.manifest_digest,
+        },
         "corpus": {
             "kind": corpus_kind,
             "index_sha256": index_sha256,
@@ -392,6 +551,7 @@ def evaluate(
             "judgment_sha256": judgments["judgment_sha256"],
             "rubric_sha256": hashlib.sha256(judgments["rubric"].encode("utf-8")).hexdigest(),
             "graded_questions": len(graded),
+            "family_count": len(set(judgments["source_families"].values())),
         },
         "timing": {
             "repeats_per_query": TIMING_REPEATS,
@@ -401,23 +561,16 @@ def evaluate(
             "p95_ms": percentile(all_samples, 0.95) if all_samples else None,
             "sample_count": len(all_samples),
         },
-        "metrics": metrics,
+        "metrics": {split: results[split]["metrics"] for split in chosen},
         "per_query": per_query,
         "failures": failures,
+        "data_provenance": data_provenance,
         "local_generator_comparison": {
             "status": "not_run",
             "reason": (
                 "No approved local generator is available; an opt-in comparison "
                 "requires separate model approval, no automatic installation, "
                 "API keys or remote fallback"
-            ),
-        },
-        "real_data_gate": {
-            "status": "blocked",
-            "reason": (
-                "Network acquisition of the Wikipedia sample requires explicit "
-                "opt-in; synthetic results are reported separately and no fixture "
-                "scores were substituted"
             ),
         },
     }

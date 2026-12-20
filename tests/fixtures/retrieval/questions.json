@@ -1,6 +1,7 @@
 {
-  "questions_version": "retrieval-questions-1",
-  "description": "Frozen evaluation questions for the Vigilante Phase 02 synthetic corpus",
+  "questions_version": "retrieval-questions-2",
+  "benchmark_version": "synthetic-retrieval-v2",
+  "description": "Frozen evaluation questions, benchmark v2: entity-level families with held-out entities unseen in development",
   "questions": [
     {
       "id": "dev-obs-open",
@@ -27,6 +28,24 @@
       "text": "What caused the main dome retrofit at Starlight Hill Observatory?"
     },
     {
+      "id": "dev-obs-aperture",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the aperture of the Meridian telescope?"
+    },
+    {
+      "id": "dev-obs-comet",
+      "split": "development",
+      "class": "answerable",
+      "text": "Which comet was discovered at Starlight Hill Observatory?"
+    },
+    {
+      "id": "dev-obs-type",
+      "split": "development",
+      "class": "answerable",
+      "text": "What type of telescope is the Meridian?"
+    },
+    {
       "id": "dev-reef-fish",
       "split": "development",
       "class": "answerable",
@@ -51,6 +70,24 @@
       "text": "By what year had Marisol Reef coral cover largely recovered?"
     },
     {
+      "id": "dev-reef-permit",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is required for research diving in the Marisol sanctuary?"
+    },
+    {
+      "id": "dev-reef-buoys",
+      "split": "development",
+      "class": "answerable",
+      "text": "When were the Marisol Reef mooring buoys installed?"
+    },
+    {
+      "id": "dev-reef-zonea",
+      "split": "development",
+      "class": "answerable",
+      "text": "Which sanctuary zone is closed to all fishing?"
+    },
+    {
       "id": "dev-copper-gauge",
       "split": "development",
       "class": "answerable",
@@ -63,62 +100,26 @@
       "text": "When did the original Copperline Railway close?"
     },
     {
-      "id": "held-obs-aperture",
-      "split": "held_out",
-      "class": "answerable",
-      "text": "What is the aperture of the Meridian telescope?"
-    },
-    {
-      "id": "held-obs-comet",
-      "split": "held_out",
-      "class": "answerable",
-      "text": "Which comet was discovered at Starlight Hill Observatory?"
-    },
-    {
-      "id": "held-obs-type",
-      "split": "held_out",
-      "class": "answerable",
-      "text": "What type of telescope is the Meridian?"
-    },
-    {
-      "id": "held-reef-permit",
-      "split": "held_out",
-      "class": "answerable",
-      "text": "What is required for research diving in the Marisol sanctuary?"
-    },
-    {
-      "id": "held-reef-buoys",
-      "split": "held_out",
-      "class": "answerable",
-      "text": "When were the Marisol Reef mooring buoys installed?"
-    },
-    {
-      "id": "held-reef-zonea",
-      "split": "held_out",
-      "class": "answerable",
-      "text": "Which sanctuary zone is closed to all fishing?"
-    },
-    {
-      "id": "held-copper-engine",
-      "split": "held_out",
+      "id": "dev-copper-engine",
+      "split": "development",
       "class": "answerable",
       "text": "What is the name of the Copperline's best-known steam locomotive?"
     },
     {
-      "id": "held-copper-dining",
-      "split": "held_out",
+      "id": "dev-copper-dining",
+      "split": "development",
       "class": "answerable",
       "text": "What is the dining car on the Copperline called?"
     },
     {
-      "id": "held-copper-track",
-      "split": "held_out",
+      "id": "dev-copper-track",
+      "split": "development",
       "class": "answerable",
       "text": "How many kilometers of Copperline track are in operation?"
     },
     {
-      "id": "held-copper-trips",
-      "split": "held_out",
+      "id": "dev-copper-trips",
+      "split": "development",
       "class": "answerable",
       "text": "How many return trips does the Copperline run each operating day?"
     },
@@ -126,13 +127,29 @@
       "id": "ctrl-dev-architect",
       "split": "development",
       "class": "unanswerable",
-      "text": "Who was the architect of Starlight Hill Observatory?"
+      "text": "Who was the architect of Starlight Hill Observatory?",
+      "family": "starlight-hill-observatory"
     },
     {
       "id": "ctrl-dev-admission",
       "split": "development",
       "class": "unanswerable",
-      "text": "What is the admission price for Marisol Reef?"
+      "text": "What is the admission price for Marisol Reef?",
+      "family": "marisol-reef"
+    },
+    {
+      "id": "ctrl-dev-rangers",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "How many rangers patrol Marisol Reef?",
+      "family": "marisol-reef"
+    },
+    {
+      "id": "ctrl-dev-speed",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "What is the top speed of the Aurora locomotive?",
+      "family": "copperline-railway"
     },
     {
       "id": "ctrl-dev-zero",
@@ -141,22 +158,84 @@
       "text": "Which volcanoes surround Lake Halloway?"
     },
     {
-      "id": "ctrl-held-rangers",
+      "id": "held-garden-founded",
       "split": "held_out",
-      "class": "unanswerable",
-      "text": "How many rangers patrol Marisol Reef?"
+      "class": "answerable",
+      "text": "When was Larkspur Botanical Garden founded?"
     },
     {
-      "id": "ctrl-held-speed",
+      "id": "held-garden-glasshouse",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What is the palm glasshouse at Larkspur Botanical Garden called?"
+    },
+    {
+      "id": "held-garden-orchids",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "How many orchid species does Larkspur Botanical Garden hold?"
+    },
+    {
+      "id": "held-garden-flood",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "In what year did a flood damage the Larkspur Winter House?"
+    },
+    {
+      "id": "held-lighthouse-built",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "When was Sablehead Lighthouse built?"
+    },
+    {
+      "id": "held-lighthouse-height",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "How tall is the Sablehead Lighthouse tower?"
+    },
+    {
+      "id": "held-lighthouse-automated",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "When was Sablehead Lighthouse automated?"
+    },
+    {
+      "id": "held-tram-opened",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "When did the Riverton Municipal Tramway open?"
+    },
+    {
+      "id": "held-tram-gauge",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What gauge was the Riverton tramway built to?"
+    },
+    {
+      "id": "held-tram-closed",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "When did the Riverton tramway close?"
+    },
+    {
+      "id": "ctrl-held-gardeners",
       "split": "held_out",
       "class": "unanswerable",
-      "text": "What is the top speed of the Aurora locomotive?"
+      "text": "How many gardeners work at Larkspur Botanical Garden?",
+      "family": "larkspur-garden"
+    },
+    {
+      "id": "ctrl-held-admission",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "What is the admission price for the Sablehead Lighthouse museum?",
+      "family": "sablehead-lighthouse"
     },
     {
       "id": "ctrl-held-zero",
       "split": "held_out",
       "class": "unanswerable",
-      "text": "Which quokkas inhabit Larkspur Atoll?"
+      "text": "Who sculpted Obsidian Mermaid?"
     }
   ]
 }

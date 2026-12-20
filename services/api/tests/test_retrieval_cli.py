@@ -231,13 +231,37 @@ def test_evaluate_on_committed_fixtures(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    assert report["metrics"]["development"]["answerable_questions"] == 10
+    assert report["status"] == "complete"
+    assert report["metrics"]["development"]["answerable_questions"] == 20
     assert report["metrics"]["held_out"]["answerable_questions"] == 10
-    assert report["metrics"]["development"]["unanswerable_controls"] == 3
+    assert report["metrics"]["development"]["unanswerable_controls"] == 5
     assert report["metrics"]["held_out"]["unanswerable_controls"] == 3
     assert report["failures"] == []
     assert report["local_generator_comparison"]["status"] == "not_run"
-    assert report["real_data_gate"]["status"] == "blocked"
+    summary = json.loads(proc.stdout)
+    assert summary["status"] == "complete"
+
+
+def test_evaluate_development_split_only(tmp_path: Path) -> None:
+    report_path = tmp_path / "dev-report.json"
+    proc = run_cli(
+        "evaluate",
+        "--corpus",
+        str(FIXTURES / "corpus"),
+        "--questions",
+        str(FIXTURES / "questions.json"),
+        "--judgments",
+        str(FIXTURES / "judgments.json"),
+        "--report",
+        str(report_path),
+        "--splits",
+        "development",
+    )
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["splits_scored"] == ["development"]
+    assert "held_out" not in report["metrics"]
+    assert all(record["split"] == "development" for record in report["per_query"])
 
 
 def _sha(path: Path) -> str:

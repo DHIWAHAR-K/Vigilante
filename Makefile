@@ -3,7 +3,7 @@ SHELL := /bin/bash
 # Next.js telemetry stays disabled for every target in this file.
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval
+.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real
 
 ## setup: install locked dependencies for both runtimes (requires network once)
 setup:
@@ -38,11 +38,32 @@ retrieval-demo:
 	cd services/api && uv run --no-sync python -m app.retrieval.cli demo \
 		--corpus ../../tests/fixtures/retrieval/corpus
 
-## retrieval-eval: run the frozen retrieval evaluation on the pinned synthetic snapshot
+## retrieval-eval: frozen evaluation with explicit local paths (synthetic by default)
+## Override with make retrieval-eval CORPUS=... QUESTIONS=... JUDGMENTS=... REPORT=...
+CORPUS ?= ../../tests/fixtures/retrieval/corpus
+QUESTIONS ?= ../../tests/fixtures/retrieval/questions.json
+JUDGMENTS ?= ../../tests/fixtures/retrieval/judgments.json
+REPORT ?= ../../.retrieval/eval-report.json
+INDEX_OUT ?= ../../.retrieval/eval-index.json
+CORPUS_KIND ?= synthetic
+SPLITS ?= development,held_out
 retrieval-eval:
 	cd services/api && uv run --no-sync python -m app.retrieval.cli evaluate \
-		--corpus ../../tests/fixtures/retrieval/corpus \
-		--questions ../../tests/fixtures/retrieval/questions.json \
-		--judgments ../../tests/fixtures/retrieval/judgments.json \
-		--report ../../.retrieval/eval-report.json \
-		--index-out ../../.retrieval/eval-index.json
+		--corpus $(CORPUS) \
+		--questions $(QUESTIONS) \
+		--judgments $(JUDGMENTS) \
+		--report $(REPORT) \
+		--index-out $(INDEX_OUT) \
+		--corpus-kind $(CORPUS_KIND) \
+		--splits $(SPLITS)
+
+## retrieval-eval-real: evaluation on the locally acquired Wikipedia snapshot
+## (run scripts/acquire_wikipedia.py first; article content stays outside Git)
+retrieval-eval-real:
+	$(MAKE) retrieval-eval \
+		CORPUS=../../data/retrieval-wikipedia \
+		QUESTIONS=../../benchmarks/wikipedia/questions.json \
+		JUDGMENTS=../../benchmarks/wikipedia/judgments.json \
+		REPORT=../../.retrieval/real-eval-report.json \
+		INDEX_OUT=../../.retrieval/real-eval-index.json \
+		CORPUS_KIND=wikipedia

@@ -116,6 +116,13 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     index_sha256 = hashlib.sha256(index.to_json().encode("utf-8")).hexdigest()
     questions = load_questions(Path(args.questions))
     judgments = load_judgments(Path(args.judgments))
+    data_provenance: dict[str, Any] | None = None
+    if args.data_provenance:
+        try:
+            data_provenance = json.loads(args.data_provenance)
+        except json.JSONDecodeError as error:
+            print(f"usage error: --data-provenance must be JSON: {error}", file=sys.stderr)
+            return EXIT_USAGE
     report = evaluate(
         index=index,
         questions=questions,
@@ -124,6 +131,8 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
         build_time_ms=build_time_ms,
         index_bytes=index_bytes,
         index_sha256=index_sha256,
+        splits=tuple(s.strip() for s in args.splits.split(",") if s.strip()),
+        data_provenance=data_provenance,
     )
     report_path = Path(args.report)
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -133,6 +142,9 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     _emit(
         {
             "report_path": str(report_path),
+            "status": report["status"],
+            "splits_scored": report["splits_scored"],
+            "inputs": report["inputs"],
             "corpus": report["corpus"],
             "metrics": report["metrics"],
             "timing": {
@@ -140,10 +152,17 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
                 "p95_ms": report["timing"]["p95_ms"],
             },
             "failures": report["failures"],
+            "data_provenance": report["data_provenance"],
             "local_generator_comparison": report["local_generator_comparison"],
-            "real_data_gate": report["real_data_gate"],
         }
     )
+    if report["failures"]:
+        print(
+            f"evaluation incomplete: {len(report['failures'])} query-local failure(s); "
+            "the report was written with per-query failure records",
+            file=sys.stderr,
+        )
+        return EXIT_DATA
     return EXIT_OK
 
 
@@ -233,6 +252,16 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate_parser.add_argument("--index-out", help="optional path to write the built index")
     evaluate_parser.add_argument(
         "--corpus-kind", default="synthetic", help="corpus kind label for the report"
+    )
+    evaluate_parser.add_argument(
+        "--splits",
+        default="development,held_out",
+        help="comma-separated splits to score (development, held_out)",
+    )
+    evaluate_parser.add_argument(
+        "--data-provenance",
+        default=None,
+        help="JSON object recorded in the report as data provenance",
     )
     evaluate_parser.set_defaults(func=_cmd_evaluate)
 
