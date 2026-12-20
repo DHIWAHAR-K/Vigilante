@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vigilante.dev/schemas/v1.json",
+  "title": "FixtureBundle",
+  "description": "Vigilante contract v1. A self-contained bundle of questions, passages, claims, verdicts and test expectations. Offsets are zero-based Unicode code points with an exclusive end, applied to the original stored text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_id",
+    "questions",
+    "passages",
+    "claims",
+    "verdicts",
+    "expected"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Contract version marker.",
+      "const": "v1"
+    },
+    "bundle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "questions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Question" }
+    },
+    "passages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Passage" }
+    },
+    "claims": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Claim" }
+    },
+    "verdicts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Verdict" }
+    },
+    "expected": {
+      "description": "Test expectations per claim ID, kept separate from the displayed verdicts.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/VerdictStatus" }
+    }
+  },
+  "$defs": {
+    "Question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Passage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_id", "source_url", "text", "article_start", "article_end"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source_id": { "type": "string", "minLength": 1 },
+        "source_url": { "type": "string", "format": "uri", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "article_start": {
+          "description": "Zero-based code-point offset of this passage inside its source article.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "article_end": {
+          "description": "Exclusive code-point offset where this passage ends inside its source article.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Citation": {
+      "description": "A passage-relative span: zero-based Unicode code points, exclusive end.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passage_id", "start", "end"],
+      "properties": {
+        "passage_id": { "type": "string", "minLength": 1 },
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "question_id", "text", "citations"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "question_id": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "citations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Citation" }
+        }
+      }
+    },
+    "VerdictStatus": {
+      "type": "string",
+      "enum": ["unverified", "supported", "contradicted", "insufficient_evidence"]
+    },
+    "Verdict": {
+      "description": "Status defaults to unverified. A missing score is not zero. Model-scored verdicts must carry a score in [0,1] and a model version.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim_id", "status"],
+      "properties": {
+        "claim_id": { "type": "string", "minLength": 1 },
+        "status": {
+          "$ref": "#/$defs/VerdictStatus",
+          "default": "unverified"
+        },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "model_version": { "type": "string", "minLength": 1 }
+      },
+      "if": { "required": ["score"] },
+      "then": { "required": ["model_version"] }
+    }
+  }
+}
