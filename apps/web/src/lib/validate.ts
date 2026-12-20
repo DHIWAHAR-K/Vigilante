@@ -143,12 +143,21 @@ function checkPassageIds(passages: Passage[]): void {
 }
 
 function checkSourceMetadata(passages: Passage[]): void {
-  const seen = new Map<string, { source_url: string; source_text: string }>();
+  // Nested maps keyed by snapshot then source: joined-string keys would let
+  // ("a", "b\u0000c") and ("a\u0000b", "c") collapse into one identity.
+  const seen = new Map<string, Map<string, { source_url: string; source_text: string }>>();
   passages.forEach((passage, i) => {
-    const key = `${passage.snapshot_id}\u0000${passage.source_id}`;
-    const previous = seen.get(key);
+    let bySource = seen.get(passage.snapshot_id);
+    if (bySource === undefined) {
+      bySource = new Map<string, { source_url: string; source_text: string }>();
+      seen.set(passage.snapshot_id, bySource);
+    }
+    const previous = bySource.get(passage.source_id);
     if (previous === undefined) {
-      seen.set(key, { source_url: passage.source_url, source_text: passage.source_text });
+      bySource.set(passage.source_id, {
+        source_url: passage.source_url,
+        source_text: passage.source_text,
+      });
     } else if (previous.source_url !== passage.source_url) {
       throw new BundleValidationError(E_SOURCE_MISMATCH, `/passages/${i}/source_url`);
     } else if (previous.source_text !== passage.source_text) {
@@ -193,7 +202,21 @@ function checkReferences(questions: Question[], passages: Passage[], claims: Cla
 function checkVerdicts(passages: Passage[], claims: Claim[], verdicts: Verdict[]): void {
   const claimCitations = new Map(claims.map((claim) => [claim.id, new Set(claim.passage_ids)]));
   const passageIds = new Set(passages.map((passage) => passage.id));
-  const seenPairs = new Set<string>();
+  // Verdict pairs tracked as a nested map (claim -> cited passages), never as
+  // joined strings, so IDs containing U+0000 cannot collide.
+  const seenPairs = new Map<string, Set<string>>();
+  const markPair = (claimId: string, passageId: string): boolean => {
+    let cited = seenPairs.get(claimId);
+    if (cited === undefined) {
+      cited = new Set<string>();
+      seenPairs.set(claimId, cited);
+    }
+    if (cited.has(passageId)) {
+      return false;
+    }
+    cited.add(passageId);
+    return true;
+  };
   verdicts.forEach((verdict, i) => {
     if (!claimCitations.has(verdict.claim_id)) {
       throw new BundleValidationError(E_UNRESOLVED_REF, `/verdicts/${i}/claim_id`);
@@ -205,15 +228,13 @@ function checkVerdicts(passages: Passage[], claims: Claim[], verdicts: Verdict[]
     if (cited !== undefined && !cited.has(verdict.passage_id)) {
       throw new BundleValidationError(E_EXTRA_VERDICT, `/verdicts/${i}/passage_id`);
     }
-    const pair = `${verdict.claim_id}\u0000${verdict.passage_id}`;
-    if (seenPairs.has(pair)) {
+    if (!markPair(verdict.claim_id, verdict.passage_id)) {
       throw new BundleValidationError(E_DUPLICATE_VERDICT, `/verdicts/${i}`);
     }
-    seenPairs.add(pair);
   });
   claims.forEach((claim, i) => {
     claim.passage_ids.forEach((passageId, j) => {
-      if (!seenPairs.has(`${claim.id}\u0000${passageId}`)) {
+      if (!seenPairs.get(claim.id)?.has(passageId)) {
         throw new BundleValidationError(E_MISSING_VERDICT, `/claims/${i}/passage_ids/${j}`);
       }
     });
