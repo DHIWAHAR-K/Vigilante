@@ -1,0 +1,169 @@
+{
+  "questions_version": "retrieval-questions-2",
+  "benchmark_version": "wikipedia-retrieval-v1",
+  "description": "Frozen evaluation questions over the pinned English Wikipedia benchmark (37 articles, six families, three subjects)",
+  "questions": [
+    {
+      "id": "dev-mercury-diameter",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the diameter of Mercury?"
+    },
+    {
+      "id": "dev-mars-moons",
+      "split": "development",
+      "class": "answerable",
+      "text": "What are the two moons of Mars?"
+    },
+    {
+      "id": "dev-jupiter-grs",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the Great Red Spot on Jupiter?"
+    },
+    {
+      "id": "dev-saturn-period",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the orbital period of Saturn?"
+    },
+    {
+      "id": "dev-gbr-largest",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the world's largest coral reef system?"
+    },
+    {
+      "id": "dev-bleach-cause",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the leading cause of coral bleaching?"
+    },
+    {
+      "id": "dev-parrotfish-diet",
+      "split": "development",
+      "class": "answerable",
+      "text": "What do parrotfish eat?"
+    },
+    {
+      "id": "dev-mallard-record",
+      "split": "development",
+      "class": "answerable",
+      "text": "What is the world speed record for a steam locomotive?"
+    },
+    {
+      "id": "dev-fscotsman-nonstop",
+      "split": "development",
+      "class": "answerable",
+      "text": "In what year did the Flying Scotsman first run non-stop?"
+    },
+    {
+      "id": "dev-bigboy-count",
+      "split": "development",
+      "class": "answerable",
+      "text": "How many Big Boy locomotives were built?"
+    },
+    {
+      "id": "held-hubble-launch",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "In what year was the Hubble Space Telescope launched?"
+    },
+    {
+      "id": "held-jwst-mirror",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What is the diameter of the James Webb Space Telescope's primary mirror?"
+    },
+    {
+      "id": "held-keck-location",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "Where is the Keck Observatory located?"
+    },
+    {
+      "id": "held-humpback-length",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "How long are adult humpback whales?"
+    },
+    {
+      "id": "held-spermwhale-diet",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What do sperm whales eat?"
+    },
+    {
+      "id": "held-pinniped-name",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What are pinnipeds commonly known as?"
+    },
+    {
+      "id": "held-ffestiniog-location",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "Where is the Ffestiniog Railway located?"
+    },
+    {
+      "id": "held-talyllyn-opened",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "When did the Talyllyn Railway open?"
+    },
+    {
+      "id": "held-snowdon-gauge",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "What gauge is the Snowdon Mountain Railway?"
+    },
+    {
+      "id": "held-bluebell-location",
+      "split": "held_out",
+      "class": "answerable",
+      "text": "Where does the Bluebell Railway run?"
+    },
+    {
+      "id": "ctrl-dev-gbr-price",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "What is the admission price for the Great Barrier Reef?",
+      "family": "coral-reefs"
+    },
+    {
+      "id": "ctrl-dev-mallard-visitors",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "How many visitors does the Mallard receive each year?",
+      "family": "steam-locomotives"
+    },
+    {
+      "id": "ctrl-dev-fscotsman-captain",
+      "split": "development",
+      "class": "unanswerable",
+      "text": "Who was the captain of the Flying Scotsman?",
+      "family": "steam-locomotives"
+    },
+    {
+      "id": "ctrl-held-talyllyn-price",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "What is the ticket price for the Talyllyn Railway?",
+      "family": "heritage-railways"
+    },
+    {
+      "id": "ctrl-held-keck-employees",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "How many employees work at the Keck Observatory?",
+      "family": "space-telescopes"
+    },
+    {
+      "id": "ctrl-held-humpback-wingspan",
+      "split": "held_out",
+      "class": "unanswerable",
+      "text": "What is the wingspan of the humpback whale?",
+      "family": "marine-mammals"
+    }
+  ]
+}

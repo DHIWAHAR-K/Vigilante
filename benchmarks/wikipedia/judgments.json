@@ -1,0 +1,152 @@
+{
+  "judgments_version": "retrieval-judgments-2",
+  "benchmark_version": "wikipedia-retrieval-v1",
+  "rubric": "Grade 2: the passage alone contains the specific fact the question asks for; a reader could answer correctly from it. Grade 1: the passage is on the same subject and gives partial or related context but not the specific fact. Grade 0: the passage does not help answer the question. Unjudged passages count as grade 0. Judgments were written from the pinned article text before any ranking results were inspected. Families are related-article groups around one entity; a family never spans both splits.",
+  "snapshot_ids": {
+    "wiki-mercury-planet": "1cf5398b7d293d932132e01f953452443a9111b2280853305a0924cb6dd9b3ba",
+    "wiki-venus": "62be624aea3c212d68b144866c0cde28167fc3603e87854bf0d106567777983b",
+    "wiki-mars": "f78e9bcf44ca6bbe433258b30287ef3e9d33ab6ed3e70eaf6d9a89c1d6b845c0",
+    "wiki-jupiter": "e973853b49c7db4d1382cd7b4973b87b75f5f4e795c795824e4eea28580ed4b5",
+    "wiki-saturn": "75598d9792669dd1d6a700fc7cd953b90a5e67e09e7f11e92e4f72fb2d9fd9f5",
+    "wiki-uranus": "4bc0d07cb9ccb5beced4e9cf50838110c69b99eddcc294c13893fd92ad42a2eb",
+    "wiki-neptune": "eec02e2deb0a56c24c9fb4e12e035562e1db4b5b3faa22a48182e81b84a26a4c",
+    "wiki-hubble-space-telescope": "2cc3207fbc444606ad951d61daef8a7b40f1272aa9c7f15b775e630047a032f1",
+    "wiki-james-webb-space-telescope": "24bd053267f0034290f9392037ce5458e0bcb12b876fe96e6520c784a0dfcbcc",
+    "wiki-keck-observatory": "c9a18bcba27e1c9ad7cefe6ea6c522d01bc7bc8753591ccd218ae1363a7bfc04",
+    "wiki-very-large-telescope": "fc2fbdc38d64f1741c19c5dad3bd5c377602ad33e424c37876b0e76cbfe726e4",
+    "wiki-atacama-large-millimeter-array": "a3673fa05c21b7b84b763f1e01055ad6ff280d01f2a7275f4da5669bdb2abd5d",
+    "wiki-arecibo-observatory": "2e709ff4b3822aa3b4c3211e8a3fcb0ea3b14cbc47598dfbe7d40ebec38ef0f4",
+    "wiki-coral-reef": "99fc756776d465f70d6607561b5050c346aa63a09af61509a0cfb9076dbba106",
+    "wiki-great-barrier-reef": "a6d112741d9d3b2421af9573ffa2ad4d36e8638cd65681d9f2b1c268cd568d38",
+    "wiki-coral-bleaching": "4809ca2e2440df07ecd7d73610a0c36ba4f12bea25015d9aa41a5467afb2491b",
+    "wiki-fringing-reef": "1c2e40cc4461e98f8c4306c9bf97f5f900e5148f1168a6b7950e6fdb360434d4",
+    "wiki-coral": "d960f1d220c20917ff3dd62115a42baa2e9c1ffc578b14bb0446536314440651",
+    "wiki-parrotfish": "000dea236578d8894cebc594a9813d9f9a37b5c732a42c0ef8cce359eabddd9b",
+    "wiki-whale": "f412d3b75ea3be366cfce8496d594edfb7a18610f7de4def11bb4c59e00b758a",
+    "wiki-dolphin": "01a7c7eec5de01624e8f5d01d1b08b4b75876f305bd0b13bae0ceb04a28c946b",
+    "wiki-pinniped": "e7c985add8bf1313b4cc5d28e659a5b8e56df855fffbeeec4263d3a3e09e9e9c",
+    "wiki-humpback-whale": "5f1f8c3a969f9fa831eea7acce80a3a336fffeb546f613c60b1a9dccc0a06158",
+    "wiki-sperm-whale": "94560e2ff816de01bdcdc5d492d94215ea137c40793c19c10732e8354744b488",
+    "wiki-manatee": "76fc09f0af6a7c8513d6567b724cf9f50c103cc77327191e17ae28e551687b33",
+    "wiki-steam-locomotive": "5785ec42347e3c9018c4a7c2e125098802da4a8b2490b65052258b8f045411a3",
+    "wiki-flying-scotsman-train": "29687b6d0cb45fedf731193202b040b20f0e87d0fb4828b91a86d692fe1feded",
+    "wiki-mallard-locomotive": "0c22450e73256c92c111a178cd97d3dde174bd78d02a8afa6f4450cfcad54797",
+    "wiki-union-pacific-big-boy": "33526ce043506aae47cc6eca12d540e0c2977d344424ba4b736fece3d22f1a3a",
+    "wiki-lner-class-a4": "86d4e46c2248e774f030a481d24e4fcd9f22a7de38f43fc435541d865f25447e",
+    "wiki-sr-merchant-navy-class": "0e3fda78f84732b5f8c69eb2c71adb1db7967ba6ec62919abeb5e2fe92ed1897",
+    "wiki-heritage-railway": "1fdc36c0945534c221d5ac7cb7cb83f1749c9e063dad96df4934f1d7fb6a9e4a",
+    "wiki-ffestiniog-railway": "9146f5fd42582f573c1d8fb505d9e7c458b40abb7499040c309a7ecae4661a1a",
+    "wiki-talyllyn-railway": "07e9d2907be0b23e28aeb0027b3bffe02b0789b5459ea859b2f3230470a29aed",
+    "wiki-snowdon-mountain-railway": "f4223db1e9573973837f0ca92ac171b9620dd68e15cb9f611d40444d30e621f5",
+    "wiki-bluebell-railway": "383e53ec4b61af49c0fdfd03b122f24d0120432c4388db692ee09abb375ff2f4",
+    "wiki-severn-valley-railway": "0d6707a3e37f21b9066d97d450dd333f270cd971542c92b12e3985ab7f7b5909"
+  },
+  "source_families": {
+    "wiki-mercury-planet": "solar-system",
+    "wiki-venus": "solar-system",
+    "wiki-mars": "solar-system",
+    "wiki-jupiter": "solar-system",
+    "wiki-saturn": "solar-system",
+    "wiki-uranus": "solar-system",
+    "wiki-neptune": "solar-system",
+    "wiki-hubble-space-telescope": "space-telescopes",
+    "wiki-james-webb-space-telescope": "space-telescopes",
+    "wiki-keck-observatory": "space-telescopes",
+    "wiki-very-large-telescope": "space-telescopes",
+    "wiki-atacama-large-millimeter-array": "space-telescopes",
+    "wiki-arecibo-observatory": "space-telescopes",
+    "wiki-coral-reef": "coral-reefs",
+    "wiki-great-barrier-reef": "coral-reefs",
+    "wiki-coral-bleaching": "coral-reefs",
+    "wiki-fringing-reef": "coral-reefs",
+    "wiki-coral": "coral-reefs",
+    "wiki-parrotfish": "coral-reefs",
+    "wiki-whale": "marine-mammals",
+    "wiki-dolphin": "marine-mammals",
+    "wiki-pinniped": "marine-mammals",
+    "wiki-humpback-whale": "marine-mammals",
+    "wiki-sperm-whale": "marine-mammals",
+    "wiki-manatee": "marine-mammals",
+    "wiki-steam-locomotive": "steam-locomotives",
+    "wiki-flying-scotsman-train": "steam-locomotives",
+    "wiki-mallard-locomotive": "steam-locomotives",
+    "wiki-union-pacific-big-boy": "steam-locomotives",
+    "wiki-lner-class-a4": "steam-locomotives",
+    "wiki-sr-merchant-navy-class": "steam-locomotives",
+    "wiki-heritage-railway": "heritage-railways",
+    "wiki-ffestiniog-railway": "heritage-railways",
+    "wiki-talyllyn-railway": "heritage-railways",
+    "wiki-snowdon-mountain-railway": "heritage-railways",
+    "wiki-bluebell-railway": "heritage-railways",
+    "wiki-severn-valley-railway": "heritage-railways"
+  },
+  "judgments": {
+    "dev-mercury-diameter": {
+      "1cf5398b7d293d932132e01f953452443a9111b2280853305a0924cb6dd9b3ba:wiki-mercury-planet:0:800": 2
+    },
+    "dev-mars-moons": {
+      "f78e9bcf44ca6bbe433258b30287ef3e9d33ab6ed3e70eaf6d9a89c1d6b845c0:wiki-mars:1360:2160": 2
+    },
+    "dev-jupiter-grs": {
+      "e973853b49c7db4d1382cd7b4973b87b75f5f4e795c795824e4eea28580ed4b5:wiki-jupiter:19040:19840": 2,
+      "e973853b49c7db4d1382cd7b4973b87b75f5f4e795c795824e4eea28580ed4b5:wiki-jupiter:680:1480": 1
+    },
+    "dev-saturn-period": {
+      "75598d9792669dd1d6a700fc7cd953b90a5e67e09e7f11e92e4f72fb2d9fd9f5:wiki-saturn:0:800": 2
+    },
+    "dev-gbr-largest": {
+      "a6d112741d9d3b2421af9573ffa2ad4d36e8638cd65681d9f2b1c268cd568d38:wiki-great-barrier-reef:0:800": 2
+    },
+    "dev-bleach-cause": {
+      "4809ca2e2440df07ecd7d73610a0c36ba4f12bea25015d9aa41a5467afb2491b:wiki-coral-bleaching:0:800": 2,
+      "4809ca2e2440df07ecd7d73610a0c36ba4f12bea25015d9aa41a5467afb2491b:wiki-coral-bleaching:1360:2160": 1
+    },
+    "dev-parrotfish-diet": {
+      "000dea236578d8894cebc594a9813d9f9a37b5c732a42c0ef8cce359eabddd9b:wiki-parrotfish:0:800": 2,
+      "000dea236578d8894cebc594a9813d9f9a37b5c732a42c0ef8cce359eabddd9b:wiki-parrotfish:1360:2160": 2
+    },
+    "dev-mallard-record": {
+      "0c22450e73256c92c111a178cd97d3dde174bd78d02a8afa6f4450cfcad54797:wiki-mallard-locomotive:0:800": 2
+    },
+    "dev-fscotsman-nonstop": {
+      "29687b6d0cb45fedf731193202b040b20f0e87d0fb4828b91a86d692fe1feded:wiki-flying-scotsman-train:2720:3520": 2,
+      "29687b6d0cb45fedf731193202b040b20f0e87d0fb4828b91a86d692fe1feded:wiki-flying-scotsman-train:2040:2840": 1
+    },
+    "dev-bigboy-count": {
+      "33526ce043506aae47cc6eca12d540e0c2977d344424ba4b736fece3d22f1a3a:wiki-union-pacific-big-boy:0:800": 2
+    },
+    "held-hubble-launch": {
+      "2cc3207fbc444606ad951d61daef8a7b40f1272aa9c7f15b775e630047a032f1:wiki-hubble-space-telescope:0:800": 2
+    },
+    "held-jwst-mirror": {
+      "24bd053267f0034290f9392037ce5458e0bcb12b876fe96e6520c784a0dfcbcc:wiki-james-webb-space-telescope:2040:2840": 2,
+      "24bd053267f0034290f9392037ce5458e0bcb12b876fe96e6520c784a0dfcbcc:wiki-james-webb-space-telescope:1360:2160": 2
+    },
+    "held-keck-location": {
+      "c9a18bcba27e1c9ad7cefe6ea6c522d01bc7bc8753591ccd218ae1363a7bfc04:wiki-keck-observatory:0:800": 2
+    },
+    "held-humpback-length": {
+      "5f1f8c3a969f9fa831eea7acce80a3a336fffeb546f613c60b1a9dccc0a06158:wiki-humpback-whale:2720:3520": 2,
+      "5f1f8c3a969f9fa831eea7acce80a3a336fffeb546f613c60b1a9dccc0a06158:wiki-humpback-whale:3400:4200": 2
+    },
+    "held-spermwhale-diet": {
+      "94560e2ff816de01bdcdc5d492d94215ea137c40793c19c10732e8354744b488:wiki-sperm-whale:12920:13720": 2
+    },
+    "held-pinniped-name": {
+      "e7c985add8bf1313b4cc5d28e659a5b8e56df855fffbeeec4263d3a3e09e9e9c:wiki-pinniped:0:800": 2
+    },
+    "held-ffestiniog-location": {
+      "9146f5fd42582f573c1d8fb505d9e7c458b40abb7499040c309a7ecae4661a1a:wiki-ffestiniog-railway:0:800": 2
+    },
+    "held-talyllyn-opened": {
+      "07e9d2907be0b23e28aeb0027b3bffe02b0789b5459ea859b2f3230470a29aed:wiki-talyllyn-railway:0:800": 2
+    },
+    "held-snowdon-gauge": {
+      "f4223db1e9573973837f0ca92ac171b9620dd68e15cb9f611d40444d30e621f5:wiki-snowdon-mountain-railway:12920:13720": 2
+    },
+    "held-bluebell-location": {
+      "383e53ec4b61af49c0fdfd03b122f24d0120432c4388db692ee09abb375ff2f4:wiki-bluebell-railway:0:800": 2
+    }
+  },
+  "judgment_sha256": "46dc1c8fc3b79e7ba79681c5ff72efcd2bb030dbcdb5afd8ca8baa95a62d0570"
+}

@@ -1,10 +1,12 @@
 # Vigilante
 
-Vigilante checks generated claims against cited evidence. Phase 01 delivers only the
+Vigilante checks generated claims against cited evidence. Phase 01 delivered the
 engineering foundation: a shared validation contract, semantic validators in two
-runtimes, a minimal API and a static web fixture page. There is **no retrieval, no
-model download, no training, no live search, no chat, no accounts and no deployment**
-in this phase.
+runtimes, a minimal API and a static web fixture page. Phase 02 adds reproducible
+lexical retrieval and terminal extractive answers over a pinned corpus. There is
+**no trained verifier yet, no model download, no training, no live search, no chat,
+no accounts and no deployment**. Retrieval answers are labeled unverified extracts:
+lexical overlap does not imply support.
 
 ## Actual capabilities
 
@@ -30,17 +32,39 @@ in this phase.
   It renders at build time and never calls the API.
 - A cross-runtime exchange check proving both runtimes accept the same bundles and
   reject every mutation with matching error categories.
+- Phase 02 retrieval (see `docs/retrieval.md`): a pinned-corpus manifest format
+  with content digests and provenance, deterministic 800/120 code point chunking,
+  BM25 ranking (`bm25-k1.2-b0.75-1`) over Unicode word-run tokens serialized as a
+  byte-reproducible JSON index, CLI commands `build` / `search` / `ask` / `show` /
+  `evaluate` / `demo`, extractive answers returned verbatim as labeled unverified
+  extracts with citations that `show` can reopen and digest-verify, abstention on
+  zero matching terms or no positive hit, and two frozen evaluations reported
+  separately: a synthetic benchmark v2 (entity-level families, 38 questions) and
+  a real pinned-Wikipedia benchmark (37 articles across three subjects and six
+  families, acquired via the public MediaWiki API with explicit opt-in; content
+  and indexes stay outside Git). The evaluation enforces entity-level family
+  disjointness across splits, validates all frozen inputs before scoring,
+  separates development from a single held-out run, records query-local
+  failures without stopping the run, and reports nDCG@10, recall@10,
+  abstention rates by class, false answers, misses and warm p50/p95 latency.
+  The optional local generator comparison was not run because no generator is
+  approved.
 
 ## Structure
 
 ```
 contracts/v1/bundle.schema.json   Shared JSON Schema draft 2020-12 bundle
 services/api                      Python 3.12 API (FastAPI, uv, pytest, Ruff, mypy)
+services/api/app/retrieval        Phase 02 corpus, ranking, answers, evaluation, CLI
 apps/web                          Node 22 web app (Next.js, React, Ajv, ESLint, Prettier)
 tests/fixtures/valid              Shared valid fixture (example.invalid sources)
 tests/fixtures/invalid           One independent mutation per constraint + manifest
+tests/fixtures/retrieval          Synthetic retrieval corpus, frozen questions, judgments
+benchmarks/wikipedia              Real benchmark: manifest, questions, judgments (no content)
 scripts/exchange.py               Cross-runtime exchange check
-Makefile                          make setup / make check
+scripts/acquire_wikipedia.py      Pinned Wikipedia acquisition and verification
+docs/retrieval.md                 Phase 02 retrieval reference and methodology
+Makefile                          make setup / check / retrieval-demo / retrieval-eval[-real]
 ```
 
 ## Setup
@@ -70,6 +94,21 @@ Runs every offline gate after setup; all must exit zero:
   (static export to `apps/web/out`)
 - Cross-runtime exchange: both runtimes validate every fixture and agree on
   every rejection category
+
+## Retrieval demo and evaluation
+
+```
+make retrieval-demo        # offline synthetic example: known question opens the
+                           # exact source, zero-overlap question abstains
+make retrieval-eval         # synthetic benchmark (explicit path overrides:
+                           # CORPUS=, QUESTIONS=, JUDGMENTS=, REPORT=, SPLITS=)
+make retrieval-eval-real    # pinned Wikipedia benchmark (first restore it:
+                           # python3 scripts/acquire_wikipedia.py --restore)
+```
+
+See `docs/retrieval.md` for the corpus format, ranking contract, exact CLI
+commands, evaluation methodology, both result tables and provenance, and
+`benchmarks/wikipedia/README.md` for the real benchmark's rights record.
 
 ## Running the API
 
@@ -111,8 +150,17 @@ standalone static page that needs no server and no API).
 ## Limitations
 
 - Phase 01 validates annotated examples only; verdicts are fixture data, not model
-  output, and nothing here performs retrieval or inference.
+  output.
+- Phase 02 answers are extractive and unverified: lexical overlap does not imply
+  support, and no trained verifier exists yet. Verification is planned, not
+  implemented.
+- On the real Wikipedia corpus the lexical baseline answers every unanswerable
+  control (stopword overlap always scores positively) and reaches recall@10 of
+  0.75 because gold passages in long articles fall below rank 10; see
+  `docs/retrieval.md` for the honest numbers and miss examples.
 - `source_text` embeds the original source inside each passage for offline
   checking; this is a fixture convenience, not a production storage decision.
 - The web fixture page is a static export with no interactivity or API wiring.
+- Wikipedia article content and the built indexes stay outside Git under
+  `data/`; only provenance manifests, questions and judgments are committed.
 - No authentication, rate limiting, deployment or observability yet.
