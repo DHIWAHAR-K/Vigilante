@@ -4,11 +4,11 @@ import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const outputRoot = join(webRoot, "out");
-const host = "127.0.0.1";
-const port = 3000;
-const apiHost = "127.0.0.1";
-const apiPort = 8000;
+const defaultOutputRoot = join(webRoot, "out");
+const defaultHost = "127.0.0.1";
+const defaultPort = 3000;
+const defaultApiHost = "127.0.0.1";
+const defaultApiPort = 8000;
 
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -25,6 +25,9 @@ const mimeTypes = {
 };
 
 function sendJson(response, status, body) {
+  if (response.destroyed || response.headersSent) {
+    return;
+  }
   response.writeHead(status, {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -32,7 +35,62 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-function proxy(request, response, path) {
+function proxy(request, response, path, apiHost, apiPort) {
+  let upstream = null;
+  let upstreamResponse = null;
+  let downstreamClosed = false;
+
+  const destroyUpstream = () => {
+    upstream?.destroy();
+    upstreamResponse?.destroy();
+  };
+
+  const interruptDownstream = () => {
+    if (downstreamClosed) {
+      return;
+    }
+    downstreamClosed = true;
+    destroyUpstream();
+    if (!response.destroyed) {
+      response.destroy();
+    }
+  };
+
+  const completeDownstream = () => {
+    if (downstreamClosed) {
+      return;
+    }
+    downstreamClosed = true;
+    if (!response.destroyed) {
+      response.end();
+    }
+  };
+
+  response.on("close", () => {
+    if (!response.writableEnded) {
+      downstreamClosed = true;
+      destroyUpstream();
+    }
+  });
+  response.on("error", () => {
+    downstreamClosed = true;
+    destroyUpstream();
+  });
+  request.on("aborted", () => {
+    downstreamClosed = true;
+    destroyUpstream();
+    if (!response.destroyed) {
+      response.destroy();
+    }
+  });
+  request.on("error", () => {
+    downstreamClosed = true;
+    destroyUpstream();
+    if (!response.destroyed) {
+      response.destroy();
+    }
+  });
+
   const headers = {};
   if (request.headers["content-type"] !== undefined) {
     headers["content-type"] = request.headers["content-type"];
@@ -41,7 +99,7 @@ function proxy(request, response, path) {
     headers.accept = request.headers.accept;
   }
 
-  const upstream = httpRequest(
+  upstream = httpRequest(
     {
       host: apiHost,
       port: apiPort,
@@ -49,34 +107,80 @@ function proxy(request, response, path) {
       method: request.method,
       headers,
     },
-    (upstreamResponse) => {
+    (incoming) => {
+      if (downstreamClosed || response.destroyed) {
+        incoming.destroy();
+        return;
+      }
+      upstreamResponse = incoming;
       const responseHeaders = {};
       for (const name of ["content-type", "cache-control", "x-request-id"]) {
-        const value = upstreamResponse.headers[name];
+        const value = incoming.headers[name];
         if (value !== undefined) {
           responseHeaders[name] = value;
         }
       }
-      response.writeHead(upstreamResponse.statusCode ?? 502, responseHeaders);
-      upstreamResponse.pipe(response);
+      responseHeaders["cache-control"] = responseHeaders["cache-control"] ?? "no-store";
+      response.writeHead(incoming.statusCode ?? 502, responseHeaders);
+
+      let bodyEnded = false;
+      incoming.on("data", (chunk) => {
+        if (response.destroyed) {
+          incoming.destroy();
+          return;
+        }
+        if (!response.write(chunk)) {
+          incoming.pause();
+        }
+      });
+      response.on("drain", () => {
+        if (!incoming.destroyed) {
+          incoming.resume();
+        }
+      });
+      incoming.once("end", () => {
+        bodyEnded = true;
+        completeDownstream();
+      });
+      incoming.once("aborted", () => {
+        if (!bodyEnded) {
+          interruptDownstream();
+        }
+      });
+      incoming.once("error", () => {
+        if (!bodyEnded) {
+          interruptDownstream();
+        }
+      });
+      incoming.once("close", () => {
+        if (!bodyEnded) {
+          // A close without end is a truncated upstream response, not a
+          // successful stream. Destroy the browser response so its reader
+          // settles instead of waiting for more bytes.
+          interruptDownstream();
+        }
+      });
     },
   );
   upstream.on("error", () => {
-    if (!response.headersSent) {
-      sendJson(response, 502, {
-        error: {
-          code: "E_PROXY_UNAVAILABLE",
-          message: "The local retrieval API is unavailable.",
-        },
-      });
-    } else {
-      response.destroy();
+    if (downstreamClosed || response.destroyed) {
+      return;
     }
+    if (response.headersSent) {
+      interruptDownstream();
+      return;
+    }
+    sendJson(response, 502, {
+      error: {
+        code: "E_PROXY_UNAVAILABLE",
+        message: "The local retrieval API is unavailable.",
+      },
+    });
   });
   request.pipe(upstream);
 }
 
-function safeStaticPath(pathname) {
+function safeStaticPath(pathname, outputRoot) {
   let decoded;
   try {
     decoded = decodeURIComponent(pathname);
@@ -93,8 +197,8 @@ function safeStaticPath(pathname) {
   return candidate;
 }
 
-function serveStatic(request, response, pathname) {
-  const candidate = safeStaticPath(pathname);
+function serveStatic(request, response, pathname, outputRoot) {
+  const candidate = safeStaticPath(pathname, outputRoot);
   if (candidate === null) {
     sendJson(response, 404, { error: { code: "E_NOT_FOUND", message: "Not found." } });
     return;
@@ -118,35 +222,46 @@ function serveStatic(request, response, pathname) {
   createReadStream(file).pipe(response);
 }
 
-const server = createServer((request, response) => {
-  const url = new URL(request.url ?? "/", `http://${host}:${port}`);
-  if (url.pathname === "/api/v1/ask") {
-    if (request.method !== "POST") {
-      sendJson(response, 405, {
-        error: { code: "E_METHOD", message: "Use POST for /api/v1/ask." },
-      });
+export function createViewerServer({
+  host = defaultHost,
+  port = defaultPort,
+  apiHost = defaultApiHost,
+  apiPort = defaultApiPort,
+  outputRoot = defaultOutputRoot,
+} = {}) {
+  return createServer((request, response) => {
+    const url = new URL(request.url ?? "/", `http://${host}:${port}`);
+    if (url.pathname === "/api/v1/ask") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, {
+          error: { code: "E_METHOD", message: "Use POST for /api/v1/ask." },
+        });
+        return;
+      }
+      proxy(request, response, "/v1/ask", apiHost, apiPort);
       return;
     }
-    proxy(request, response, "/v1/ask");
-    return;
-  }
-  if (url.pathname === "/api/v1/evidence") {
-    if (request.method !== "GET") {
-      sendJson(response, 405, {
-        error: { code: "E_METHOD", message: "Use GET for /api/v1/evidence." },
-      });
+    if (url.pathname === "/api/v1/evidence") {
+      if (request.method !== "GET") {
+        sendJson(response, 405, {
+          error: { code: "E_METHOD", message: "Use GET for /api/v1/evidence." },
+        });
+        return;
+      }
+      proxy(request, response, `/v1/evidence${url.search}`, apiHost, apiPort);
       return;
     }
-    proxy(request, response, `/v1/evidence${url.search}`);
-    return;
-  }
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    sendJson(response, 405, { error: { code: "E_METHOD", message: "Use GET." } });
-    return;
-  }
-  serveStatic(request, response, url.pathname);
-});
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      sendJson(response, 405, { error: { code: "E_METHOD", message: "Use GET." } });
+      return;
+    }
+    serveStatic(request, response, url.pathname, outputRoot);
+  });
+}
 
-server.listen(port, host, () => {
-  console.log(`Viewer: http://${host}:${port}`);
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = createViewerServer();
+  server.listen(defaultPort, defaultHost, () => {
+    console.log(`Viewer: http://${defaultHost}:${defaultPort}`);
+  });
+}

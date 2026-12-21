@@ -204,6 +204,90 @@ test("repeated text remains tied to the requested offsets", async () => {
   assert.equal(verification.match, true);
 });
 
+test("identical shifted offsets with unchanged IDs are rejected", async () => {
+  const text = "repeat";
+  const digest = await sha256Hex(text);
+  const citation = {
+    passageId: "a".repeat(64) + ":source:10:16",
+    title: "Repeated source",
+    sourceUrl: "https://example.invalid/repeated",
+    start: 12,
+    end: 18,
+    score: 1,
+  };
+  const evidence = {
+    passageId: citation.passageId,
+    snapshotId: "a".repeat(64),
+    sourceId: "source",
+    title: citation.title,
+    sourceUrl: citation.sourceUrl,
+    start: citation.start,
+    end: citation.end,
+    text,
+    textSha256: digest,
+    before: "",
+    after: "",
+  };
+  const verification = await verifyEvidence(citation, evidence);
+  assert.equal(verification.match, false);
+});
+
+test("correct digest is not enough when text length does not fill the span", async () => {
+  const text = "abc";
+  const digest = await sha256Hex(text);
+  const citation = {
+    passageId: "a".repeat(64) + ":source:0:4",
+    title: "Short source",
+    sourceUrl: "https://example.invalid/short",
+    start: 0,
+    end: 4,
+    score: 1,
+  };
+  const evidence = {
+    passageId: citation.passageId,
+    snapshotId: "a".repeat(64),
+    sourceId: "source",
+    title: citation.title,
+    sourceUrl: citation.sourceUrl,
+    start: citation.start,
+    end: citation.end,
+    text,
+    textSha256: digest,
+    before: "",
+    after: "",
+  };
+  const verification = await verifyEvidence(citation, evidence);
+  assert.equal(verification.match, false);
+});
+
+test("non-BMP text is measured in Unicode code points", async () => {
+  const text = "🌠abc";
+  const digest = await sha256Hex(text);
+  const citation = {
+    passageId: "a".repeat(64) + ":source:0:4",
+    title: "Unicode source",
+    sourceUrl: "https://example.invalid/unicode",
+    start: 0,
+    end: 4,
+    score: 1,
+  };
+  const evidence = {
+    passageId: citation.passageId,
+    snapshotId: "a".repeat(64),
+    sourceId: "source",
+    title: citation.title,
+    sourceUrl: citation.sourceUrl,
+    start: citation.start,
+    end: citation.end,
+    text,
+    textSha256: digest,
+    before: "",
+    after: "",
+  };
+  const verification = await verifyEvidence(citation, evidence);
+  assert.equal(verification.match, true);
+});
+
 test("only absolute HTTP(S) source links become anchors", () => {
   assert.equal(safeHttpUrl("https://example.invalid/source"), "https://example.invalid/source");
   assert.equal(safeHttpUrl("http://example.invalid/source"), "http://example.invalid/source");

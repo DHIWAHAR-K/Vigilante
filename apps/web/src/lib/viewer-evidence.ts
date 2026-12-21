@@ -1,5 +1,6 @@
 /** Evidence reconciliation: a match label is shown only after this passes. */
 
+import { codePointLength } from "./code-points.ts";
 import type { EvidenceRecord, TransportCitation } from "./viewer-types.ts";
 
 export interface EvidenceExpectation {
@@ -17,6 +18,27 @@ export async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function canonicalPassageId(
+  snapshotId: string,
+  sourceId: string,
+  start: number,
+  end: number,
+): string | null {
+  if (snapshotId.length === 0 || sourceId.length === 0) {
+    return null;
+  }
+  if (snapshotId.includes(":") || sourceId.includes(":")) {
+    return null;
+  }
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
+    return null;
+  }
+  if (start < 0 || end <= start) {
+    return null;
+  }
+  return `${snapshotId}:${sourceId}:${start}:${end}`;
+}
+
 /**
  * Reconcile a returned evidence record with the citation that requested it.
  *
@@ -30,20 +52,26 @@ export async function verifyEvidence(
   evidence: EvidenceRecord,
   expected?: EvidenceExpectation,
 ): Promise<EvidenceVerification> {
-  if (evidence.passageId !== citation.passageId) {
+  const canonicalId = canonicalPassageId(
+    evidence.snapshotId,
+    evidence.sourceId,
+    evidence.start,
+    evidence.end,
+  );
+  if (canonicalId === null) {
+    return { match: false, reason: "Evidence identity fields were inconsistent." };
+  }
+  if (canonicalId !== evidence.passageId || canonicalId !== citation.passageId) {
     return { match: false, reason: "Passage identity did not match the citation." };
   }
   if (evidence.start !== citation.start || evidence.end !== citation.end) {
     return { match: false, reason: "Evidence offsets did not match the citation." };
   }
-  if (evidence.start < 0 || evidence.end <= evidence.start) {
-    return { match: false, reason: "Evidence offsets were not a valid half-open span." };
-  }
   if (evidence.sourceUrl !== citation.sourceUrl || evidence.title !== citation.title) {
     return { match: false, reason: "Evidence source identity did not match the citation." };
   }
-  if (!evidence.passageId.startsWith(`${evidence.snapshotId}:${evidence.sourceId}:`)) {
-    return { match: false, reason: "Evidence identity fields were inconsistent." };
+  if (codePointLength(evidence.text) !== evidence.end - evidence.start) {
+    return { match: false, reason: "Evidence text length did not match its offsets." };
   }
   const computed = await sha256Hex(evidence.text);
   if (computed !== evidence.textSha256) {

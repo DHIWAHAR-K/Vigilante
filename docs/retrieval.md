@@ -334,6 +334,11 @@ one API process. The API loads that index once and never rebuilds it during a
 request. The web target serves `apps/web/out` through a fixed loopback proxy;
 only `/api/v1/ask` (POST) and `/api/v1/evidence` (GET) reach the API. It does not
 accept a user-controlled upstream, log request queries or add shared caching.
+The proxy completes a normal stream exactly once. If the upstream aborts, errors,
+or closes after headers without its terminal event, the proxy destroys the
+downstream response instead of appending JSON or synthesizing a result; a
+pre-header failure remains the safe `502`, and a client disconnect cancels the
+upstream request. The browser therefore reports an interruption and can retry.
 
 For an explicitly restored local Wikipedia corpus, override both paths; the
 targets still prepare and verify the index and do not download or fall back to
@@ -379,15 +384,18 @@ question. Superseded requests and late evidence callbacks are ignored by request
 and selection tokens. Changing a citation clears the previous highlight.
 
 The evidence panel shows a source title and the full passage ID. Its
-"Exact text match" label appears only after the returned passage ID, offsets,
-source identity, digest and text have been reconciled with the citation; it is
-not a verified-claim badge. On mobile the evidence panel is full width, returns
-focus to the citation button, and keeps the submitted question visible. Source
-links are anchors only for absolute HTTP(S) URLs. The static `/fixture` page
-remains the separate annotated-example page, never live verification. The
-unlinked `/viewer-fixture` route is a labeled static test fixture with two
-citations at different offsets of one synthetic article; it exercises rendered
-markup without changing the live single-citation transport.
+"Exact text match" label appears only after the browser rebuilds the canonical
+passage ID from the returned snapshot, source and safe integral half-open
+offsets, matches it to both the selected citation and the returned record, and
+checks the source identity, Unicode code-point span length, digest and text. A
+mismatch suppresses the highlight and the exact-match label; it is not a
+verified-claim badge. On mobile the evidence panel is full width, returns focus
+to the citation button, and keeps the submitted question visible. Source links
+are anchors only for absolute HTTP(S) URLs. The static `/fixture` page remains
+the separate annotated-example page, never live verification. The unlinked
+`/viewer-fixture` route is a labeled static test fixture with two citations at
+different offsets of one synthetic article; it exercises rendered markup
+without changing the live single-citation transport.
 
 ### Limits
 

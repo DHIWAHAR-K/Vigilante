@@ -141,7 +141,8 @@ deterministic index preparation and verification are wanted. The viewer names
 the active corpus and distinguishes an abstention from an outage. Answers remain
 unverified extracts; the evidence panel verifies only that the cited passage was
 reopened exactly. The fixed proxy exposes only `/api/v1/ask` and
-`/api/v1/evidence`.
+`/api/v1/evidence`, and reports a dropped upstream stream as an interruption
+rather than a partial answer.
 
 The optional local Wikipedia corpus requires an explicitly restored local
 corpus and both path overrides; there is no automatic download or fallback:
