@@ -1,0 +1,2 @@
+{"request_id":"synthetic-request-3","seq":0,"type":"started","corpus":{"name":"vigilante-synthetic-retrieval-v2","manifest_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","source_count":9,"passage_count":21}}
+{"request_id":"synthetic-request-3","seq":1,"type":"error","error":{"code":"E_RETRIEVAL_FAILED","message":"The answer could not be produced."}}

@@ -1,0 +1,2 @@
+{"request_id":"synthetic-request-2","seq":0,"type":"started","corpus":{"name":"vigilante-synthetic-retrieval-v2","manifest_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","source_count":9,"passage_count":21}}
+{"request_id":"synthetic-request-2","seq":1,"type":"result","result":{"status":"abstained","mode":"extractive","answer":null,"citations":[],"ranker_version":"bm25-1","note":"Unverified extract: lexical overlap does not imply support; no verifier exists yet."}}

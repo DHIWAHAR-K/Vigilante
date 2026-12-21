@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vigilante",
-  description: "Claim verification evidence bundles (Phase 01 foundation)",
+  title: "Vigilante · Evidence viewer",
+  description: "Ask one question and inspect the exact cited passage with bounded context.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

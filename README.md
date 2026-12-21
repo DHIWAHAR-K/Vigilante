@@ -3,10 +3,11 @@
 Vigilante checks generated claims against cited evidence. Phase 01 delivered the
 engineering foundation: a shared validation contract, semantic validators in two
 runtimes, a minimal API and a static web fixture page. Phase 02 adds reproducible
-lexical retrieval and terminal extractive answers over a pinned corpus. There is
-**no trained verifier yet, no model download, no training, no live search, no chat,
-no accounts and no deployment**. Retrieval answers are labeled unverified extracts:
-lexical overlap does not imply support.
+lexical retrieval and terminal extractive answers over a pinned corpus. Phase 03
+adds a local draft transport and an interactive evidence viewer over the same
+retrieval behavior. There is **no trained verifier yet, no model download, no
+training, no live search, no chat, no accounts and no deployment**. Retrieval
+answers are labeled unverified extracts: lexical overlap does not imply support.
 
 ## Actual capabilities
 
@@ -49,22 +50,35 @@ lexical overlap does not imply support.
   abstention rates by class, false answers, misses and warm p50/p95 latency.
   The optional local generator comparison was not run because no generator is
   approved.
+- Phase 03 viewer and draft transport (see `docs/retrieval.md` and
+  `contracts/retrieval/v1/README.md`): a focused question form over the existing
+  retrieval backend, a named active corpus, a visible unverified-extract label,
+  numbered citation buttons and a responsive evidence panel. The backend serves
+  one-question NDJSON from `/v1/ask` and exact, digest-verified passage context
+  from `/v1/evidence`; a fixed same-origin local proxy exposes those paths to the
+  statically exported web app. The viewer distinguishes abstention from outages,
+  keeps partial stream failures out of the final answer, and shows "Exact text
+  match" only after reconciling the cited passage identity, offsets, digest and
+  text. The separate `/fixture` page remains annotated fixture data, never live
+  verification.
 
 ## Structure
 
 ```
 contracts/v1/bundle.schema.json   Shared JSON Schema draft 2020-12 bundle
+contracts/retrieval/v1            Phase 03 draft transport schema and golden examples
 services/api                      Python 3.12 API (FastAPI, uv, pytest, Ruff, mypy)
-services/api/app/retrieval        Phase 02 corpus, ranking, answers, evaluation, CLI
+services/api/app/retrieval        Retrieval corpus, ranking, answers, evaluation, transport
 apps/web                          Node 22 web app (Next.js, React, Ajv, ESLint, Prettier)
+apps/web/src/components           Phase 03 evidence viewer and static test fixture
 tests/fixtures/valid              Shared valid fixture (example.invalid sources)
 tests/fixtures/invalid           One independent mutation per constraint + manifest
 tests/fixtures/retrieval          Synthetic retrieval corpus, frozen questions, judgments
 benchmarks/wikipedia              Real benchmark: manifest, questions, judgments (no content)
 scripts/exchange.py               Cross-runtime exchange check
 scripts/acquire_wikipedia.py      Pinned Wikipedia acquisition and verification
-docs/retrieval.md                 Phase 02 retrieval reference and methodology
-Makefile                          make setup / check / retrieval-demo / retrieval-eval[-real]
+docs/retrieval.md                 Retrieval, evaluation and Phase 03 viewer reference
+Makefile                          setup / check / retrieval targets / viewer targets
 ```
 
 ## Setup
@@ -78,8 +92,11 @@ make setup
 ```
 
 Installs locked dependencies for both runtimes (`uv sync --locked`,
-`npm ci`). No configuration, credentials or environment variables are needed; see
-`.env.example`. Next.js telemetry is disabled and no remote fonts are used.
+`npm ci`). The offline checks and retrieval demo need no configuration,
+credentials or environment variables. The local viewer needs both explicit
+corpus paths; its make targets set them for one API process. See `.env.example`
+for the names and `docs/retrieval.md` for the synthetic and optional Wikipedia
+workflow. Next.js telemetry is disabled and no remote fonts are used.
 
 ## Checks
 
@@ -110,14 +127,50 @@ See `docs/retrieval.md` for the corpus format, ranking contract, exact CLI
 commands, evaluation methodology, both result tables and provenance, and
 `benchmarks/wikipedia/README.md` for the real benchmark's rights record.
 
+## Interactive evidence viewer
+
+The default synthetic viewer needs two terminals and Node 22:
+
+```
+make viewer-api        # terminal 1: prepare the verified index, then serve the API
+make viewer-web        # terminal 2: build the static viewer and serve the local proxy
+```
+
+Open http://127.0.0.1:3000. `make viewer-index` is also available when only the
+deterministic index preparation and verification are wanted. The viewer names
+the active corpus and distinguishes an abstention from an outage. Answers remain
+unverified extracts; the evidence panel verifies only that the cited passage was
+reopened exactly. The fixed proxy exposes only `/api/v1/ask` and
+`/api/v1/evidence`.
+
+The optional local Wikipedia corpus requires an explicitly restored local
+corpus and both path overrides; there is no automatic download or fallback:
+
+```
+make viewer-api \
+  VIEWER_CORPUS=../../data/retrieval-wikipedia \
+  VIEWER_INDEX=../../.retrieval/viewer-wikipedia-index.json
+make viewer-web
+```
+
+A missing, stale or malformed index leaves `/health` and `/v1/validate` working
+but makes retrieval return `503`; rebuild with `make viewer-index` and restart
+the API. See `docs/retrieval.md` for the transport, browser states and failure
+recovery. The labeled `/viewer-fixture` route is static test-only data with two
+citations from one synthetic article and is not linked from the live viewer.
+
 ## Running the API
 
 ```
 cd services/api
-uv run uvicorn app.main:app --port 8000
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Smoke paths:
+Without retrieval configuration this serves only the unchanged health and
+validation paths; `/v1/ask` and `/v1/evidence` return `503`. Use
+`make viewer-api` from the repository root for the configured viewer API.
+
+Smoke paths from another shell at the repository root:
 
 ```
 curl http://127.0.0.1:8000/health
@@ -140,27 +193,32 @@ Run `python -m app.cli <bundle.json>` for the same validation without the HTTP l
 
 ```
 cd apps/web
-npm run dev        # development server
 npm run build      # static export to out/
 ```
 
-Open `/fixture` for the fixture page (after a build, `out/fixture.html` is a
-standalone static page that needs no server and no API).
+The static build alone has no API proxy. Use `make viewer-web` for the live
+viewer; after a build, `out/fixture.html` remains a standalone annotated fixture
+page that needs no server and no API.
 
 ## Limitations
 
 - Phase 01 validates annotated examples only; verdicts are fixture data, not model
   output.
-- Phase 02 answers are extractive and unverified: lexical overlap does not imply
-  support, and no trained verifier exists yet. Verification is planned, not
-  implemented.
+- Phase 02/03 retrieval answers are extractive and unverified: lexical overlap
+  does not imply support, and no trained verifier exists yet. Verification is
+  planned, not implemented.
+- The viewer exposes only one top extractive answer and one top live citation.
+  It is local-only, needs an explicitly prepared index, and does not provide
+  authentication, rate limiting, deployment or production observability.
+- "Exact text match" confirms only that the cited passage was reopened exactly;
+  it is not a claim-support verdict. The static `/viewer-fixture` route is
+  labeled test-only data, not live output.
 - On the real Wikipedia corpus the lexical baseline answers every unanswerable
   control (stopword overlap always scores positively) and reaches recall@10 of
   0.75 because gold passages in long articles fall below rank 10; see
   `docs/retrieval.md` for the honest numbers and miss examples.
 - `source_text` embeds the original source inside each passage for offline
   checking; this is a fixture convenience, not a production storage decision.
-- The web fixture page is a static export with no interactivity or API wiring.
 - Wikipedia article content and the built indexes stay outside Git under
   `data/`; only provenance manifests, questions and judgments are committed.
 - No authentication, rate limiting, deployment or observability yet.

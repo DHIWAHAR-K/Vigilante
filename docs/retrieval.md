@@ -1,12 +1,14 @@
-# Vigilante retrieval (Phase 02)
+# Vigilante retrieval (Phases 02-03)
 
 Phase 02 adds reproducible lexical retrieval and terminal extractive answers on
-top of the Phase 01 validation contract. Everything runs offline with the
-standard library only, except the one-time acquisition of the pinned
-Wikipedia benchmark, which uses the public MediaWiki API with explicit owner
-opt-in. This document is the complete reference: corpus format, identity
-rules, ranking, the CLI, the evaluation methodology, both benchmarks, and
-provenance.
+top of the Phase 01 validation contract. Phase 03 adds a draft local transport
+and an interactive evidence viewer over the same retrieval index; it does not
+change ranking, judgments, answer semantics or the verified bundle contract.
+Everything runs offline with the standard library only, except the one-time
+acquisition of the pinned Wikipedia benchmark, which uses the public MediaWiki
+API with explicit owner opt-in. This document is the complete reference: corpus
+format, identity rules, ranking, the CLI, the evaluation methodology, both
+benchmarks, provenance, and the Phase 03 viewer.
 
 Answers produced by this phase are **unverified extracts**: lexical overlap does
 not imply support, and no verifier exists yet. Retrieval output never enters the
@@ -307,3 +309,89 @@ for the full provenance. Summary:
   cross-lingual handling.
 - Judgments cover the frozen question set only; the unjudged-as-zero policy
   means unjudged retrieved passages count against nDCG.
+
+## Phase 03 viewer and draft transport
+
+The viewer is a local demonstration, not a verification claim. It keeps the
+Phase 02 retrieval behavior unchanged and exposes only the top extractive
+answer plus one top citation from the live API. The draft transport contract
+lives in `contracts/retrieval/v1/transport.schema.json`; its README and golden
+synthetic examples are shared by the Python and web tests.
+
+### Local corpus and startup
+
+The default viewer uses the committed synthetic corpus. Use Node 22 for the
+web commands. From the repository root:
+
+```
+make viewer-index          # build, reload and verify .retrieval/viewer-index.json
+make viewer-api            # terminal 1: prepare the index and serve 127.0.0.1:8000
+make viewer-web            # terminal 2: build the static viewer and serve 127.0.0.1:3000
+```
+
+`viewer-api` sets `VIGILANTE_CORPUS_MANIFEST` and `VIGILANTE_CORPUS_INDEX` for
+one API process. The API loads that index once and never rebuilds it during a
+request. The web target serves `apps/web/out` through a fixed loopback proxy;
+only `/api/v1/ask` (POST) and `/api/v1/evidence` (GET) reach the API. It does not
+accept a user-controlled upstream, log request queries or add shared caching.
+
+For an explicitly restored local Wikipedia corpus, override both paths; the
+targets still prepare and verify the index and do not download or fall back to
+another corpus:
+
+```
+make viewer-api \
+  VIEWER_CORPUS=../../data/retrieval-wikipedia \
+  VIEWER_INDEX=../../.retrieval/viewer-wikipedia-index.json
+make viewer-web
+```
+
+Restore that corpus separately with the documented acquisition command if
+needed. A missing, stale or malformed index leaves `/health` and `/v1/validate`
+working, but `/v1/ask` and `/v1/evidence` return a safe `503`. Rebuild the index
+with `make viewer-index` and restart the API process.
+
+### Transport behavior
+
+`POST /v1/ask` accepts only a JSON object with one `question` string, trimmed to
+1-500 Unicode code points. The response is UTF-8 NDJSON with a `started` event
+containing the active corpus identity, then exactly one `result` or `error`
+event. The result is either an answered extractive answer with one citation and
+the unverified notice, or an abstention with `answer: null` and no citations.
+The cited span is reopened through the existing `show` path before it is
+returned; no token streaming, uncited text or lower-ranked evidence is added.
+The blocking retrieval work runs off the event loop.
+
+`GET /v1/evidence?passage_id=...` resolves the full passage ID in the active
+index, verifies the offsets and text digest against the canonical source, and
+returns the exact text plus at most 200 code points of before/after context. It
+never returns a whole source object, filesystem path or traceback. Malformed
+input is `422`, an unknown passage is `404`, corrupt indexed evidence is `409`,
+and unavailable retrieval is `503`; errors use stable codes and safe messages.
+
+### Viewer states and failure handling
+
+The page distinguishes idle, requesting, answered, abstained, interrupted and
+failure states. An abstention means no positive lexical match; it is not an
+outage and is never rendered as a generated summary. A dropped or malformed
+stream never leaves a partial final answer, and retry preserves the submitted
+question. Superseded requests and late evidence callbacks are ignored by request
+and selection tokens. Changing a citation clears the previous highlight.
+
+The evidence panel shows a source title and the full passage ID. Its
+"Exact text match" label appears only after the returned passage ID, offsets,
+source identity, digest and text have been reconciled with the citation; it is
+not a verified-claim badge. On mobile the evidence panel is full width, returns
+focus to the citation button, and keeps the submitted question visible. Source
+links are anchors only for absolute HTTP(S) URLs. The static `/fixture` page
+remains the separate annotated-example page, never live verification. The
+unlinked `/viewer-fixture` route is a labeled static test fixture with two
+citations at different offsets of one synthetic article; it exercises rendered
+markup without changing the live single-citation transport.
+
+### Limits
+
+The transport is a draft with one question at a time, one top answer and no
+verifier. It does not provide authentication, rate limiting, public deployment,
+shared storage or production observability. Synthetic screenshots and fixtures
+prove the UI and transport behavior only, not factual support.
