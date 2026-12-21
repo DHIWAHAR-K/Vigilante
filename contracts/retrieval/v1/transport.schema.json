@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vigilante.example.invalid/contracts/retrieval/v1/transport.schema.json",
+  "title": "Vigilante draft retrieval transport v1",
+  "description": "Draft Phase 03 transport shapes. Each NDJSON line is one event from POST /v1/ask; GET /v1/evidence returns one evidence object. This is separate from the verified v1 bundle contract and does not introduce verdicts.",
+  "$defs": {
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "passageId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}:[^:]+:[0-9]+:[0-9]+$"
+    },
+    "sourceUrl": {
+      "type": "string",
+      "pattern": "^https?://[^\\s]+$"
+    },
+    "corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "manifest_digest", "source_count", "passage_count"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifest_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "source_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "passage_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passage_id", "title", "source_url", "start", "end", "score"],
+      "properties": {
+        "passage_id": {
+          "$ref": "#/$defs/passageId"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "$ref": "#/$defs/sourceUrl"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    },
+    "answeredResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "mode",
+        "answer",
+        "answer_sha256",
+        "citations",
+        "ranker_version",
+        "note"
+      ],
+      "properties": {
+        "status": {
+          "const": "answered"
+        },
+        "mode": {
+          "const": "extractive"
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "citations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        "ranker_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "abstainedResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "mode", "answer", "citations", "ranker_version", "note"],
+      "properties": {
+        "status": {
+          "const": "abstained"
+        },
+        "mode": {
+          "const": "extractive"
+        },
+        "answer": {
+          "type": "null"
+        },
+        "citations": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "ranker_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/answeredResult"
+        },
+        {
+          "$ref": "#/$defs/abstainedResult"
+        }
+      ]
+    },
+    "startedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "seq", "type", "corpus"],
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "seq": {
+          "const": 0
+        },
+        "type": {
+          "const": "started"
+        },
+        "corpus": {
+          "$ref": "#/$defs/corpus"
+        }
+      }
+    },
+    "resultEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "seq", "type", "result"],
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "result"
+        },
+        "result": {
+          "$ref": "#/$defs/result"
+        }
+      }
+    },
+    "errorEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "seq", "type", "error"],
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "error"
+        },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "event": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/startedEvent"
+        },
+        {
+          "$ref": "#/$defs/resultEvent"
+        },
+        {
+          "$ref": "#/$defs/errorEvent"
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passage_id",
+        "snapshot_id",
+        "source_id",
+        "title",
+        "source_url",
+        "start",
+        "end",
+        "text",
+        "text_sha256",
+        "before",
+        "after"
+      ],
+      "properties": {
+        "passage_id": {
+          "$ref": "#/$defs/passageId"
+        },
+        "snapshot_id": {
+          "$ref": "#/$defs/sha256"
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "$ref": "#/$defs/sourceUrl"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "before": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "after": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/event"
+    },
+    {
+      "$ref": "#/$defs/evidence"
+    }
+  ]
+}

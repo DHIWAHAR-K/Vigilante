@@ -3,7 +3,7 @@ SHELL := /bin/bash
 # Next.js telemetry stays disabled for every target in this file.
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real
+.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real viewer-index viewer-api viewer-web
 
 ## setup: install locked dependencies for both runtimes (requires network once)
 setup:
@@ -67,3 +67,23 @@ retrieval-eval-real:
 		REPORT=../../.retrieval/real-eval-report.json \
 		INDEX_OUT=../../.retrieval/real-eval-index.json \
 		CORPUS_KIND=wikipedia
+
+## viewer-index: build and verify the deterministic local viewer index
+## Override VIEWER_CORPUS/VIEWER_INDEX for an explicitly restored Wikipedia corpus.
+VIEWER_CORPUS ?= ../../tests/fixtures/retrieval/corpus
+VIEWER_INDEX ?= ../../.retrieval/viewer-index.json
+viewer-index:
+	cd services/api && uv run --no-sync python -m app.retrieval.viewer_index \
+		--corpus $(VIEWER_CORPUS) \
+		--index $(VIEWER_INDEX)
+
+## viewer-api: prepare the index, then serve the loopback retrieval API
+viewer-api: viewer-index
+	cd services/api && VIGILANTE_CORPUS_MANIFEST=$(VIEWER_CORPUS)/manifest.json \
+		VIGILANTE_CORPUS_INDEX=$(VIEWER_INDEX) \
+		uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+
+## viewer-web: build the static viewer and serve it with the fixed same-origin proxy
+viewer-web:
+	cd apps/web && npm run build
+	cd apps/web && node scripts/viewer-proxy.mjs
