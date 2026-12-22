@@ -1,8 +1,9 @@
 {
   "artifacts_version": "verification-artifacts-1",
+  "approval": "Owner approved both pinned artifacts for local training and evaluation on 2026-12-22; no redistribution.",
   "artifacts": {
     "nli_stock": {
-      "approved": false,
+      "approved": true,
       "repo_type": "model",
       "repo": "cross-encoder/nli-deberta-v3-xsmall",
       "revision": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
@@ -53,7 +54,7 @@
       ]
     },
     "vitaminc": {
-      "approved": false,
+      "approved": true,
       "repo_type": "dataset",
       "repo": "tals/vitaminc",
       "revision": "be6febb761b0b2807687e61e0b5282e459df2fa0",

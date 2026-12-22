@@ -152,10 +152,15 @@ def test_splits_are_disjoint_and_leakage_is_quarantined() -> None:
         _row("train", 1, page="")
 
 
-def test_unapproved_artifacts_are_refused() -> None:
+def test_unapproved_artifacts_are_refused(tmp_path: Path) -> None:
+    ledger = json.loads(artifacts.ARTIFACTS_PATH.read_text(encoding="utf-8"))
+    for entry in ledger["artifacts"].values():
+        entry["approved"] = False
+    path = tmp_path / "artifacts.json"
+    path.write_text(json.dumps(ledger), encoding="utf-8")
     for name in ("nli_stock", "vitaminc"):
         with pytest.raises(VerificationError, match="not approved"):
-            artifacts.approved_entry(name)
+            artifacts.approved_entry(name, path)
 
 
 def test_manifest_identity_and_single_held_out_run(tmp_path: Path) -> None:
