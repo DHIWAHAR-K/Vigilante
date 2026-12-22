@@ -93,8 +93,77 @@ Reports are `.retrieval/ranking/report-*.json` (local, IDs and scores) and
 
 ## Status and results
 
-Real indexing, training and comparison have not been run: the artifacts await
-owner approval. No research result or recommendation exists yet.
+Run on 2026-12-22 on an Apple M3 Max (MPS, torch 2.16.0, transformers 5.27.1)
+with all three artifacts approved by the owner. Ten answerable questions per
+split, so every number is exploratory, not evidence of generalization.
+
+| nDCG@10 / recall@10 | Development | Held-out (one run) |
+| --- | --- | --- |
+| BM25 (baseline) | 0.6648 / 0.75 | 0.5859 / 0.75 |
+| Dense | 0.6232 / 0.90 | 0.6054 / 0.80 |
+| Fused (hybrid) | 0.6777 / 0.85 | 0.6573 / 0.80 |
+| Fused + stock reranker | 0.7886 / 0.90 | 0.7445 / 0.80 |
+| Fused + tuned reranker | 0.7955 / 0.90 | 0.7511 / 0.80 |
+
+| Paired nDCG@10 delta (wins/ties/losses) | Development | Held-out |
+| --- | --- | --- |
+| stock minus fused | +0.1109 (4/4/2) | +0.0872 (2/7/1) |
+| tuned minus stock | +0.0069 (1/9/0) | +0.0066 (1/9/0) |
+| tuned minus fused | +0.1178 (4/4/2) | +0.0938 (2/8/0) |
+
+Recall@50 was 1.0 for dense and fused in both splits (BM25: 0.95 and 0.80).
+
+### Training
+
+10,000 triples from 39,780,811 source rows, 625 steps, 49.9 s, 200.6
+triples/s, nonzero gradients, fresh-process reload difference 0.0.
+
+| 500 validation triples | Before | After |
+| --- | --- | --- |
+| Pairwise loss | 0.0244 | 0.0274 |
+| Pairwise accuracy | 0.988 | 0.988 |
+
+Fine-tuning was unsuccessful: validation loss got worse, accuracy did not move,
+and each split changed on only one question. The stock model already scored
+98.8% on this validation sample, which leaves little to learn from it (it was
+itself trained on MS MARCO). Dense retrieval alone was also below BM25 on
+development nDCG@10. No setting was changed after seeing either result.
+
+### Cost
+
+| Warm, development | p50 ms | p95 ms |
+| --- | --- | --- |
+| BM25 search | 1.31 | 1.54 |
+| Hybrid total | 5.00 | 5.71 |
+| Hybrid + stock | 64.71 | 67.46 |
+| Hybrid + tuned | 64.65 | 67.60 |
+
+Index build 2.6 s with 4.0 s cold load for 2,180 passages (4 truncated).
+Checkpoints: stock 91.8 MB, tuned 91.6 MB. At 256 tokens, 35 development
+rerank pairs were truncated. MPS driver allocation sampled after training was
+4.4 GB and process maximum RSS 1.4 GB; neither is a device peak.
+
+### Error analysis
+
+Read after scoring from the worst queries. Judgments and scores are unchanged.
+
+- Unlabelled passage that plausibly answers, scored as wrong: `dev-mars-moons`,
+  `dev-parrotfish-diet`, `dev-mallard-record`, `held-spermwhale-diet`. These
+  understate quality for every arm. The reading is post hoc and by the
+  implementer, so it needs independent review.
+- Wrong attribute: `held-jwst-mirror`, where the tuned arm's top passage gives
+  the secondary mirror's diameter, not the primary mirror's.
+- Right topic without the fact: `held-snowdon-gauge`, where the introduction
+  says "narrow gauge" and the 800 mm passage ranks below the top ten.
+- No query was missing all positives from the 50 candidates.
+
+### Recommendation
+
+Keep BM25 as the only production ranker in this phase. Hybrid retrieval with the
+stock reranker is the candidate worth a separately approved adoption decision,
+at about 65 ms against 1.3 ms per query and two extra models. Do not adopt the
+tuned checkpoint: it shows no meaningful gain and carries the MS MARCO
+non-commercial restriction. A larger labelled benchmark should come first.
 
 ## Rollback
 
