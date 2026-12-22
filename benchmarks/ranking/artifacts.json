@@ -3,7 +3,7 @@
   "artifacts": {
     "dense_encoder": {
       "kind": "huggingface",
-      "approved": false,
+      "approved": true,
       "repo": "sentence-transformers/all-MiniLM-L6-v2",
       "revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
       "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
@@ -44,7 +44,7 @@
     },
     "cross_encoder": {
       "kind": "huggingface",
-      "approved": false,
+      "approved": true,
       "repo": "cross-encoder/ms-marco-MiniLM-L6-v2",
       "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
       "url": "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a",
@@ -85,7 +85,7 @@
     },
     "training_triples": {
       "kind": "url",
-      "approved": false,
+      "approved": true,
       "url": "https://msmarco-gkbqakfehxgtezgg.b01.azurefd.net/msmarcoranking/triples.train.small.tar.gz",
       "revision": "etag 0x8DBE166AC95195B, last-modified 2023-11-09T20:58:50Z",
       "license": "Microsoft MS MARCO terms: non-commercial research only (https://microsoft.github.io/msmarco/Notice.html)",
