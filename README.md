@@ -68,8 +68,15 @@ answers are labeled unverified extracts: lexical overlap does not imply support.
 - Phase 05 claim checking (see `docs/citation-verifier.md`): a disabled-by-default
   `POST /v1/verify` with a versioned contract, a "Check a claim" action on a
   reopened passage, a synthetic `/verifier-fixture` demo and an offline
-  research pipeline (`make verifier-smoke`). Model and data acquisition await
-  owner approval.
+  research pipeline (`make verifier-smoke`). The adopted checkpoint is local.
+
+- Phase 06 conversation (see `docs/conversation.md`): a separately disabled
+  `POST /v1/conversation/turn` with per-tab sessions, fresh retrieval per
+  turn, deterministic local claim generation and sentence-window evidence
+  aggregation with a contradiction veto; a `/conversation` viewer, a synthetic
+  `/conversation-fixture` demo, frozen long-context suites and a frozen
+  50-turn end-to-end evaluation (`make conversation-smoke`,
+  `make conversation-e2e-dev`).
 
 ## Structure
 
@@ -90,6 +97,9 @@ scripts/fetch_ranking_artifacts.py Approved model and training-data fetch
 services/api/app/neural_ranking   Phase 04 research harness (not used by the API)
 contracts/verification/v1         Phase 05 claim verification transport and examples
 services/api/app/verification     Phase 05 verifier: data, policy, evaluation, endpoint
+contracts/conversation/v1         Phase 06 conversation transport and golden examples
+services/api/app/conversation     Phase 06 sessions, generation, aggregation, evaluation
+benchmarks/conversation           Long-context suites, settings and the 50-turn suite
 benchmarks/verification           Verifier settings, artifact ledger and challenge suite
 benchmarks/ranking                Versioned ranking settings, schema and artifact ledger
 docs/retrieval.md                 Retrieval, evaluation and Phase 03 viewer reference
@@ -141,6 +151,15 @@ make retrieval-eval-real    # pinned Wikipedia benchmark (first restore it:
 See `docs/retrieval.md` for the corpus format, ranking contract, exact CLI
 commands, evaluation methodology, both result tables and provenance, and
 `benchmarks/wikipedia/README.md` for the real benchmark's rights record.
+
+## Conversational engine (Phase 06)
+
+Follow-up questions over the same corpus with per-tab sessions, fresh
+retrieval on every answerable turn, deterministic local generation and
+independent claim rechecks over bounded sentence windows. The mode is
+separately disabled by default and serves only with an adopted aggregation
+policy. `make conversation-smoke` and `make conversation-e2e-dev` run
+offline with synthetic adapters. See `docs/conversation.md`.
 
 ## Neural ranking research (Phase 04)
 
