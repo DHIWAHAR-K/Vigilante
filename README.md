@@ -77,6 +77,9 @@ tests/fixtures/retrieval          Synthetic retrieval corpus, frozen questions, 
 benchmarks/wikipedia              Real benchmark: manifest, questions, judgments (no content)
 scripts/exchange.py               Cross-runtime exchange check
 scripts/acquire_wikipedia.py      Pinned Wikipedia acquisition and verification
+scripts/fetch_ranking_artifacts.py Approved model and training-data fetch
+services/api/app/neural_ranking   Phase 04 research harness (not used by the API)
+benchmarks/ranking                Versioned ranking settings, schema and artifact ledger
 docs/retrieval.md                 Retrieval, evaluation and Phase 03 viewer reference
 Makefile                          setup / check / retrieval targets / viewer targets
 ```
@@ -126,6 +129,14 @@ make retrieval-eval-real    # pinned Wikipedia benchmark (first restore it:
 See `docs/retrieval.md` for the corpus format, ranking contract, exact CLI
 commands, evaluation methodology, both result tables and provenance, and
 `benchmarks/wikipedia/README.md` for the real benchmark's rights record.
+
+## Neural ranking research (Phase 04)
+
+An offline-by-default harness compares BM25, dense, fused and cross-encoder
+orderings on the frozen benchmark and fine-tunes a copy of the reranker. It does
+not change the API, viewer or default ranker. `make ranking-smoke` runs a fake,
+model-free end-to-end check; real runs need the optional dependencies and
+owner-approved artifacts. See `docs/neural-ranking.md`.
 
 ## Interactive evidence viewer
 

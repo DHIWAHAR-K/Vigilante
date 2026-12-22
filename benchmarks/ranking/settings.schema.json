@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "settings_version",
+    "seed",
+    "encoder",
+    "reranker",
+    "fusion",
+    "pilot",
+    "training",
+    "latency",
+    "wikipedia_pins"
+  ],
+  "properties": {
+    "settings_version": {
+      "const": "ranking-settings-1"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "encoder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pooling",
+        "max_length",
+        "batch_size",
+        "dtype"
+      ],
+      "properties": {
+        "pooling": {
+          "const": "mean-l2"
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dtype": {
+          "const": "float32"
+        }
+      }
+    },
+    "reranker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_length",
+        "batch_size",
+        "truncation"
+      ],
+      "properties": {
+        "max_length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "truncation": {
+          "const": "only_second-then-longest_first"
+        }
+      }
+    },
+    "fusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "depth_per_method",
+        "rrf_constant",
+        "candidates"
+      ],
+      "properties": {
+        "depth_per_method": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "rrf_constant": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "pilot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "train_triples",
+        "validation_triples"
+      ],
+      "properties": {
+        "train_triples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "validation_triples": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epochs",
+        "learning_rate",
+        "effective_batch_triples",
+        "max_pair_length",
+        "dtype",
+        "probe_pairs",
+        "reload_tolerance"
+      ],
+      "properties": {
+        "epochs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "learning_rate": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "effective_batch_triples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_pair_length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dtype": {
+          "const": "float32"
+        },
+        "probe_pairs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reload_tolerance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warmups",
+        "repeats"
+      ],
+      "properties": {
+        "warmups": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "wikipedia_pins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index_sha256",
+        "source_count",
+        "passage_count",
+        "manifest_digest",
+        "questions_sha256",
+        "judgment_sha256",
+        "families_sha256"
+      ],
+      "properties": {
+        "index_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "passage_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "manifest_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "questions_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "judgment_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "families_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

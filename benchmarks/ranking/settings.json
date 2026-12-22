@@ -1,0 +1,46 @@
+{
+  "settings_version": "ranking-settings-1",
+  "seed": 42,
+  "encoder": {
+    "pooling": "mean-l2",
+    "max_length": 256,
+    "batch_size": 32,
+    "dtype": "float32"
+  },
+  "reranker": {
+    "max_length": 256,
+    "batch_size": 16,
+    "truncation": "only_second-then-longest_first"
+  },
+  "fusion": {
+    "depth_per_method": 100,
+    "rrf_constant": 60,
+    "candidates": 50
+  },
+  "pilot": {
+    "train_triples": 10000,
+    "validation_triples": 500
+  },
+  "training": {
+    "epochs": 1,
+    "learning_rate": 2e-05,
+    "effective_batch_triples": 16,
+    "max_pair_length": 256,
+    "dtype": "float32",
+    "probe_pairs": 8,
+    "reload_tolerance": 1e-05
+  },
+  "latency": {
+    "warmups": 1,
+    "repeats": 5
+  },
+  "wikipedia_pins": {
+    "index_sha256": "1fa64280d74e0024039c4d28209e00231e414c22fd7668af01970ce78cd7dc2b",
+    "source_count": 37,
+    "passage_count": 2180,
+    "manifest_digest": "2b3c76afbfa174aedb40a6345ad820369d732644a187dbabd65d5e9ec20c2cfa",
+    "questions_sha256": "051510401106dedf19f615eab19d6b8da33db6d7e9762369244202fd93ef3419",
+    "judgment_sha256": "46dc1c8fc3b79e7ba79681c5ff72efcd2bb030dbcdb5afd8ca8baa95a62d0570",
+    "families_sha256": "6e2d316527a28408341fa0bfa4c4662865daaf068935916688aac0f718ef2de6"
+  }
+}
