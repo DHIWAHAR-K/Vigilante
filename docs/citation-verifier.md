@@ -54,6 +54,67 @@ targets on the official test pairs and approves none of the mandatory wrong-date
 challenge cases. These are pilot criteria, not guarantees. A rejected checkpoint
 is reported as research-only and nothing is retuned against the failures.
 
+## Consistency between calibration, test and serving
+
+- `calibrate` records the policy version, settings hash, maximum length, the four
+  prepared split hashes and both model revisions, and requires a training record
+  that matches them. A receipt detects later edits to the fitted parameters.
+- `reload` binds its evidence to the trained checkpoint revision, probe
+  identities and tolerance. It removes any earlier result before running.
+- `freeze` and the held-out run repeat the same preflight. Missing or changed
+  inputs are refused before the one-shot marker is created.
+- After the held-out run, `prepare`, `train`, `reload`, `calibrate` and `freeze`
+  are refused.
+- Serving reconciles the adoption record with `run-manifest.json`,
+  `calibration.json`, `heldout.lock` and `reports/evaluation-held-out.json` in
+  the same directory: model choice and revision, temperature, threshold,
+  maximum length, policy version and the gate outcome including mandatory dates.
+  Any gap gives `503`. Training data is not needed to serve.
+
+These checks catch stale or mixed artifacts. They are not protection against
+someone deliberately rewriting all of the local files. A code change that alters
+decisions must also change the policy version, because serving does not hash code.
+
+## Acquisition request (awaiting owner approval)
+
+| File | Bytes |
+| --- | ---: |
+| `nli_stock/model.safetensors` | 283,353,172 |
+| `nli_stock/tokenizer.json` | 8,656,624 |
+| `nli_stock/spm.model` | 2,464,616 |
+| `nli_stock/README.md`, `config.json`, `tokenizer_config.json`, `special_tokens_map.json`, `added_tokens.json` | 5,597 |
+| `vitaminc/train.jsonl` | 193,958,244 |
+| `vitaminc/dev.jsonl` | 32,876,983 |
+| `vitaminc/test.jsonl` | 28,717,099 |
+| `vitaminc/LICENSE`, `README.md`, `README.txt` | 3,354 |
+| **Total download** | **550,035,689** |
+
+- Model: [cross-encoder/nli-deberta-v3-xsmall](https://huggingface.co/cross-encoder/nli-deberta-v3-xsmall)
+  at `a150876415327c80daeff35ca6f68f5ed8cf5c24`. The card states Apache-2.0; the
+  [base model](https://huggingface.co/microsoft/deberta-v3-xsmall) is MIT.
+- Data: [tals/vitaminc](https://huggingface.co/datasets/tals/vitaminc) at
+  `be6febb761b0b2807687e61e0b5282e459df2fa0`. The
+  [data license](https://github.com/TalSchuster/VitaminC/blob/main/DATA_LICENSE)
+  is Wikipedia page terms or CC BY-SA 3.0.
+- [SNLI](https://nlp.stanford.edu/projects/snli/) is CC BY-SA 4.0.
+- [MultiNLI](https://arxiv.org/html/1704.05426) is mostly under OANC terms; its
+  fiction section is CC BY-SA 3.0, CC BY 3.0 or US public domain.
+- [FEVER annotations](https://fever.ai/download/fever/license.html) use Wikipedia
+  page terms or CC BY-SA 3.0. A
+  [Hugging Face mirror card](https://huggingface.co/datasets/fever/fever) also
+  tags GPL-3.0, which that license text does not mention.
+- Not settled by any of these publishers: whether trained weights count as a
+  derivative of share-alike data. Keep data and weights local and unpublished.
+
+Tokenizer: with the locked transformers 5.27.1, a synthetic DeBERTa-v2
+`tokenizer.json` loads without sentencepiece. The real files are not yet tested;
+if they need another dependency, stop and ask.
+
+Working storage (estimate): 0.55 GB downloads, about 0.30 GB for the fine-tuned
+checkpoint and under 0.05 GB for prepared splits and reports, about 0.9 GB in
+total. A retained second training run adds about 0.3 GB. Reserve 2 GB. The
+optional Python environment already installed (about 0.9 GB) is not included.
+
 ## Commands
 
 ```

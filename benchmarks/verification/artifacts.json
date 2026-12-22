@@ -6,7 +6,7 @@
       "repo_type": "model",
       "repo": "cross-encoder/nli-deberta-v3-xsmall",
       "revision": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
-      "license": "apache-2.0 (model card); base microsoft/deberta-v3-xsmall is MIT; trained on SNLI (CC BY-SA 4.0) and MultiNLI",
+      "license": "apache-2.0 (model card); base microsoft/deberta-v3-xsmall is MIT; trained on SNLI (CC BY-SA 4.0) and MultiNLI (mostly OANC terms; fiction under CC BY-SA 3.0, CC BY 3.0 or US public domain)",
       "attribution": "cross-encoder (Sentence Transformers); Microsoft DeBERTa-v3",
       "intended_use": "local frozen stock baseline and a separately fine-tuned local copy; no redistribution",
       "files": [
@@ -57,7 +57,7 @@
       "repo_type": "dataset",
       "repo": "tals/vitaminc",
       "revision": "be6febb761b0b2807687e61e0b5282e459df2fa0",
-      "license": "CC BY-SA 3.0, or the terms on the applicable Wikipedia pages; synthetic annotations derive from FEVER",
+      "license": "CC BY-SA 3.0, or the terms on the applicable Wikipedia pages; synthetic annotations derive from FEVER (same Wikipedia or CC BY-SA 3.0 terms)",
       "attribution": "Schuster, Fisch and Barzilay, NAACL 2021 (VitaminC); Wikipedia contributors; FEVER",
       "intended_use": "local research training, calibration and evaluation; no redistribution of text or trained weights",
       "files": [
