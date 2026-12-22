@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useEffect, useRef, useState, type FormEvent } from "react";
+import { useId, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { codePointLength } from "@/lib/code-points";
 import { EXAMPLE_QUESTIONS } from "@/lib/viewer-examples";
-import type { AnsweredResult, TransportCitation } from "@/lib/viewer-types";
+import type { AnsweredResult, EvidenceRecord, TransportCitation } from "@/lib/viewer-types";
 import type { EvidenceViewState } from "@/lib/viewer-state";
 import { safeHttpUrl } from "@/lib/viewer-url";
+import { ClaimCheck } from "@/components/claim-check";
 import { useEvidenceViewer } from "@/components/use-evidence-viewer";
 
 const MAX_QUESTION_CODE_POINTS = 500;
@@ -95,12 +96,15 @@ export function AnsweredWorkspace({
   evidence,
   onSelectCitation,
   onCloseEvidence,
+  renderClaimCheck,
 }: {
   result: AnsweredResult;
   submittedQuestion: string;
   evidence: EvidenceViewState;
   onSelectCitation: (index: number) => void;
   onCloseEvidence: () => void;
+  /** Supplied by the live viewer only, so fixtures never call the verifier. */
+  renderClaimCheck?: (record: EvidenceRecord) => ReactNode;
 }) {
   const answerHeadingId = useId();
   const evidenceHeadingId = useId();
@@ -219,6 +223,7 @@ export function AnsweredWorkspace({
               Matching text confirms the passage was reopened exactly. It does not establish factual
               support.
             </p>
+            {renderClaimCheck?.(evidence.record)}
           </div>
         ) : (
           <p className="muted">The evidence response was not available.</p>
@@ -304,7 +309,7 @@ export function EvidenceViewer() {
     <main className="viewer">
       <header className="viewer-header">
         <div className="viewer-intro">
-          <p className="eyebrow">Vigilante · Phase 03</p>
+          <p className="eyebrow">Vigilante · Phase 05</p>
           <h1>Ask once. Inspect the evidence.</h1>
           <p className="lede">
             A local extractive retrieval demo. Answers are retrieved text, not generated summaries
@@ -413,6 +418,15 @@ export function EvidenceViewer() {
           evidence={state.evidence}
           onSelectCitation={selectCitation}
           onCloseEvidence={closeEvidence}
+          renderClaimCheck={(record) =>
+            state.corpus === null ? null : (
+              <ClaimCheck
+                key={`${record.passageId}:${record.textSha256}`}
+                record={record}
+                manifestDigest={state.corpus.manifestDigest}
+              />
+            )
+          }
         />
       ) : null}
 

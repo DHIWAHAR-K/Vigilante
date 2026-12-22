@@ -249,3 +249,28 @@ test("client abort destroys the upstream response", async () => {
     await stop(upstream);
   }
 });
+
+test("proxy forwards only POST on the fixed verify route", async () => {
+  const seen: string[] = [];
+  const upstream = createServer((request, response) => {
+    seen.push(`${request.method} ${request.url}`);
+    request.resume();
+    request.on("end", () => {
+      response.writeHead(503, { "content-type": "application/json" });
+      response.end('{"error":{"code":"E_VERIFIER_UNAVAILABLE","message":"Unavailable."}}');
+    });
+  });
+  const apiPort = await listen(upstream);
+  const viewer = createViewerServer({ apiHost: "127.0.0.1", apiPort });
+  const port = await listen(viewer);
+  try {
+    const url = `http://127.0.0.1:${port}/api/v1/verify`;
+    const posted = await fetch(url, { method: "POST", body: "{}" });
+    assert.equal(posted.status, 503);
+    assert.equal((await fetch(url)).status, 405);
+    assert.deepEqual(seen, ["POST /v1/verify"]);
+  } finally {
+    await stop(viewer);
+    await stop(upstream);
+  }
+});
