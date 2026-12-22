@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.conversation.cli")
     parser.add_argument(
         "command",
-        choices=("check-suites", "calibrate", "freeze", "eval-test"),
+        choices=("check-suites", "calibrate", "freeze", "eval-test", "eval-e2e"),
     )
     parser.add_argument("--device", default="auto", choices=("auto", "mps", "cpu"))
     args = parser.parse_args(argv)
@@ -41,6 +41,10 @@ def main(argv: list[str] | None = None) -> int:
             report = calibrate_command(args.device)
         elif args.command == "freeze":
             report = freeze_command()
+        elif args.command == "eval-e2e":
+            from app.conversation.evaluation import development_e2e
+
+            report = development_e2e()
         else:
             report = eval_test_command(args.device)
     except (ConversationError, OSError) as error:

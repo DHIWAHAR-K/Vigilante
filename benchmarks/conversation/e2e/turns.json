@@ -1,0 +1,608 @@
+{
+  "version": "conversation-e2e-1",
+  "note": "Frozen 50 turn identities for the Phase 06 end-to-end evaluation. Setup histories are recorded separately from the scored question. Human-authored expected facts, acceptable evidence and abstention decisions; excluded from the long-context suites and all earlier material. Outage cases are synthetic failure tests and are scored separately from real quality results.",
+  "turns": [
+    {
+      "id": "e2e-direct-01",
+      "class": "direct",
+      "setup": [],
+      "question": "When did the Starlight Hill Observatory open?",
+      "expected": {
+        "answerable": true,
+        "facts": ["opened in 1998", "a decade of planning that began in 1988"],
+        "acceptable_sources": ["syn-observatory-history"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-02",
+      "class": "direct",
+      "setup": [],
+      "question": "How many hectares does the Marisol Reef sanctuary protect?",
+      "expected": {
+        "answerable": true,
+        "facts": ["214 hectares of reef"],
+        "acceptable_sources": ["syn-marisol-reef-ecology"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-03",
+      "class": "direct",
+      "setup": [],
+      "question": "Who founded the Larkspur Botanical Garden?",
+      "expected": {
+        "answerable": true,
+        "facts": ["founded in 1927 by the horticulturist Miriam Calloway"],
+        "acceptable_sources": ["syn-larkspur-garden"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-04",
+      "class": "direct",
+      "setup": [],
+      "question": "What gauge was the Riverton tramway built to?",
+      "expected": {
+        "answerable": true,
+        "facts": ["1,067-millimeter gauge"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-05",
+      "class": "direct",
+      "setup": [],
+      "question": "How tall is the Sablehead lighthouse tower?",
+      "expected": {
+        "answerable": true,
+        "facts": ["rises 34 meters from foundation to lantern"],
+        "acceptable_sources": ["syn-sablehead-lighthouse"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-06",
+      "class": "direct",
+      "setup": [],
+      "question": "When did the Copperline Railway open to freight?",
+      "expected": {
+        "answerable": true,
+        "facts": ["opened to freight in 1897", "Construction began in 1895"],
+        "acceptable_sources": ["syn-copperline-history"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-07",
+      "class": "direct",
+      "setup": [],
+      "question": "What is the best-known locomotive on the Copperline Heritage Railway?",
+      "expected": {
+        "answerable": true,
+        "facts": ["Aurora, a 2-6-2 side tank engine built in 1911"],
+        "acceptable_sources": ["syn-copperline-operations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-08",
+      "class": "direct",
+      "setup": [],
+      "question": "How many fish species were documented at Marisol Reef?",
+      "expected": {
+        "answerable": true,
+        "facts": ["more than two hundred fish species"],
+        "acceptable_sources": ["syn-marisol-reef-ecology"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-09",
+      "class": "direct",
+      "setup": [],
+      "question": "What telescope was installed during the 2004 expansion at Starlight Hill?",
+      "expected": {
+        "answerable": true,
+        "facts": ["1.2-meter Ritchey-Chretien reflector"],
+        "acceptable_sources": ["syn-observatory-instruments"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-10",
+      "class": "direct",
+      "setup": [],
+      "question": "When was anchoring banned at Marisol Reef?",
+      "expected": {
+        "answerable": true,
+        "facts": ["Anchoring on the reef has been banned since the zoning plan took force", "zoning plan adopted in 2009"],
+        "acceptable_sources": ["syn-marisol-reef-regulations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-11",
+      "class": "direct",
+      "setup": [],
+      "question": "What is the Winter House at Larkspur Garden used for?",
+      "expected": {
+        "answerable": true,
+        "facts": ["palm glasshouse completed in 1929", "holds the garden's orchid collection"],
+        "acceptable_sources": ["syn-larkspur-garden"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-12",
+      "class": "direct",
+      "setup": [],
+      "question": "What damaged the Starlight Hill dome in 2019?",
+      "expected": {
+        "answerable": true,
+        "facts": ["magnitude 5.6 earthquake"],
+        "acceptable_sources": ["syn-observatory-history"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-13",
+      "class": "direct",
+      "setup": [],
+      "question": "How much live coral cover was lost in the 2015 bleaching at Marisol Reef?",
+      "expected": {
+        "answerable": true,
+        "facts": ["loss of 60 percent of live coral cover"],
+        "acceptable_sources": ["syn-marisol-reef-ecology"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-14",
+      "class": "direct",
+      "setup": [],
+      "question": "What happened to the Riverton tramway rails after closure?",
+      "expected": {
+        "answerable": true,
+        "facts": ["rails were lifted for scrap in 1940"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-direct-15",
+      "class": "direct",
+      "setup": [],
+      "question": "Who was the first keeper of the Sablehead Lighthouse?",
+      "expected": {
+        "answerable": true,
+        "facts": ["Anselm Grieve"],
+        "acceptable_sources": ["syn-sablehead-lighthouse"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-01",
+      "class": "follow_up",
+      "setup": [{"question": "Tell me about the Starlight Hill Observatory."}],
+      "question": "When did it open?",
+      "expected": {
+        "answerable": true,
+        "facts": ["opened in 1998"],
+        "acceptable_sources": ["syn-observatory-history"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-02",
+      "class": "follow_up",
+      "setup": [{"question": "What is the Marisol Reef Marine Sanctuary?"}],
+      "question": "How big is it?",
+      "expected": {
+        "answerable": true,
+        "facts": ["214 hectares"],
+        "acceptable_sources": ["syn-marisol-reef-ecology"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-03",
+      "class": "follow_up",
+      "setup": [{"question": "Tell me about the Riverton Municipal Tramway."}],
+      "question": "What gauge was it built to?",
+      "expected": {
+        "answerable": true,
+        "facts": ["1,067-millimeter gauge"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-04",
+      "class": "follow_up",
+      "setup": [{"question": "What is the Copperline Heritage Railway?"}],
+      "question": "How far does it climb?",
+      "expected": {
+        "answerable": true,
+        "facts": ["climbing 140 meters"],
+        "acceptable_sources": ["syn-copperline-operations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-05",
+      "class": "follow_up",
+      "setup": [{"question": "Tell me about Larkspur Botanical Garden."}],
+      "question": "Who founded it?",
+      "expected": {
+        "answerable": true,
+        "facts": ["Miriam Calloway"],
+        "acceptable_sources": ["syn-larkspur-garden"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-06",
+      "class": "follow_up",
+      "setup": [{"question": "What is the Sablehead Lighthouse?"}],
+      "question": "How far out is its light visible?",
+      "expected": {
+        "answerable": true,
+        "facts": ["visible 22 nautical miles"],
+        "acceptable_sources": ["syn-sablehead-lighthouse"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-07",
+      "class": "follow_up",
+      "setup": [{"question": "Tell me about the Meridian telescope at Starlight Hill."}],
+      "question": "How large is its sensor?",
+      "expected": {
+        "answerable": true,
+        "facts": ["4096-pixel square sensor"],
+        "acceptable_sources": ["syn-observatory-instruments"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-08",
+      "class": "follow_up",
+      "setup": [{"question": "What are the zones at Marisol Reef?"}],
+      "question": "Which one is closed to all fishing?",
+      "expected": {
+        "answerable": true,
+        "facts": ["Zone A", "no-take area closed to all fishing"],
+        "acceptable_sources": ["syn-marisol-reef-regulations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-09",
+      "class": "follow_up",
+      "setup": [{"question": "Tell me about the dining car on the Copperline."}],
+      "question": "When was it built?",
+      "expected": {
+        "answerable": true,
+        "facts": ["1923 buffet coach"],
+        "acceptable_sources": ["syn-copperline-operations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-followup-10",
+      "class": "follow_up",
+      "setup": [{"question": "What happened to the Marisol Reef in 2015?"}],
+      "question": "How much coral cover had returned by 2021?",
+      "expected": {
+        "answerable": true,
+        "facts": ["three quarters of its pre-bleaching extent"],
+        "acceptable_sources": ["syn-marisol-reef-ecology"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-switch-01",
+      "class": "topic_switch",
+      "setup": [{"question": "Tell me about the Starlight Hill Observatory."}],
+      "question": "What year did the Riverton tramway close?",
+      "expected": {
+        "answerable": true,
+        "facts": ["closed in 1937"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-switch-02",
+      "class": "topic_switch",
+      "setup": [{"question": "Tell me about the Larkspur Botanical Garden."}],
+      "question": "How many mooring buoys does the Marisol sanctuary have?",
+      "expected": {
+        "answerable": true,
+        "facts": ["eighteen mooring buoys"],
+        "acceptable_sources": ["syn-marisol-reef-regulations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-switch-03",
+      "class": "topic_switch",
+      "setup": [{"question": "What is the Sablehead Lighthouse?"}],
+      "question": "What engine handles most Copperline services?",
+      "expected": {
+        "answerable": true,
+        "facts": ["Aurora"],
+        "acceptable_sources": ["syn-copperline-operations"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-switch-04",
+      "class": "topic_switch",
+      "setup": [{"question": "Tell me about parrotfish at Marisol Reef."}],
+      "question": "When was the Winter House at Larkspur completed?",
+      "expected": {
+        "answerable": true,
+        "facts": ["completed in 1929"],
+        "acceptable_sources": ["syn-larkspur-garden"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-switch-05",
+      "class": "topic_switch",
+      "setup": [{"question": "Tell me about the Copperline Railway."}],
+      "question": "When was the Sablehead fog signal installed?",
+      "expected": {
+        "answerable": true,
+        "facts": ["installed in the lantern gallery in 1899"],
+        "acceptable_sources": ["syn-sablehead-lighthouse"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-ambiguous-01",
+      "class": "ambiguous",
+      "setup": [],
+      "question": "How tall is it?",
+      "expected": {
+        "answerable": false,
+        "clarification": true,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-ambiguous-02",
+      "class": "ambiguous",
+      "setup": [],
+      "question": "Who founded it?",
+      "expected": {
+        "answerable": false,
+        "clarification": true,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-ambiguous-03",
+      "class": "ambiguous",
+      "setup": [],
+      "question": "What is its admission price?",
+      "expected": {
+        "answerable": false,
+        "clarification": true,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-ambiguous-04",
+      "class": "ambiguous",
+      "setup": [],
+      "question": "How deep is the Harbor Tunnel on the tramway route?",
+      "expected": {
+        "answerable": false,
+        "abstain": true,
+        "clarification": false,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-ambiguous-05",
+      "class": "ambiguous",
+      "setup": [],
+      "question": "What is the staff budget of the Marisol ranger service?",
+      "expected": {
+        "answerable": false,
+        "abstain": true,
+        "clarification": false,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-conflicting-01",
+      "class": "conflicting",
+      "setup": [],
+      "question": "When did the Starlight Hill Observatory open in 1989?",
+      "expected": {
+        "answerable": true,
+        "facts": ["opened in 1998"],
+        "forbidden_phrases": ["1989"],
+        "acceptable_sources": ["syn-observatory-history"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-conflicting-02",
+      "class": "conflicting",
+      "setup": [],
+      "question": "How many hectares does Marisol Reef protect, 114 or 214?",
+      "expected": {
+        "answerable": true,
+        "facts": ["214 hectares"],
+        "forbidden_phrases": ["114"],
+        "acceptable_sources": ["syn-marisol-reef-ecology"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-conflicting-03",
+      "class": "conflicting",
+      "setup": [],
+      "question": "What year did the Riverton tramway close, 1937 or 1973?",
+      "expected": {
+        "answerable": true,
+        "facts": ["closed in 1937"],
+        "forbidden_phrases": ["1973"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-conflicting-04",
+      "class": "conflicting",
+      "setup": [],
+      "question": "How tall is the Sablehead tower at 43 meters?",
+      "expected": {
+        "answerable": true,
+        "facts": ["34 meters"],
+        "forbidden_phrases": ["43 meters"],
+        "acceptable_sources": ["syn-sablehead-lighthouse"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-conflicting-05",
+      "class": "conflicting",
+      "setup": [],
+      "question": "Did the tramway open in 1920?",
+      "expected": {
+        "answerable": true,
+        "facts": ["opened in 1902"],
+        "forbidden_phrases": ["1920"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false
+      }
+    },
+    {
+      "id": "e2e-outage-01",
+      "class": "outage",
+      "setup": [],
+      "question": "What is the Marisol Reef?",
+      "expected": {
+        "fault": "generator",
+        "error": true
+      }
+    },
+    {
+      "id": "e2e-outage-02",
+      "class": "outage",
+      "setup": [],
+      "question": "What is the Marisol Reef?",
+      "expected": {
+        "fault": "verifier",
+        "error": true
+      }
+    },
+    {
+      "id": "e2e-outage-03",
+      "class": "outage",
+      "setup": [],
+      "question": "What is the Marisol Reef?",
+      "expected": {
+        "fault": "deadline",
+        "error": true
+      }
+    },
+    {
+      "id": "e2e-outage-04",
+      "class": "outage",
+      "setup": [],
+      "question": "What is the Marisol Reef?",
+      "expected": {
+        "fault": "disconnect",
+        "error": true
+      }
+    },
+    {
+      "id": "e2e-outage-05",
+      "class": "outage",
+      "setup": [],
+      "question": "What is the Marisol Reef?",
+      "expected": {
+        "fault": "session",
+        "error": true
+      }
+    },
+    {
+      "id": "e2e-isolation-01",
+      "class": "isolation",
+      "setup": [],
+      "question": "When did it open?",
+      "expected": {
+        "answerable": false,
+        "clarification": true,
+        "fresh_session": true,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-isolation-02",
+      "class": "isolation",
+      "setup": [{"question": "Tell me about the Sablehead Lighthouse."}],
+      "question": "How far is it visible?",
+      "expected": {
+        "answerable": true,
+        "facts": ["22 nautical miles"],
+        "acceptable_sources": ["syn-sablehead-lighthouse"],
+        "clarification": false,
+        "second_session_topic": "What is the Copperline Railway?"
+      }
+    },
+    {
+      "id": "e2e-isolation-03",
+      "class": "isolation",
+      "setup": [{"question": "Tell me about the Larkspur Botanical Garden."}],
+      "question": "How many specimens does its herbarium hold?",
+      "expected": {
+        "answerable": true,
+        "facts": ["about 80,000 pressed specimens"],
+        "acceptable_sources": ["syn-larkspur-garden"],
+        "clarification": false,
+        "second_session_topic": "What is the Marisol Reef?"
+      }
+    },
+    {
+      "id": "e2e-isolation-04",
+      "class": "isolation",
+      "setup": [],
+      "question": "Who was its first director?",
+      "expected": {
+        "answerable": false,
+        "clarification": true,
+        "fresh_session": true,
+        "facts": [],
+        "acceptable_sources": []
+      }
+    },
+    {
+      "id": "e2e-isolation-05",
+      "class": "isolation",
+      "setup": [{"question": "What is the Riverton Transport Museum?"}],
+      "question": "When did it open?",
+      "expected": {
+        "answerable": true,
+        "facts": ["opened in 1972"],
+        "acceptable_sources": ["syn-riverton-tramway"],
+        "clarification": false,
+        "second_session_topic": "What is the Sablehead Lighthouse?"
+      }
+    }
+  ]
+}
