@@ -1,0 +1,32 @@
+{
+  "settings_version": "verification-settings-1",
+  "seed": 42,
+  "data": {
+    "targets": {
+      "train": 12000,
+      "selection": 750,
+      "calibration": 750,
+      "test": 1500
+    },
+    "rows_per_group_cap": 20
+  },
+  "training": {
+    "epochs": 1,
+    "learning_rate": 2e-05,
+    "batch_size": 16,
+    "max_length": 256,
+    "dtype": "float32",
+    "reload_tolerance": 1e-05
+  },
+  "gate": {
+    "max_false_approval_rate": 0.05,
+    "min_support_precision": 0.95,
+    "min_approvals": 30
+  },
+  "service": {
+    "deadline_seconds": 10,
+    "max_concurrency": 1,
+    "max_queued": 4,
+    "max_body_bytes": 16384
+  }
+}

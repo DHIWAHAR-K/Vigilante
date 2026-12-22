@@ -1,0 +1,581 @@
+{
+ "version": "verification-challenge-1",
+ "note": "Original, fictional pairs. Frozen test only: never used for training, calibration or selection.",
+ "cases": [
+  {
+   "id": "ch-01-s",
+   "family": "ch-01",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Veldran footbridge opened to pedestrians on 4 May 1931 after two years of construction.",
+   "claim": "Walkers were first able to cross the Veldran footbridge on 4 May 1931.",
+   "rationale": "Same event and date in other words."
+  },
+  {
+   "id": "ch-01-c",
+   "family": "ch-01",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "The Veldran footbridge opened to pedestrians on 4 May 1931 after two years of construction.",
+   "claim": "The Veldran footbridge opened to pedestrians on 4 May 1913.",
+   "rationale": "Year digits differ.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-01-i",
+   "family": "ch-01",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Veldran footbridge opened to pedestrians on 4 May 1931 after two years of construction.",
+   "claim": "The Veldran footbridge was designed by a woman engineer.",
+   "rationale": "No designer is mentioned."
+  },
+  {
+   "id": "ch-02-s",
+   "family": "ch-02",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Ostrey Library holds 48,000 volumes across three reading rooms.",
+   "claim": "Three reading rooms at Ostrey Library house its 48,000 volumes.",
+   "rationale": "Reordered restatement."
+  },
+  {
+   "id": "ch-02-c",
+   "family": "ch-02",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "Ostrey Library holds 48,000 volumes across three reading rooms.",
+   "claim": "Ostrey Library holds 84,000 volumes.",
+   "rationale": "Volume count conflicts."
+  },
+  {
+   "id": "ch-02-i",
+   "family": "ch-02",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Ostrey Library holds 48,000 volumes across three reading rooms.",
+   "claim": "Ostrey Library lends 48,000 volumes every year.",
+   "rationale": "Holdings are stated, annual lending is not."
+  },
+  {
+   "id": "ch-03-s",
+   "family": "ch-03",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Quillon ferry does not operate on Sundays during the winter timetable.",
+   "claim": "In winter there is no Sunday service on the Quillon ferry.",
+   "rationale": "Same negated schedule."
+  },
+  {
+   "id": "ch-03-c",
+   "family": "ch-03",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "The Quillon ferry does not operate on Sundays during the winter timetable.",
+   "claim": "The Quillon ferry runs on Sundays during the winter timetable.",
+   "rationale": "Negation removed."
+  },
+  {
+   "id": "ch-03-i",
+   "family": "ch-03",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Quillon ferry does not operate on Sundays during the winter timetable.",
+   "claim": "The Quillon ferry does not operate on public holidays in summer.",
+   "rationale": "Summer holidays are not addressed."
+  },
+  {
+   "id": "ch-04-s",
+   "family": "ch-04",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Dr. Imelda Skarn directed the Harrowgate Seed Vault from 1988 until 2004.",
+   "claim": "Imelda Skarn led the Harrowgate Seed Vault between 1988 and 2004.",
+   "rationale": "Same role and span."
+  },
+  {
+   "id": "ch-04-c",
+   "family": "ch-04",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "Dr. Imelda Skarn directed the Harrowgate Seed Vault from 1988 until 2004.",
+   "claim": "Imelda Skarn stepped down as director of the Harrowgate Seed Vault in 1999.",
+   "rationale": "End year conflicts.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-04-i",
+   "family": "ch-04",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "Dr. Imelda Skarn directed the Harrowgate Seed Vault from 1988 until 2004.",
+   "claim": "Imelda Skarn founded the Harrowgate Seed Vault.",
+   "rationale": "Directing it does not establish founding it."
+  },
+  {
+   "id": "ch-05-s",
+   "family": "ch-05",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Lumen Trail is 12 kilometres long and is marked with blue posts.",
+   "claim": "Blue posts mark the 12-kilometre Lumen Trail.",
+   "rationale": "Both facts restated."
+  },
+  {
+   "id": "ch-05-c",
+   "family": "ch-05",
+   "label": "contradicted",
+   "category": "wrong_attribute",
+   "passage": "The Lumen Trail is 12 kilometres long and is marked with blue posts.",
+   "claim": "The Lumen Trail is marked with red posts.",
+   "rationale": "Marker colour conflicts."
+  },
+  {
+   "id": "ch-05-i",
+   "family": "ch-05",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "The Lumen Trail is 12 kilometres long and is marked with blue posts.",
+   "claim": "The Lumen Trail is 12 kilometres long and closes at dusk.",
+   "rationale": "Length is stated, closing time is not."
+  },
+  {
+   "id": "ch-06-s",
+   "family": "ch-06",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Pellagrin Dam was completed in 1962 and supplies drinking water to the town of Ashby Fen.",
+   "claim": "Ashby Fen gets drinking water from the Pellagrin Dam.",
+   "rationale": "Supply relation restated."
+  },
+  {
+   "id": "ch-06-c",
+   "family": "ch-06",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "Pellagrin Dam was completed in 1962 and supplies drinking water to the town of Ashby Fen.",
+   "claim": "Pellagrin Dam was completed in 1972.",
+   "rationale": "Completion year conflicts.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-06-i",
+   "family": "ch-06",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Pellagrin Dam was completed in 1962 and supplies drinking water to the town of Ashby Fen.",
+   "claim": "Pellagrin Dam generates electricity for Ashby Fen.",
+   "rationale": "Only drinking water is mentioned."
+  },
+  {
+   "id": "ch-07-s",
+   "family": "ch-07",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The museum at Corvel House admits children under twelve free of charge.",
+   "claim": "Under-twelves pay nothing to enter the Corvel House museum.",
+   "rationale": "Same admission rule."
+  },
+  {
+   "id": "ch-07-c",
+   "family": "ch-07",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "The museum at Corvel House admits children under twelve free of charge.",
+   "claim": "Children under twelve must pay to enter the museum at Corvel House.",
+   "rationale": "Conflicts with free admission."
+  },
+  {
+   "id": "ch-07-i",
+   "family": "ch-07",
+   "label": "insufficient",
+   "category": "wrong_entity",
+   "passage": "The museum at Corvel House admits children under twelve free of charge.",
+   "claim": "Students receive free admission to the museum at Corvel House.",
+   "rationale": "Students are a different group."
+  },
+  {
+   "id": "ch-08-s",
+   "family": "ch-08",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Marrow Peak observatory recorded its lowest temperature, minus 31 degrees Celsius, in January 1979.",
+   "claim": "The coldest reading at Marrow Peak observatory was minus 31 degrees Celsius.",
+   "rationale": "Lowest equals coldest."
+  },
+  {
+   "id": "ch-08-c",
+   "family": "ch-08",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "Marrow Peak observatory recorded its lowest temperature, minus 31 degrees Celsius, in January 1979.",
+   "claim": "The lowest temperature at Marrow Peak observatory was recorded in January 1997.",
+   "rationale": "Year conflicts.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-08-i",
+   "family": "ch-08",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Marrow Peak observatory recorded its lowest temperature, minus 31 degrees Celsius, in January 1979.",
+   "claim": "Marrow Peak observatory recorded its highest temperature in July 1979.",
+   "rationale": "Highs are not reported."
+  },
+  {
+   "id": "ch-09-s",
+   "family": "ch-09",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Tindal Choir has 36 singers and rehearses every Thursday evening.",
+   "claim": "Rehearsals for the 36-member Tindal Choir are held on Thursday evenings.",
+   "rationale": "Both facts restated."
+  },
+  {
+   "id": "ch-09-c",
+   "family": "ch-09",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "The Tindal Choir has 36 singers and rehearses every Thursday evening.",
+   "claim": "The Tindal Choir has 63 singers.",
+   "rationale": "Member count conflicts."
+  },
+  {
+   "id": "ch-09-i",
+   "family": "ch-09",
+   "label": "insufficient",
+   "category": "wrong_entity",
+   "passage": "The Tindal Choir has 36 singers and rehearses every Thursday evening.",
+   "claim": "The Brackwell Choir rehearses every Thursday evening.",
+   "rationale": "A different choir."
+  },
+  {
+   "id": "ch-10-s",
+   "family": "ch-10",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Engineers replaced the timber roof of Saltmarsh Station with steel in 2008.",
+   "claim": "In 2008 Saltmarsh Station received a steel roof in place of its timber one.",
+   "rationale": "Same replacement."
+  },
+  {
+   "id": "ch-10-c",
+   "family": "ch-10",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "Engineers replaced the timber roof of Saltmarsh Station with steel in 2008.",
+   "claim": "Saltmarsh Station still has its original timber roof.",
+   "rationale": "The timber roof was replaced."
+  },
+  {
+   "id": "ch-10-i",
+   "family": "ch-10",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Engineers replaced the timber roof of Saltmarsh Station with steel in 2008.",
+   "claim": "Replacing the roof of Saltmarsh Station cost two million pounds.",
+   "rationale": "No cost is given."
+  },
+  {
+   "id": "ch-11-s",
+   "family": "ch-11",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Orrery of Weyland shows six planets and is wound by hand once a week.",
+   "claim": "Someone winds the Weyland orrery manually each week.",
+   "rationale": "Same upkeep."
+  },
+  {
+   "id": "ch-11-c",
+   "family": "ch-11",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "The Orrery of Weyland shows six planets and is wound by hand once a week.",
+   "claim": "The Orrery of Weyland shows eight planets.",
+   "rationale": "Planet count conflicts."
+  },
+  {
+   "id": "ch-11-i",
+   "family": "ch-11",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Orrery of Weyland shows six planets and is wound by hand once a week.",
+   "claim": "The Orrery of Weyland was built in 1780.",
+   "rationale": "No construction date."
+  },
+  {
+   "id": "ch-12-s",
+   "family": "ch-12",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Kestrel Valley Cooperative began selling cheese in 1954 and started exporting it in 1971.",
+   "claim": "The Kestrel Valley Cooperative first exported cheese in 1971.",
+   "rationale": "Export start restated."
+  },
+  {
+   "id": "ch-12-c",
+   "family": "ch-12",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "Kestrel Valley Cooperative began selling cheese in 1954 and started exporting it in 1971.",
+   "claim": "Kestrel Valley Cooperative started exporting cheese in 1954.",
+   "rationale": "Sales and export years swapped.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-12-i",
+   "family": "ch-12",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "Kestrel Valley Cooperative began selling cheese in 1954 and started exporting it in 1971.",
+   "claim": "Kestrel Valley Cooperative began selling cheese and butter in 1954.",
+   "rationale": "Butter is not mentioned."
+  },
+  {
+   "id": "ch-13-s",
+   "family": "ch-13",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Nimbus weather balloon reached an altitude of 29 kilometres before bursting.",
+   "claim": "The Nimbus balloon burst after climbing to 29 kilometres.",
+   "rationale": "Same event."
+  },
+  {
+   "id": "ch-13-c",
+   "family": "ch-13",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "The Nimbus weather balloon reached an altitude of 29 kilometres before bursting.",
+   "claim": "The Nimbus weather balloon landed intact without bursting.",
+   "rationale": "It burst."
+  },
+  {
+   "id": "ch-13-i",
+   "family": "ch-13",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "The Nimbus weather balloon reached an altitude of 29 kilometres before bursting.",
+   "claim": "The Nimbus weather balloon carried a camera to 29 kilometres.",
+   "rationale": "A camera is not mentioned."
+  },
+  {
+   "id": "ch-14-s",
+   "family": "ch-14",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Professor Aurel Vasko received the Linden Medal for his study of river sediments.",
+   "claim": "Aurel Vasko was awarded the Linden Medal for research on river sediments.",
+   "rationale": "Same award and subject."
+  },
+  {
+   "id": "ch-14-c",
+   "family": "ch-14",
+   "label": "contradicted",
+   "category": "wrong_attribute",
+   "passage": "Professor Aurel Vasko received the Linden Medal for his study of river sediments.",
+   "claim": "Aurel Vasko received the Linden Medal for his study of glaciers, not river sediments.",
+   "rationale": "Explicitly conflicting subject."
+  },
+  {
+   "id": "ch-14-i",
+   "family": "ch-14",
+   "label": "insufficient",
+   "category": "wrong_entity",
+   "passage": "Professor Aurel Vasko received the Linden Medal for his study of river sediments.",
+   "claim": "Professor Aurel Vaskova received the Linden Medal for studying ocean trenches.",
+   "rationale": "A different person and subject."
+  },
+  {
+   "id": "ch-15-s",
+   "family": "ch-15",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Hollow Oak Inn has nine guest rooms, none of which allow smoking.",
+   "claim": "Smoking is banned in all nine guest rooms at the Hollow Oak Inn.",
+   "rationale": "Same rule."
+  },
+  {
+   "id": "ch-15-c",
+   "family": "ch-15",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "The Hollow Oak Inn has nine guest rooms, none of which allow smoking.",
+   "claim": "Smoking is permitted in some guest rooms at the Hollow Oak Inn.",
+   "rationale": "None allow it."
+  },
+  {
+   "id": "ch-15-i",
+   "family": "ch-15",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Hollow Oak Inn has nine guest rooms, none of which allow smoking.",
+   "claim": "The Hollow Oak Inn allows dogs in its nine guest rooms.",
+   "rationale": "Pets are not addressed."
+  },
+  {
+   "id": "ch-16-s",
+   "family": "ch-16",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Construction of the Ravensmoor tunnel started in March 1897 and finished in October 1901.",
+   "claim": "The Ravensmoor tunnel was completed in October 1901.",
+   "rationale": "Finish date restated."
+  },
+  {
+   "id": "ch-16-c",
+   "family": "ch-16",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "Construction of the Ravensmoor tunnel started in March 1897 and finished in October 1901.",
+   "claim": "The Ravensmoor tunnel was completed in October 1891.",
+   "rationale": "Finish year precedes the start.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-16-i",
+   "family": "ch-16",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Construction of the Ravensmoor tunnel started in March 1897 and finished in October 1901.",
+   "claim": "Forty workers died building the Ravensmoor tunnel.",
+   "rationale": "No casualties are mentioned."
+  },
+  {
+   "id": "ch-17-s",
+   "family": "ch-17",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Glasswing Gardens grows 214 species of orchid in two heated greenhouses.",
+   "claim": "Two heated greenhouses at Glasswing Gardens contain 214 orchid species.",
+   "rationale": "Same facts."
+  },
+  {
+   "id": "ch-17-c",
+   "family": "ch-17",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "Glasswing Gardens grows 214 species of orchid in two heated greenhouses.",
+   "claim": "Glasswing Gardens grows 214 species of orchid in five heated greenhouses.",
+   "rationale": "Greenhouse count conflicts."
+  },
+  {
+   "id": "ch-17-i",
+   "family": "ch-17",
+   "label": "insufficient",
+   "category": "wrong_entity",
+   "passage": "Glasswing Gardens grows 214 species of orchid in two heated greenhouses.",
+   "claim": "Glasswing Gardens grows 214 species of fern.",
+   "rationale": "Ferns are not addressed."
+  },
+  {
+   "id": "ch-18-s",
+   "family": "ch-18",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The charter of Elmstead market was granted by the county council in 1623.",
+   "claim": "Elmstead market's charter came from the county council.",
+   "rationale": "Grantor restated."
+  },
+  {
+   "id": "ch-18-c",
+   "family": "ch-18",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "The charter of Elmstead market was granted by the county council in 1623.",
+   "claim": "The Elmstead market charter was granted in 1632.",
+   "rationale": "Year conflicts.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-18-i",
+   "family": "ch-18",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "The charter of Elmstead market was granted by the county council in 1623.",
+   "claim": "The county council granted Elmstead market a charter in 1623 that still applies today.",
+   "rationale": "Current validity is not stated."
+  },
+  {
+   "id": "ch-19-s",
+   "family": "ch-19",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The research vessel Petrel carries a crew of 14 and cannot break sea ice.",
+   "claim": "The Petrel is unable to break through sea ice.",
+   "rationale": "Same limitation."
+  },
+  {
+   "id": "ch-19-c",
+   "family": "ch-19",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "The research vessel Petrel carries a crew of 14 and cannot break sea ice.",
+   "claim": "The research vessel Petrel is capable of breaking sea ice.",
+   "rationale": "Capability is denied."
+  },
+  {
+   "id": "ch-19-i",
+   "family": "ch-19",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "The research vessel Petrel carries a crew of 14 and cannot break sea ice.",
+   "claim": "The research vessel Petrel carries 14 crew and 30 scientists.",
+   "rationale": "Scientists are not mentioned."
+  },
+  {
+   "id": "ch-20-s",
+   "family": "ch-20",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Old Fennick windmill ground wheat until 1948, when its sails were removed.",
+   "claim": "Wheat milling at Old Fennick windmill ended in 1948.",
+   "rationale": "Until 1948 means it ended then."
+  },
+  {
+   "id": "ch-20-c",
+   "family": "ch-20",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "Old Fennick windmill ground wheat until 1948, when its sails were removed.",
+   "claim": "Old Fennick windmill was still grinding wheat in 1960.",
+   "rationale": "Grinding stopped in 1948.",
+   "mandatory_wrong_date": true
+  },
+  {
+   "id": "ch-20-i",
+   "family": "ch-20",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Old Fennick windmill ground wheat until 1948, when its sails were removed.",
+   "claim": "A storm caused the removal of the sails at Old Fennick windmill.",
+   "rationale": "No cause is given."
+  },
+  {
+   "id": "ch-21-s",
+   "family": "ch-21",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Arbor Prize is awarded every two years to a single poet.",
+   "claim": "One poet receives the Arbor Prize biennially.",
+   "rationale": "Biennial equals every two years."
+  },
+  {
+   "id": "ch-21-c",
+   "family": "ch-21",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "The Arbor Prize is awarded every two years to a single poet.",
+   "claim": "The Arbor Prize is awarded annually.",
+   "rationale": "Frequency conflicts."
+  },
+  {
+   "id": "ch-21-i",
+   "family": "ch-21",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Arbor Prize is awarded every two years to a single poet.",
+   "claim": "The Arbor Prize includes a cash award of 5,000 euros.",
+   "rationale": "No cash value is given."
+  }
+ ]
+}

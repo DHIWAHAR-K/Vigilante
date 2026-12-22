@@ -1,0 +1,97 @@
+{
+  "artifacts_version": "verification-artifacts-1",
+  "artifacts": {
+    "nli_stock": {
+      "approved": false,
+      "repo_type": "model",
+      "repo": "cross-encoder/nli-deberta-v3-xsmall",
+      "revision": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
+      "license": "apache-2.0 (model card); base microsoft/deberta-v3-xsmall is MIT; trained on SNLI (CC BY-SA 4.0) and MultiNLI",
+      "attribution": "cross-encoder (Sentence Transformers); Microsoft DeBERTa-v3",
+      "intended_use": "local frozen stock baseline and a separately fine-tuned local copy; no redistribution",
+      "files": [
+        {
+          "name": "model.safetensors",
+          "size": 283353172,
+          "sha256": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9"
+        },
+        {
+          "name": "config.json",
+          "size": 1053,
+          "git_sha1": "855bc825dc75ef9bc0a33ca9619d2870531d4274"
+        },
+        {
+          "name": "tokenizer.json",
+          "size": 8656624,
+          "git_sha1": "12cc2e86bad0e731393847b017b32a7405ebd4f8"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "size": 1346,
+          "git_sha1": "734481711f0d172bd376a6d06c545286d58d8159"
+        },
+        {
+          "name": "special_tokens_map.json",
+          "size": 301,
+          "git_sha1": "21ee423233314af53c84b2a229398f8b425672f5"
+        },
+        {
+          "name": "added_tokens.json",
+          "size": 26,
+          "git_sha1": "71b89921f9568175266f31ac7e5ed6c39f008fd3"
+        },
+        {
+          "name": "spm.model",
+          "size": 2464616,
+          "sha256": "c679fbf93643d19aab7ee10c0b99e460bdbc02fedf34b92b05af343b4af586fd"
+        },
+        {
+          "name": "README.md",
+          "size": 2871,
+          "git_sha1": "7a60c3d6be4a7f1ad72b7a599506b36012af5c44"
+        }
+      ]
+    },
+    "vitaminc": {
+      "approved": false,
+      "repo_type": "dataset",
+      "repo": "tals/vitaminc",
+      "revision": "be6febb761b0b2807687e61e0b5282e459df2fa0",
+      "license": "CC BY-SA 3.0, or the terms on the applicable Wikipedia pages; synthetic annotations derive from FEVER",
+      "attribution": "Schuster, Fisch and Barzilay, NAACL 2021 (VitaminC); Wikipedia contributors; FEVER",
+      "intended_use": "local research training, calibration and evaluation; no redistribution of text or trained weights",
+      "files": [
+        {
+          "name": "train.jsonl",
+          "size": 193958244,
+          "sha256": "7461c6fd1a13459590317c5ccdc8651dd2daf7c1ad8ae4b10ccd88d164fccd5a"
+        },
+        {
+          "name": "dev.jsonl",
+          "size": 32876983,
+          "sha256": "544934677f5d133873e6d38f4557f8966f4efa5d3d70874ffe6913f2091b86b5"
+        },
+        {
+          "name": "test.jsonl",
+          "size": 28717099,
+          "sha256": "7ad1808dbc30c62e0a1427a53022d0dfaff668a1fde3c4b612a2d266edd753ad"
+        },
+        {
+          "name": "LICENSE",
+          "size": 513,
+          "git_sha1": "6445b8201ed282a11ec4307d51813693abb979b5"
+        },
+        {
+          "name": "README.md",
+          "size": 2643,
+          "git_sha1": "f6d3db9bd92b7a7ffc13013c6f94a667a101371b"
+        },
+        {
+          "name": "README.txt",
+          "size": 198,
+          "git_sha1": "e7fba0fc78c740baf62c250ca429682ad7845e89"
+        }
+      ]
+    }
+  }
+}
