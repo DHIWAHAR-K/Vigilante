@@ -5,8 +5,9 @@ engineering foundation: a shared validation contract, semantic validators in two
 runtimes, a minimal API and a static web fixture page. Phase 02 adds reproducible
 lexical retrieval and terminal extractive answers over a pinned corpus. Phase 03
 adds a local draft transport and an interactive evidence viewer over the same
-retrieval behavior. There is **no trained verifier yet, no model download, no
-training, no live search, no chat, no accounts and no deployment**. Retrieval
+retrieval behavior. Phase 05 adds the claim-verification pipeline, API and
+interface; **no verifier has been trained or approved yet, so claim checking is
+unavailable**. There is no live search, chat, accounts or deployment. Retrieval
 answers are labeled unverified extracts: lexical overlap does not imply support.
 
 ## Actual capabilities
@@ -62,6 +63,12 @@ answers are labeled unverified extracts: lexical overlap does not imply support.
   text. The separate `/fixture` page remains annotated fixture data, never live
   verification.
 
+- Phase 05 claim checking (see `docs/citation-verifier.md`): a disabled-by-default
+  `POST /v1/verify` with a versioned contract, a "Check a claim" action on a
+  reopened passage, a synthetic `/verifier-fixture` demo and an offline
+  research pipeline (`make verifier-smoke`). Model and data acquisition await
+  owner approval.
+
 ## Structure
 
 ```
@@ -79,6 +86,9 @@ scripts/exchange.py               Cross-runtime exchange check
 scripts/acquire_wikipedia.py      Pinned Wikipedia acquisition and verification
 scripts/fetch_ranking_artifacts.py Approved model and training-data fetch
 services/api/app/neural_ranking   Phase 04 research harness (not used by the API)
+contracts/verification/v1         Phase 05 claim verification transport and examples
+services/api/app/verification     Phase 05 verifier: data, policy, evaluation, endpoint
+benchmarks/verification           Verifier settings, artifact ledger and challenge suite
 benchmarks/ranking                Versioned ranking settings, schema and artifact ledger
 docs/retrieval.md                 Retrieval, evaluation and Phase 03 viewer reference
 Makefile                          setup / check / retrieval targets / viewer targets
@@ -151,8 +161,8 @@ Open http://127.0.0.1:3000. `make viewer-index` is also available when only the
 deterministic index preparation and verification are wanted. The viewer names
 the active corpus and distinguishes an abstention from an outage. Answers remain
 unverified extracts; the evidence panel verifies only that the cited passage was
-reopened exactly. The fixed proxy exposes only `/api/v1/ask` and
-`/api/v1/evidence`, and reports a dropped upstream stream as an interruption
+reopened exactly. The fixed proxy exposes only `/api/v1/ask`,
+`/api/v1/evidence` and `/api/v1/verify`, and reports a dropped upstream stream as an interruption
 rather than a partial answer.
 
 The optional local Wikipedia corpus requires an explicitly restored local
@@ -217,8 +227,7 @@ page that needs no server and no API.
 - Phase 01 validates annotated examples only; verdicts are fixture data, not model
   output.
 - Phase 02/03 retrieval answers are extractive and unverified: lexical overlap
-  does not imply support, and no trained verifier exists yet. Verification is
-  planned, not implemented.
+  does not imply support. The Phase 05 verifier has no approved checkpoint.
 - The viewer exposes only one top extractive answer and one top live citation.
   It is local-only, needs an explicitly prepared index, and does not provide
   authentication, rate limiting, deployment or production observability.
