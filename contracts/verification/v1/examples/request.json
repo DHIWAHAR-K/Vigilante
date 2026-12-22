@@ -1,0 +1,25 @@
+{
+  "schema_version": "1",
+  "claims": [
+    {
+      "claim_id": "c1",
+      "text": "The observatory on Starlight Hill first opened in 1998.",
+      "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69"
+    },
+    {
+      "claim_id": "c2",
+      "text": "Starlight Hill Observatory opened in 1989.",
+      "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69"
+    },
+    {
+      "claim_id": "c3",
+      "text": "Starlight Hill Observatory was paid for by donations.",
+      "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69"
+    },
+    {
+      "claim_id": "c4",
+      "text": "The Zoë café serves crème brûlée on Fridays.",
+      "passage_id": "b11304c2f28fb33002c9bc9f0dafa3107a26121dfc763bfee70a2222e606b76a:s-unicode:0:54"
+    }
+  ]
+}

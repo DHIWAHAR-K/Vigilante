@@ -1,0 +1,168 @@
+{
+ "version": "verification-probes-1",
+ "note": "Original, fictional sanity and reload probes. Tuning side; disjoint from the challenge suite.",
+ "cases": [
+  {
+   "id": "pr-01-s",
+   "family": "pr-01",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Juniper Clock Tower was built in 1874 from local granite.",
+   "claim": "Local granite was used to build the Juniper Clock Tower.",
+   "rationale": "Same material."
+  },
+  {
+   "id": "pr-01-c",
+   "family": "pr-01",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "The Juniper Clock Tower was built in 1874 from local granite.",
+   "claim": "The Juniper Clock Tower was built in 1847.",
+   "rationale": "Year conflicts."
+  },
+  {
+   "id": "pr-01-i",
+   "family": "pr-01",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Juniper Clock Tower was built in 1874 from local granite.",
+   "claim": "The Juniper Clock Tower is 40 metres tall.",
+   "rationale": "No height is given."
+  },
+  {
+   "id": "pr-02-s",
+   "family": "pr-02",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Brisk Harbour has a single lifeboat crewed entirely by volunteers.",
+   "claim": "Volunteers make up the whole crew of the Brisk Harbour lifeboat.",
+   "rationale": "Same crew."
+  },
+  {
+   "id": "pr-02-c",
+   "family": "pr-02",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "Brisk Harbour has a single lifeboat crewed entirely by volunteers.",
+   "claim": "Brisk Harbour has three lifeboats.",
+   "rationale": "Count conflicts."
+  },
+  {
+   "id": "pr-02-i",
+   "family": "pr-02",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "Brisk Harbour has a single lifeboat crewed entirely by volunteers.",
+   "claim": "The Brisk Harbour lifeboat was launched 200 times last year.",
+   "rationale": "No launch count."
+  },
+  {
+   "id": "pr-03-s",
+   "family": "pr-03",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Cinder Path is closed to cyclists from April to June to protect nesting birds.",
+   "claim": "Cyclists may not use the Cinder Path between April and June.",
+   "rationale": "Same closure."
+  },
+  {
+   "id": "pr-03-c",
+   "family": "pr-03",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "The Cinder Path is closed to cyclists from April to June to protect nesting birds.",
+   "claim": "Cyclists are allowed on the Cinder Path in May.",
+   "rationale": "May falls in the closure."
+  },
+  {
+   "id": "pr-03-i",
+   "family": "pr-03",
+   "label": "insufficient",
+   "category": "wrong_entity",
+   "passage": "The Cinder Path is closed to cyclists from April to June to protect nesting birds.",
+   "claim": "Dogs are banned from the Cinder Path from April to June.",
+   "rationale": "Dogs are not addressed."
+  },
+  {
+   "id": "pr-04-s",
+   "family": "pr-04",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "Marta Okonjo wrote the first field guide to the mosses of Dunmere.",
+   "claim": "The earliest field guide to Dunmere's mosses was written by Marta Okonjo.",
+   "rationale": "Passive restatement."
+  },
+  {
+   "id": "pr-04-c",
+   "family": "pr-04",
+   "label": "contradicted",
+   "category": "negation",
+   "passage": "Marta Okonjo wrote the first field guide to the mosses of Dunmere.",
+   "claim": "The first field guide to the mosses of Dunmere was not written by Marta Okonjo.",
+   "rationale": "Direct negation."
+  },
+  {
+   "id": "pr-04-i",
+   "family": "pr-04",
+   "label": "insufficient",
+   "category": "partial_support",
+   "passage": "Marta Okonjo wrote the first field guide to the mosses of Dunmere.",
+   "claim": "Marta Okonjo illustrated the field guide herself.",
+   "rationale": "Writing does not establish illustrating."
+  },
+  {
+   "id": "pr-05-s",
+   "family": "pr-05",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Ashgrove bakery opens at 6 a.m. and sells out of rye bread most days.",
+   "claim": "Rye bread at the Ashgrove bakery usually sells out.",
+   "rationale": "Most days equals usually."
+  },
+  {
+   "id": "pr-05-c",
+   "family": "pr-05",
+   "label": "contradicted",
+   "category": "quantity",
+   "passage": "The Ashgrove bakery opens at 6 a.m. and sells out of rye bread most days.",
+   "claim": "The Ashgrove bakery opens at 9 a.m.",
+   "rationale": "Opening time conflicts."
+  },
+  {
+   "id": "pr-05-i",
+   "family": "pr-05",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Ashgrove bakery opens at 6 a.m. and sells out of rye bread most days.",
+   "claim": "The Ashgrove bakery delivers rye bread to nearby schools.",
+   "rationale": "No delivery mentioned."
+  },
+  {
+   "id": "pr-06-s",
+   "family": "pr-06",
+   "label": "supported",
+   "category": "paraphrase",
+   "passage": "The Solway Reservoir was drained for repairs in 2015 and refilled the following year.",
+   "claim": "Repairs required the Solway Reservoir to be emptied in 2015.",
+   "rationale": "Drained equals emptied."
+  },
+  {
+   "id": "pr-06-c",
+   "family": "pr-06",
+   "label": "contradicted",
+   "category": "changed_date",
+   "passage": "The Solway Reservoir was drained for repairs in 2015 and refilled the following year.",
+   "claim": "The Solway Reservoir was refilled in 2019.",
+   "rationale": "The following year was 2016."
+  },
+  {
+   "id": "pr-06-i",
+   "family": "pr-06",
+   "label": "insufficient",
+   "category": "missing_attribute",
+   "passage": "The Solway Reservoir was drained for repairs in 2015 and refilled the following year.",
+   "claim": "The Solway Reservoir repairs were paid for by the national government.",
+   "rationale": "No funder given."
+  }
+ ]
+}

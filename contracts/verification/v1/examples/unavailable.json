@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "E_VERIFIER_UNAVAILABLE",
+    "message": "Claim checking is unavailable; no approved verifier is active."
+  }
+}

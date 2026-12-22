@@ -1,0 +1,74 @@
+{
+  "schema_version": "1",
+  "request_id": "example-request",
+  "manifest_digest": "368dddd0be6057b01002367ca4cc14297712b7ac53eb1756a8e497730c9a938c",
+  "checkpoint_approved": true,
+  "results": [
+    {
+      "claim_id": "c1",
+      "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69",
+      "text_sha256": "f9b818cd3964dd6729764baa10bfdfa97bd72652212b94131228c683b10c0f1d",
+      "start": 0,
+      "end": 69,
+      "model_version": "fake-example-model",
+      "policy_version": "verification-policy-1",
+      "decision": "approved",
+      "reason": "supported_at_threshold",
+      "verdict": {
+        "claim_id": "c1",
+        "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69",
+        "label": "supported",
+        "score": 0.9950669512572845,
+        "model_version": "fake-example-model"
+      }
+    },
+    {
+      "claim_id": "c2",
+      "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69",
+      "text_sha256": "f9b818cd3964dd6729764baa10bfdfa97bd72652212b94131228c683b10c0f1d",
+      "start": 0,
+      "end": 69,
+      "model_version": "fake-example-model",
+      "policy_version": "verification-policy-1",
+      "decision": "withheld",
+      "reason": "contradicted",
+      "verdict": {
+        "claim_id": "c2",
+        "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69",
+        "label": "contradicted",
+        "score": 0.9950669512572845,
+        "model_version": "fake-example-model"
+      }
+    },
+    {
+      "claim_id": "c3",
+      "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69",
+      "text_sha256": "f9b818cd3964dd6729764baa10bfdfa97bd72652212b94131228c683b10c0f1d",
+      "start": 0,
+      "end": 69,
+      "model_version": "fake-example-model",
+      "policy_version": "verification-policy-1",
+      "decision": "withheld",
+      "reason": "insufficient_evidence",
+      "verdict": {
+        "claim_id": "c3",
+        "passage_id": "dd756214de7bd960da85b61d9f1b6944c52b9befd4c41ffb50f10ac7ec5ffa79:s-observatory:0:69",
+        "label": "insufficient",
+        "score": 0.9950669512572845,
+        "model_version": "fake-example-model"
+      }
+    },
+    {
+      "claim_id": "c4",
+      "passage_id": "b11304c2f28fb33002c9bc9f0dafa3107a26121dfc763bfee70a2222e606b76a:s-unicode:0:54",
+      "text_sha256": "5a189d93beab4fff4c8679218322ffc5d8a055e8bfe5145c3e93ca3008d644ab",
+      "start": 0,
+      "end": 54,
+      "model_version": "fake-example-model",
+      "policy_version": "verification-policy-1",
+      "decision": "withheld",
+      "reason": "overlength_evidence",
+      "verdict": null
+    }
+  ]
+}

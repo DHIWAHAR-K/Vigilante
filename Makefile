@@ -3,7 +3,7 @@ SHELL := /bin/bash
 # Next.js telemetry stays disabled for every target in this file.
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real viewer-index viewer-api viewer-web ranking-setup ranking-fetch ranking-smoke ranking-index ranking-prepare ranking-train ranking-reload ranking-freeze ranking-eval
+.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real viewer-index viewer-api viewer-web ranking-setup ranking-fetch ranking-smoke ranking-index ranking-prepare ranking-train ranking-reload ranking-freeze ranking-eval verifier-fetch verifier-smoke verifier-prepare verifier-train verifier-calibrate verifier-reload verifier-freeze verifier-eval
 
 ## setup: install locked dependencies for both runtimes (requires network once)
 setup:
@@ -11,7 +11,7 @@ setup:
 	cd apps/web && npm ci
 
 ## check: run every offline quality gate; all must exit zero
-check: python-checks web-checks exchange ranking-smoke
+check: python-checks web-checks exchange ranking-smoke verifier-smoke
 	@echo "All checks passed."
 
 ## python-checks: formatting, lint, types and tests for services/api
@@ -129,3 +129,34 @@ ranking-freeze:
 ## ranking-eval: development by default; HELD_OUT=1 MANIFEST=path for the one final run
 ranking-eval:
 	$(RANKING_RUN) eval $(RANKING_COMMON) $(if $(filter 1,$(HELD_OUT)),--held-out --manifest $(MANIFEST))
+
+## Phase 05 claim verifier (see docs/citation-verifier.md). Real stages need the
+## optional dependencies (make ranking-setup) and owner-approved artifacts.
+VERIFIER_RUN = cd services/api && uv run --no-sync python -m app.verification.cli
+
+## verifier-fetch: ARTIFACT=nli_stock|vitaminc; refused unless approved
+verifier-fetch:
+	cd services/api && uv run --no-sync python ../../scripts/fetch_verification_artifacts.py $(ARTIFACT)
+
+## verifier-smoke: offline fake end-to-end run; no models or optional dependencies
+verifier-smoke:
+	$(VERIFIER_RUN) smoke
+
+verifier-prepare:
+	$(VERIFIER_RUN) prepare
+
+verifier-train:
+	$(VERIFIER_RUN) train --device $(DEVICE)
+
+verifier-calibrate:
+	$(VERIFIER_RUN) calibrate --device $(DEVICE)
+
+verifier-reload:
+	$(VERIFIER_RUN) reload --device $(DEVICE)
+
+verifier-freeze:
+	$(VERIFIER_RUN) freeze
+
+## verifier-eval: development by default; HELD_OUT=1 MANIFEST=path for the one final run
+verifier-eval:
+	$(VERIFIER_RUN) eval --device $(DEVICE) $(if $(filter 1,$(HELD_OUT)),--held-out --manifest $(MANIFEST))
