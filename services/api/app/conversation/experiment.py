@@ -25,6 +25,7 @@ pairs.
 from __future__ import annotations
 
 import os
+import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -109,6 +110,7 @@ def _score_batches(model: Any, pairs: list[Pair]) -> list[Scored]:
         print(
             f"  scored {min(start + BATCH_SIZE, len(pairs))}/{len(pairs)} pairs "
             f"({time.monotonic() - began:.1f}s)",
+            file=sys.stderr,
             flush=True,
         )
     return scored
