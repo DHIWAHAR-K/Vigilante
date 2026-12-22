@@ -3,7 +3,7 @@ SHELL := /bin/bash
 # Next.js telemetry stays disabled for every target in this file.
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real viewer-index viewer-api viewer-web
+.PHONY: setup check python-checks web-checks exchange retrieval-demo retrieval-eval retrieval-eval-real viewer-index viewer-api viewer-web ranking-setup ranking-fetch ranking-smoke ranking-index ranking-prepare ranking-train ranking-reload ranking-freeze ranking-eval
 
 ## setup: install locked dependencies for both runtimes (requires network once)
 setup:
@@ -11,7 +11,7 @@ setup:
 	cd apps/web && npm ci
 
 ## check: run every offline quality gate; all must exit zero
-check: python-checks web-checks exchange
+check: python-checks web-checks exchange ranking-smoke
 	@echo "All checks passed."
 
 ## python-checks: formatting, lint, types and tests for services/api
@@ -87,3 +87,45 @@ viewer-api: viewer-index
 viewer-web:
 	cd apps/web && npm run build
 	cd apps/web && node scripts/viewer-proxy.mjs
+
+## Phase 04 neural ranking (see docs/neural-ranking.md). ranking-setup installs the
+## optional dependencies; `make setup` removes them again. Model and data fetches
+## are separate, explicit and limited to owner-approved artifacts.
+RANKING_RUN = cd services/api && uv run --no-sync python -m app.neural_ranking.cli
+RANKING_CORPUS ?= ../../data/retrieval-wikipedia
+RANKING_CORPUS_KIND ?= wikipedia
+RANKING_BACKEND ?= torch
+DEVICE ?= auto
+RANKING_ARGS ?=
+RANKING_COMMON = --corpus $(RANKING_CORPUS) --corpus-kind $(RANKING_CORPUS_KIND) \
+	--backend $(RANKING_BACKEND) --device $(DEVICE) $(RANKING_ARGS)
+
+ranking-setup:
+	cd services/api && uv sync --locked --group ranking
+
+## ranking-fetch: ARTIFACT=dense_encoder|cross_encoder|training_triples
+ranking-fetch:
+	cd services/api && uv run --no-sync python ../../scripts/fetch_ranking_artifacts.py $(ARTIFACT)
+
+## ranking-smoke: CPU-only fake end-to-end run; no models or optional dependencies
+ranking-smoke:
+	$(RANKING_RUN) smoke
+
+ranking-index:
+	$(RANKING_RUN) index $(RANKING_COMMON)
+
+ranking-prepare:
+	$(RANKING_RUN) prepare $(RANKING_COMMON)
+
+ranking-train:
+	$(RANKING_RUN) train $(RANKING_COMMON)
+
+ranking-reload:
+	$(RANKING_RUN) reload $(RANKING_COMMON)
+
+ranking-freeze:
+	$(RANKING_RUN) freeze $(RANKING_COMMON) --manifest $(or $(MANIFEST),../../.retrieval/ranking/run-manifest.json)
+
+## ranking-eval: development by default; HELD_OUT=1 MANIFEST=path for the one final run
+ranking-eval:
+	$(RANKING_RUN) eval $(RANKING_COMMON) $(if $(filter 1,$(HELD_OUT)),--held-out --manifest $(MANIFEST))
