@@ -11,8 +11,24 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from app.neural_ranking.torch_backend import environment, resolve_device, synchronize
+from app.neural_ranking.torch_backend import (
+    directory_revision,
+    environment,
+    resolve_device,
+    synchronize,
+)
 from app.verification import LABELS, POLICY_VERSION, VerificationError
+from app.verification.adoption import (
+    CALIBRATION_NAME,
+    LOCK_NAME,
+    MANIFEST_NAME,
+    OUTCOME_KEYS,
+    choose,
+    mandatory_ids,
+    require,
+    valid_temperature,
+    valid_threshold,
+)
 from app.verification.artifacts import approved_entry, artifact_dir
 from app.verification.calibration import (
     GateCriteria,
@@ -54,9 +70,9 @@ from app.verification.settings import (
 PREPARED = DATA_ROOT / "prepared"
 REPORTS = DATA_ROOT / "reports"
 CHECKPOINT = DATA_ROOT / "checkpoints" / "finetuned"
-CALIBRATION = DATA_ROOT / "calibration.json"
-MANIFEST = DATA_ROOT / "run-manifest.json"
-HELD_OUT_LOCK = DATA_ROOT / "heldout.lock"
+CALIBRATION = DATA_ROOT / CALIBRATION_NAME
+MANIFEST = DATA_ROOT / MANIFEST_NAME
+HELD_OUT_LOCK = DATA_ROOT / LOCK_NAME
 ADOPTION = DATA_ROOT / "adoption.json"
 CHALLENGE = BENCHMARK_DIR / "challenge.json"
 PROBES = FIXTURE_DIR / "probes.json"
@@ -93,7 +109,51 @@ def _excluded() -> tuple[set[str], set[str]]:
     return pages, texts
 
 
+def _refuse_after_held_out() -> None:
+    """A completed test run is never changed by rerunning an earlier stage."""
+    if HELD_OUT_LOCK.exists():
+        raise VerificationError("held-out evaluation already ran; its inputs stay frozen")
+
+
+def _model_directories() -> dict[str, Path]:
+    return {"stock": artifact_dir("nli_stock"), "finetuned": CHECKPOINT}
+
+
+def current_inputs() -> dict[str, Any]:
+    """Identities that calibration, freeze and the held-out run must share."""
+    return {
+        "policy_version": POLICY_VERSION,
+        "settings_sha256": file_sha256(SETTINGS_PATH),
+        "max_length": load_settings()["training"]["max_length"],
+        "splits": {name: file_sha256(PREPARED / f"{name}.jsonl") for name in SPLITS},
+        "models": {name: directory_revision(path) for name, path in _model_directories().items()},
+    }
+
+
+def record_training(record: dict[str, Any]) -> None:
+    """Bind the training report to the saved checkpoint and its inputs."""
+    record.update(
+        trained_revision=directory_revision(CHECKPOINT),
+        stock_model_version=directory_revision(artifact_dir("nli_stock")),
+        train_file_sha256=file_sha256(PREPARED / "train.jsonl"),
+        settings_sha256=file_sha256(SETTINGS_PATH),
+    )
+    write_json(REPORTS / "training.json", record)
+
+
+def _require_current_training(inputs: dict[str, Any]) -> None:
+    record = read_json(REPORTS / "training.json")
+    require(
+        record.get("trained_revision") == inputs["models"]["finetuned"]
+        and record.get("stock_model_version") == inputs["models"]["stock"]
+        and record.get("train_file_sha256") == inputs["splits"]["train"]
+        and record.get("settings_sha256") == inputs["settings_sha256"],
+        "the training record does not match the current checkpoint, split or settings",
+    )
+
+
 def prepare() -> dict[str, Any]:
+    _refuse_after_held_out()
     settings = load_settings()
     directory = artifact_dir("vitaminc")
     rows = [
@@ -146,6 +206,8 @@ def probe_report(model: NliModel) -> dict[str, Any]:
 def train(device: str) -> dict[str, Any]:
     from app.verification.training import fine_tune, overfit_smoke
 
+    _refuse_after_held_out()
+    (REPORTS / "reload.json").unlink(missing_ok=True)
     settings = load_settings()
     training = settings["training"]
     device = resolve_device(device)
@@ -168,12 +230,14 @@ def train(device: str) -> dict[str, Any]:
         seed=settings["seed"],
     )
     # The in-memory trained model is the reference for the fresh-process reload.
-    write_json(REPORTS / "probe-scores-trained.json", {"probes": _probe_rows(model)})
+    write_json(
+        REPORTS / "probe-scores-trained.json",
+        {"checkpoint_revision": directory_revision(CHECKPOINT), "probes": _probe_rows(model)},
+    )
     record["overfit_smoke"] = smoke
     record["stock_revision"] = approved_entry("nli_stock")["revision"]
     record["environment"] = environment(device)
-    record["train_file_sha256"] = file_sha256(PREPARED / "train.jsonl")
-    write_json(REPORTS / "training.json", record)
+    record_training(record)
     return record
 
 
@@ -202,13 +266,21 @@ def _finite_rows(scored: Sequence[Scored], gold: Sequence[str]) -> list[tuple[An
 
 
 def calibrate(device: str) -> dict[str, Any]:
+    _refuse_after_held_out()
+    inputs = current_inputs()
+    _require_current_training(inputs)
     settings = load_settings()
     criteria = _criteria(settings)
     device = resolve_device(device)
     selection = read_pairs(PREPARED / "selection.jsonl")
     calibration = read_pairs(PREPARED / "calibration.jsonl")
-    directories = {"stock": artifact_dir("nli_stock"), "finetuned": CHECKPOINT}
-    record: dict[str, Any] = {"policy_version": POLICY_VERSION, "device": device, "models": {}}
+    directories = _model_directories()
+    record: dict[str, Any] = {
+        "policy_version": POLICY_VERSION,
+        "device": device,
+        "inputs": inputs,
+        "models": {},
+    }
     for name in ("lexical", "stock", "finetuned"):
         start = time.perf_counter()
         model: Any = LexicalControl() if name == "lexical" else _model(directories[name], device)
@@ -232,19 +304,19 @@ def calibrate(device: str) -> dict[str, Any]:
             entry["cold_load_seconds"] = cold_load
             entry["environment"] = environment(device)
         record["models"][name] = entry
-    stock, tuned = record["models"]["stock"], record["models"]["finetuned"]
-    # Ties keep the stock checkpoint.
-    record["chosen"] = (
-        "finetuned" if tuned["selection_macro_f1"] > stock["selection_macro_f1"] else "stock"
-    )
+    record["chosen"] = choose(record["models"])
+    require(current_inputs() == inputs, "inputs changed during calibration")
     record["process_peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     record["peak_memory_method"] = "getrusage ru_maxrss (bytes on macOS) for the whole process"
     write_json(CALIBRATION, record)
+    # Detects edits to the fitted parameters between calibration and freeze.
+    write_json(REPORTS / "calibration-receipt.json", {"sha256": file_sha256(CALIBRATION)})
     return record
 
 
-def probe_scores(directory: Path, device: str) -> list[dict[str, Any]]:
-    return _probe_rows(_model(directory, device))
+def probe_scores(directory: Path, device: str) -> dict[str, Any]:
+    model = _model(directory, device)
+    return {"checkpoint_revision": model.version, "probes": _probe_rows(model)}
 
 
 def _probe_rows(model: NliModel) -> list[dict[str, Any]]:
@@ -262,14 +334,28 @@ def _probe_rows(model: NliModel) -> list[dict[str, Any]]:
 
 def reload_check(device: str) -> dict[str, Any]:
     """Compare a fresh process loading the checkpoint with the trained model."""
+    _refuse_after_held_out()
+    # A crashed or failed attempt must not leave an earlier pass behind.
+    (REPORTS / "reload.json").unlink(missing_ok=True)
     tolerance = load_settings()["training"]["reload_tolerance"]
     device = resolve_device(device)
+    revision = directory_revision(CHECKPOINT)
     command = [sys.executable, "-m", "app.verification.cli", "probe-scores", "--device", device]
     output = subprocess.run(
         command, check=True, capture_output=True, text=True, cwd=REPO_ROOT / "services" / "api"
     ).stdout
-    first = read_json(REPORTS / "probe-scores-trained.json")["probes"]
-    second = json.loads(output)
+    trained = read_json(REPORTS / "probe-scores-trained.json")
+    fresh = json.loads(output)
+    require(
+        trained.get("checkpoint_revision") == fresh.get("checkpoint_revision") == revision,
+        "reload evidence belongs to a different checkpoint",
+    )
+    first, second = trained["probes"], fresh["probes"]
+    ids = [case["id"] for case in load_cases(PROBES)]
+    require(
+        [x["id"] for x in first] == ids == [y["id"] for y in second],
+        "reload evidence covers different probes",
+    )
     largest = max(
         abs(a - b)
         for x, y in zip(first, second, strict=True)
@@ -277,6 +363,9 @@ def reload_check(device: str) -> dict[str, Any]:
     )
     same = [x["label"] for x in first] == [y["label"] for y in second]
     record = {
+        "checkpoint_revision": revision,
+        "probes_sha256": file_sha256(PROBES),
+        "probe_ids": ids,
         "probes": len(first),
         "identical_labels": same,
         "largest_score_difference": largest,
@@ -289,20 +378,76 @@ def reload_check(device: str) -> dict[str, Any]:
     return record
 
 
-def _frozen_inputs() -> tuple[dict[str, Path], dict[str, Any]]:
+def preflight() -> dict[str, Any]:
+    """Everything that must agree before freezing or spending the held-out run."""
+    for path in (CALIBRATION, REPORTS / "calibration-receipt.json", REPORTS / "reload.json"):
+        require(path.is_file(), f"preflight requires {path.name}")
     calibration = read_json(CALIBRATION)
+    require(
+        read_json(REPORTS / "calibration-receipt.json").get("sha256") == file_sha256(CALIBRATION),
+        "the calibration record was altered after calibration",
+    )
+    inputs = current_inputs()
+    require(
+        calibration.get("inputs") == inputs,
+        "models, settings or prepared splits changed since calibration",
+    )
+    require(calibration.get("policy_version") == POLICY_VERSION, "stale policy version")
+    models = calibration["models"]
+    require(
+        all(models[n]["model_version"] == revision for n, revision in inputs["models"].items()),
+        "calibrated model versions differ from the models on disk",
+    )
+    require(calibration.get("chosen") == choose(models), "the chosen checkpoint is inconsistent")
+    require(
+        all(
+            valid_temperature(m["temperature"])
+            and (m["threshold"] is None or valid_threshold(m["threshold"]))
+            for m in models.values()
+        ),
+        "calibrated temperature or threshold is out of range",
+    )
+    _require_current_training(inputs)
+    reload = read_json(REPORTS / "reload.json")
+    require(
+        reload.get("passed") is True
+        and reload.get("checkpoint_revision") == inputs["models"]["finetuned"]
+        and reload.get("probes_sha256") == file_sha256(PROBES)
+        and reload.get("probe_ids") == [case["id"] for case in load_cases(PROBES)]
+        and reload.get("tolerance") == load_settings()["training"]["reload_tolerance"],
+        "no current successful reload for the trained checkpoint",
+    )
+    require(bool(mandatory_ids(CHALLENGE)), "mandatory wrong-date cases are missing")
+    return calibration
+
+
+def _frozen_inputs() -> tuple[dict[str, Path], dict[str, Any]]:
+    calibration = preflight()
+    inputs = calibration["inputs"]
     files = {f"data/{name}": PREPARED / f"{name}.jsonl" for name in SPLITS}
     files.update(
         {f"code/{path.name}": path for path in sorted(Path(__file__).resolve().parent.glob("*.py"))}
     )
-    files.update(settings=SETTINGS_PATH, challenge=CHALLENGE, calibration=CALIBRATION)
-    for name, directory in (("stock", artifact_dir("nli_stock")), ("finetuned", CHECKPOINT)):
+    files.update(
+        settings=SETTINGS_PATH,
+        challenge=CHALLENGE,
+        probes=PROBES,
+        calibration=CALIBRATION,
+        training=REPORTS / "training.json",
+        reload=REPORTS / "reload.json",
+    )
+    for name, directory in _model_directories().items():
         files.update(
             {f"model/{name}/{p.name}": p for p in sorted(directory.iterdir()) if p.is_file()}
         )
     values = {
         "policy_version": POLICY_VERSION,
+        "inputs": inputs,
         "chosen": calibration["chosen"],
+        "chosen_model_version": inputs["models"][calibration["chosen"]],
+        "max_length": inputs["max_length"],
+        "gate": load_settings()["gate"],
+        "mandatory_ids": mandatory_ids(CHALLENGE),
         "thresholds": {n: m["threshold"] for n, m in calibration["models"].items()},
         "temperatures": {n: m["temperature"] for n, m in calibration["models"].items()},
     }
@@ -310,8 +455,7 @@ def _frozen_inputs() -> tuple[dict[str, Path], dict[str, Any]]:
 
 
 def freeze() -> dict[str, Any]:
-    if HELD_OUT_LOCK.exists():
-        raise VerificationError("held-out evaluation already ran; the manifest stays frozen")
+    _refuse_after_held_out()
     manifest = build_manifest(*_frozen_inputs())
     write_json(MANIFEST, manifest)
     return {"manifest": str(MANIFEST), "sha256": file_sha256(MANIFEST)}
@@ -324,20 +468,30 @@ def evaluate_models(device: str, held_out: bool, manifest: Path | None) -> dict[
     calibration = read_json(CALIBRATION)
     device = resolve_device(device)
     if held_out and manifest is not None:
-        verify_manifest(manifest, build_manifest(*_frozen_inputs()))
-        claim_held_out(HELD_OUT_LOCK, manifest)
+        require(manifest.is_file(), "the frozen manifest is missing")
         sets = {
             "official_test": read_pairs(PREPARED / "test.jsonl"),
             "challenge": case_pairs(load_cases(CHALLENGE)),
         }
     else:
         sets = {name: read_pairs(PREPARED / f"{name}.jsonl") for name in SPLITS[1:3]}
-    directories = {"stock": artifact_dir("nli_stock"), "finetuned": CHECKPOINT}
+    directories = _model_directories()
+    models: dict[str, Any] = {
+        name: LexicalControl() if name == "lexical" else _model(directories[name], device)
+        for name in calibration["models"]
+    }
+    if held_out and manifest is not None:
+        verify_manifest(manifest, build_manifest(*_frozen_inputs()))
+        require(
+            all(models[n].version == m["model_version"] for n, m in calibration["models"].items()),
+            "loaded models differ from the calibrated ones",
+        )
+        claim_held_out(HELD_OUT_LOCK, manifest)
     report: dict[str, Any] = {"held_out": held_out, "chosen": calibration["chosen"], "sets": {}}
     errors: list[dict[str, Any]] = []
-    mandatory = {c["id"] for c in load_cases(CHALLENGE) if c.get("mandatory_wrong_date")}
+    mandatory = set(mandatory_ids(CHALLENGE))
     for name, entry in calibration["models"].items():
-        model: Any = LexicalControl() if name == "lexical" else _model(directories[name], device)
+        model = models[name]
         for set_name, pairs in sets.items():
             scored, gold = _scores(model, pairs)
             report["sets"].setdefault(set_name, {})[name] = evaluate(
@@ -377,29 +531,33 @@ def evaluate_models(device: str, held_out: bool, manifest: Path | None) -> dict[
             if held_out and set_name == "official_test":
                 test_rows = list(zip(scored, gold, strict=True))
     label = "held-out" if held_out else "development"
-    write_json(REPORTS / f"evaluation-{label}.json", report)
     write_json(REPORTS / f"errors-{label}.json", {"errors": errors})
-    if held_out:
-        chosen = calibration["models"][calibration["chosen"]]
-        adoption = adoption_decision(
-            test_rows,
-            challenge_rows,
-            chosen["temperature"],
-            chosen["threshold"],
-            _criteria(load_settings()),
-        )
-        adoption.update(
-            chosen=calibration["chosen"],
-            model_version=chosen["model_version"],
-            temperature=chosen["temperature"],
-            threshold=chosen["threshold"],
-            policy_version=POLICY_VERSION,
-            max_length=load_settings()["training"]["max_length"],
-            checkpoint=str(
-                CHECKPOINT if calibration["chosen"] == "finetuned" else artifact_dir("nli_stock")
-            ),
-            manifest_sha256=file_sha256(manifest) if manifest else None,
-        )
-        write_adoption(ADOPTION, adoption)
-        report["adoption"] = adoption
+    if not held_out or manifest is None:
+        write_json(REPORTS / f"evaluation-{label}.json", report)
+        return report
+    chosen = calibration["models"][calibration["chosen"]]
+    adoption = adoption_decision(
+        test_rows,
+        challenge_rows,
+        chosen["temperature"],
+        chosen["threshold"],
+        _criteria(load_settings()),
+    )
+    adoption["mandatory_ids"] = sorted(mandatory)
+    report["gate_outcome"] = {key: adoption[key] for key in OUTCOME_KEYS}
+    report_path = REPORTS / "evaluation-held-out.json"
+    write_json(report_path, report)
+    adoption.update(
+        chosen=calibration["chosen"],
+        model_version=chosen["model_version"],
+        temperature=chosen["temperature"],
+        threshold=chosen["threshold"],
+        policy_version=POLICY_VERSION,
+        max_length=calibration["inputs"]["max_length"],
+        checkpoint=str(directories[calibration["chosen"]]),
+        manifest_sha256=file_sha256(manifest),
+        report_sha256=file_sha256(report_path),
+    )
+    write_adoption(ADOPTION, adoption)
+    report["adoption"] = adoption
     return report

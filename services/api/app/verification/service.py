@@ -8,21 +8,20 @@ Inference runs on one worker thread with a bounded queue.
 from __future__ import annotations
 
 import asyncio
-import math
 import os
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.neural_ranking import RankingError
-from app.verification import POLICY_VERSION, VerificationError
+from app.verification import VerificationError
+from app.verification.adoption import AdoptedPolicy, validate_adoption
 from app.verification.models import NliModel
 from app.verification.pairs import Pair
 from app.verification.policy import Scored
-from app.verification.settings import load_settings, read_json
+from app.verification.settings import load_settings
 
 ENABLED_ENV = "VIGILANTE_VERIFIER_ENABLED"
 ADOPTION_ENV = "VIGILANTE_VERIFIER_ADOPTION"
@@ -43,25 +42,24 @@ class ApprovedModel:
     threshold: float
 
 
-def load_adopted(path: Path, device: str = "auto") -> ApprovedModel:
-    """Load only the exact checkpoint that the adoption record names."""
+def _torch_model(policy: AdoptedPolicy, device: str) -> NliModel:
     from app.neural_ranking.torch_backend import resolve_device
     from app.verification.torch_model import TorchNliModel
 
-    record = read_json(path)
-    threshold, temperature = record.get("threshold"), record.get("temperature")
-    if record.get("adopted") is not True or record.get("policy_version") != POLICY_VERSION:
-        raise VerificationError("the checkpoint is not adopted under the current policy")
-    if not isinstance(threshold, float) or not 0.5 <= threshold <= 0.99:
-        raise VerificationError("the adoption record has no valid support threshold")
-    if not isinstance(temperature, float) or not math.isfinite(temperature) or temperature <= 0:
-        raise VerificationError("the adoption record has no valid temperature")
-    model = TorchNliModel(
-        Path(record["checkpoint"]), resolve_device(device), int(record["max_length"])
-    )
-    if model.version != record.get("model_version"):
+    return TorchNliModel(policy.checkpoint, resolve_device(device), policy.max_length)
+
+
+def load_adopted(
+    path: Path,
+    device: str = "auto",
+    loader: Callable[[AdoptedPolicy, str], NliModel] = _torch_model,
+) -> ApprovedModel:
+    """Load only the exact checkpoint and policy that the frozen run evaluated."""
+    policy = validate_adoption(path)
+    model = loader(policy, device)
+    if model.version != policy.model_version:
         raise VerificationError("the checkpoint on disk differs from the adopted one")
-    return ApprovedModel(model, temperature, threshold)
+    return ApprovedModel(model, policy.temperature, policy.threshold)
 
 
 class VerifierRuntime:
@@ -84,8 +82,9 @@ class VerifierRuntime:
             return cls()
         try:
             return cls(load_adopted(Path(path)))
-        except (VerificationError, RankingError, OSError, KeyError, ValueError, TypeError):
-            # Details stay local; clients only learn that it is unavailable.
+        except Exception:
+            # Any load failure fails closed. Details stay local; clients only
+            # learn that it is unavailable.
             return cls()
 
     def require_ready(self) -> ApprovedModel:
