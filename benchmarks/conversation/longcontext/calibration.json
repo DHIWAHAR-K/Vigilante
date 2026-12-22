@@ -1,0 +1,1087 @@
+{
+  "version": "conversation-longcontext-1",
+  "split": "calibration",
+  "note": "Original fictional long-passage pairs. Calibration side only: policy selection and threshold fitting. Frozen before any comparison; never used for training and disjoint from Phase 05 probes, challenge and prior diagnostics.",
+  "cases": [
+    {
+      "id": "lcc-01-s",
+      "family": "lcc-01",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Harrowgate funicular opened in 1897 to carry spa visitors between the lower town and the cliff baths. Its two cars, named Laurel and Ash, counterbalanced each other on a single rope. The line climbs 94 metres over a run of 310 metres, passing through a short tunnel cut in 1896. Service ran every fifteen minutes from dawn until ten in the evening. A storm in 1924 damaged the upper station, closing the line for eleven weeks. Repairs added a reinforced canopy that still stands. The original steam winding engine was replaced by an electric motor in 1931, cutting travel time from four minutes to two and a half.",
+      "claim": "The Harrowgate funicular, which opened in 1897, moves between the lower town and the cliff baths.",
+      "rationale": "Opening year and endpoints restated."
+    },
+    {
+      "id": "lcc-01-c",
+      "family": "lcc-01",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Harrowgate funicular opened in 1897 to carry spa visitors between the lower town and the cliff baths. Its two cars, named Laurel and Ash, counterbalanced each other on a single rope. The line climbs 94 metres over a run of 310 metres, passing through a short tunnel cut in 1896. Service ran every fifteen minutes from dawn until ten in the evening. A storm in 1924 damaged the upper station, closing the line for eleven weeks. Repairs added a reinforced canopy that still stands. The original steam winding engine was replaced by an electric motor in 1931, cutting travel time from four minutes to two and a half.",
+      "claim": "The Harrowgate funicular opened in 1879.",
+      "rationale": "Year digits transposed."
+    },
+    {
+      "id": "lcc-01-i",
+      "family": "lcc-01",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Harrowgate funicular opened in 1897 to carry spa visitors between the lower town and the cliff baths. Its two cars, named Laurel and Ash, counterbalanced each other on a single rope. The line climbs 94 metres over a run of 310 metres, passing through a short tunnel cut in 1896. Service ran every fifteen minutes from dawn until ten in the evening. A storm in 1924 damaged the upper station, closing the line for eleven weeks. Repairs added a reinforced canopy that still stands. The original steam winding engine was replaced by an electric motor in 1931, cutting travel time from four minutes to two and a half.",
+      "claim": "The Harrowgate funicular carries more than a thousand passengers per day.",
+      "rationale": "No daily ridership figure is given."
+    },
+    {
+      "id": "lcc-02-s",
+      "family": "lcc-02",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Thornfield Mill was a five-storey brick spinning works on the Calder bend. Built by the Marsden family in 1853, it employed 260 hands at its peak. Water from the weir turned a breast wheel of fourteen feet until boilers and a horizontal engine arrived in 1872. The mill spun cotton until 1889, then flax for rope makers during the harbor boom. A fire in 1904 gutted the top two floors, which were never rebuilt. The engine house survives as a machinery museum with monthly open days. Admission is free, funded by the parish council since 1988.",
+      "claim": "Thornfield Mill's water wheel was superseded by steam power in 1872.",
+      "rationale": "Boilers and engine arrival year restated."
+    },
+    {
+      "id": "lcc-02-c",
+      "family": "lcc-02",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Thornfield Mill was a five-storey brick spinning works on the Calder bend. Built by the Marsden family in 1853, it employed 260 hands at its peak. Water from the weir turned a breast wheel of fourteen feet until boilers and a horizontal engine arrived in 1872. The mill spun cotton until 1889, then flax for rope makers during the harbor boom. A fire in 1904 gutted the top two floors, which were never rebuilt. The engine house survives as a machinery museum with monthly open days. Admission is free, funded by the parish council since 1988.",
+      "claim": "Thornfield Mill employed 620 hands at its peak.",
+      "rationale": "Worker count altered."
+    },
+    {
+      "id": "lcc-02-i",
+      "family": "lcc-02",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Thornfield Mill was a five-storey brick spinning works on the Calder bend. Built by the Marsden family in 1853, it employed 260 hands at its peak. Water from the weir turned a breast wheel of fourteen feet until boilers and a horizontal engine arrived in 1872. The mill spun cotton until 1889, then flax for rope makers during the harbor boom. A fire in 1904 gutted the top two floors, which were never rebuilt. The engine house survives as a machinery museum with monthly open days. Admission is free, funded by the parish council since 1988.",
+      "claim": "The 1904 fire started in the boiler room and spread to the wheel pit.",
+      "rationale": "True event, but origin and spread unstated; first clause unsupported."
+    },
+    {
+      "id": "lcc-03-s",
+      "family": "lcc-03",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "St. Brendan's Lighthouse stands on Gannet Rock at the mouth of Kilmore Sound. First lit in 1841, its fixed white lamp was visible for nine nautical miles. The tower, granite to the gallery and cast iron above, rises 26 metres. Three keepers manned the station until automation in 1962, relieving by boat each fortnight. The lamp was electrified in 1938, replacing vaporized oil. A fog signal of two blasts each minute sounded from October to March. Trinity Brethren, the operator, transferred the rock to the wildlife service in 1994. Terns now nest on the disused landing stage.",
+      "claim": "St. Brendan's Lighthouse was automated in 1962, ending its era of staffed keeping.",
+      "rationale": "Automation year and keeper era restated."
+    },
+    {
+      "id": "lcc-03-c",
+      "family": "lcc-03",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "St. Brendan's Lighthouse stands on Gannet Rock at the mouth of Kilmore Sound. First lit in 1841, its fixed white lamp was visible for nine nautical miles. The tower, granite to the gallery and cast iron above, rises 26 metres. Three keepers manned the station until automation in 1962, relieving by boat each fortnight. The lamp was electrified in 1938, replacing vaporized oil. A fog signal of two blasts each minute sounded from October to March. Trinity Brethren, the operator, transferred the rock to the wildlife service in 1994. Terns now nest on the disused landing stage.",
+      "claim": "The lighthouse was operated by the Northern Lights Board.",
+      "rationale": "Operator is Trinity Brethren, not the Northern Lights Board."
+    },
+    {
+      "id": "lcc-03-i",
+      "family": "lcc-03",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "St. Brendan's Lighthouse stands on Gannet Rock at the mouth of Kilmore Sound. First lit in 1841, its fixed white lamp was visible for nine nautical miles. The tower, granite to the gallery and cast iron above, rises 26 metres. Three keepers manned the station until automation in 1962, relieving by boat each fortnight. The lamp was electrified in 1938, replacing vaporized oil. A fog signal of two blasts each minute sounded from October to March. Trinity Brethren, the operator, transferred the rock to the wildlife service in 1994. Terns now nest on the disused landing stage.",
+      "claim": "Gannet Rock had a school for keepers' children.",
+      "rationale": "No school is mentioned."
+    },
+    {
+      "id": "lcc-04-s",
+      "family": "lcc-04",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Wrenbury Basket Works produced willow hampers for the coastal trade from 1868 until 1937. Its founder, Ada Kirkby, planted 40 acres of osier beds along the Greble, harvesting each winter. Cutting gangs of twelve stripped and sorted rods by length before soaking in the leat. The drying shed, 90 feet long, could cure a full winter's cut in six weeks. Orders peaked at 18,000 baskets in 1902, the year of the coronation trade. Cheap imported crates ended the works in 1937. The leat was filled in 1951, though the drying shed became a village hall. Willow stools still line the Greble bank.",
+      "claim": "Ada Kirkby founded the Wrenbury Basket Works, which made willow hampers from 1868.",
+      "rationale": "Founder and start year restated."
+    },
+    {
+      "id": "lcc-04-c",
+      "family": "lcc-04",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Wrenbury Basket Works produced willow hampers for the coastal trade from 1868 until 1937. Its founder, Ada Kirkby, planted 40 acres of osier beds along the Greble, harvesting each winter. Cutting gangs of twelve stripped and sorted rods by length before soaking in the leat. The drying shed, 90 feet long, could cure a full winter's cut in six weeks. Orders peaked at 18,000 baskets in 1902, the year of the coronation trade. Cheap imported crates ended the works in 1937. The leat was filled in 1951, though the drying shed became a village hall. Willow stools still line the Greble bank.",
+      "claim": "The Wrenbury Basket Works closed in 1973.",
+      "rationale": "Closing year altered."
+    },
+    {
+      "id": "lcc-04-i",
+      "family": "lcc-04",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Wrenbury Basket Works produced willow hampers for the coastal trade from 1868 until 1937. Its founder, Ada Kirkby, planted 40 acres of osier beds along the Greble, harvesting each winter. Cutting gangs of twelve stripped and sorted rods by length before soaking in the leat. The drying shed, 90 feet long, could cure a full winter's cut in six weeks. Orders peaked at 18,000 baskets in 1902, the year of the coronation trade. Cheap imported crates ended the works in 1937. The leat was filled in 1951, though the drying shed became a village hall. Willow stools still line the Greble bank.",
+      "claim": "Wrenbury baskets were exported to customers in Canada.",
+      "rationale": "No export destination is stated."
+    },
+    {
+      "id": "lcc-05-s",
+      "family": "lcc-05",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Kilndown Observatory was endowed in 1908 by the astronomer Edith Marchmont to chart southern double stars. Its principal instrument, a 24-inch reflector of English mounting, was graced with a clock-driven dome of 40 feet. Observing conditions at the 1,900-foot summit allowed 160 clear nights in a typical year. Marchmont directed the site until her retirement in 1934, publishing 61 papers on orbital pairs. The founding staff of four lived in cottages heated by peat. A wildfire in 1949 destroyed the dome's canvas skin; the mirror survived under tarpaulins. The dome was rebuilt in steel by 1951 and the telescope still tracks.",
+      "claim": "Kilndown Observatory's 24-inch reflector sits under a dome rebuilt in steel after a 1949 wildfire.",
+      "rationale": "Instrument, fire and rebuild restated across adjacent sentences."
+    },
+    {
+      "id": "lcc-05-c",
+      "family": "lcc-05",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Kilndown Observatory was endowed in 1908 by the astronomer Edith Marchmont to chart southern double stars. Its principal instrument, a 24-inch reflector of English mounting, was graced with a clock-driven dome of 40 feet. Observing conditions at the 1,900-foot summit allowed 160 clear nights in a typical year. Marchmont directed the site until her retirement in 1934, publishing 61 papers on orbital pairs. The founding staff of four lived in cottages heated by peat. A wildfire in 1949 destroyed the dome's canvas skin; the mirror survived under tarpaulins. The dome was rebuilt in steel by 1951 and the telescope still tracks.",
+      "claim": "Kilndown Observatory typically gets 610 clear nights per year.",
+      "rationale": "Clear-night count altered."
+    },
+    {
+      "id": "lcc-05-i",
+      "family": "lcc-05",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Kilndown Observatory was endowed in 1908 by the astronomer Edith Marchmont to chart southern double stars. Its principal instrument, a 24-inch reflector of English mounting, was graced with a clock-driven dome of 40 feet. Observing conditions at the 1,900-foot summit allowed 160 clear nights in a typical year. Marchmont directed the site until her retirement in 1934, publishing 61 papers on orbital pairs. The founding staff of four lived in cottages heated by peat. A wildfire in 1949 destroyed the dome's canvas skin; the mirror survived under tarpaulins. The dome was rebuilt in steel by 1951 and the telescope still tracks.",
+      "claim": "Marchmont discovered a comet, which she named after her mother.",
+      "rationale": "No comet or naming is mentioned."
+    },
+    {
+      "id": "lcc-06-s",
+      "family": "lcc-06",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Marches Ironworks began in 1811 as a nailery on the Wenlock road. By 1840 it operated four puddling furnaces and a rolling mill served by its own branch line. Pig iron arrived by canal barge from Brymbo until the railway undercut freight rates in 1858. The works employed 700 men and boys, half of them Welsh speakers from the Dulas valley. A temperance hall, schoolroom and 24 cottages made up the Ironworks row. The 1862 wage cut provoked a nine-week strike that ended in compromise. Blast furnace number three, blown out in 1889, marked the works' slow decline into agricultural fittings. Demolition finished in 1904.",
+      "claim": "Canal barges delivered pig iron to the Marches Ironworks until cheaper rail freight arrived in 1858.",
+      "rationale": "Delivery mode and year restated."
+    },
+    {
+      "id": "lcc-06-c",
+      "family": "lcc-06",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "The Marches Ironworks began in 1811 as a nailery on the Wenlock road. By 1840 it operated four puddling furnaces and a rolling mill served by its own branch line. Pig iron arrived by canal barge from Brymbo until the railway undercut freight rates in 1858. The works employed 700 men and boys, half of them Welsh speakers from the Dulas valley. A temperance hall, schoolroom and 24 cottages made up the Ironworks row. The 1862 wage cut provoked a nine-week strike that ended in compromise. Blast furnace number three, blown out in 1889, marked the works' slow decline into agricultural fittings. Demolition finished in 1904.",
+      "claim": "All of the ironworks' employees were Welsh speakers from the Dulas valley.",
+      "rationale": "Passage says half, not all."
+    },
+    {
+      "id": "lcc-06-i",
+      "family": "lcc-06",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Marches Ironworks began in 1811 as a nailery on the Wenlock road. By 1840 it operated four puddling furnaces and a rolling mill served by its own branch line. Pig iron arrived by canal barge from Brymbo until the railway undercut freight rates in 1858. The works employed 700 men and boys, half of them Welsh speakers from the Dulas valley. A temperance hall, schoolroom and 24 cottages made up the Ironworks row. The 1862 wage cut provoked a nine-week strike that ended in compromise. Blast furnace number three, blown out in 1889, marked the works' slow decline into agricultural fittings. Demolition finished in 1904.",
+      "claim": "The strike of 1862 won the workers a ten percent raise.",
+      "rationale": "Outcome is a compromise; no raise percentage is given."
+    },
+    {
+      "id": "lcc-07-s",
+      "family": "lcc-07",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Grimsdyke Waterworks supplied the town from 1876 with 1.4 million gallons daily. Its three Cornish engines, each named for a director, pumped from gravel beds beneath the Alne. The settling tanks, tiled in blue brick, covered an area of two acres. A standpipe tower of 130 feet balanced pressure across the district mains. Cholera outbreaks in 1866 had pushed the scheme through Parliament against landowner objections. Filtered water reached the first 4,000 houses by Christmas 1876. The works closed in 1968 when the regional grid took over. The engine house is now a printing museum.",
+      "claim": "Grimsdyke Waterworks delivered its first filtered water to 4,000 houses at the end of 1876.",
+      "rationale": "Households and date restated."
+    },
+    {
+      "id": "lcc-07-c",
+      "family": "lcc-07",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Grimsdyke Waterworks supplied the town from 1876 with 1.4 million gallons daily. Its three Cornish engines, each named for a director, pumped from gravel beds beneath the Alne. The settling tanks, tiled in blue brick, covered an area of two acres. A standpipe tower of 130 feet balanced pressure across the district mains. Cholera outbreaks in 1866 had pushed the scheme through Parliament against landowner objections. Filtered water reached the first 4,000 houses by Christmas 1876. The works closed in 1968 when the regional grid took over. The engine house is now a printing museum.",
+      "claim": "The Grimsdyke standpipe tower is 310 feet tall.",
+      "rationale": "Tower height altered."
+    },
+    {
+      "id": "lcc-07-i",
+      "family": "lcc-07",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Grimsdyke Waterworks supplied the town from 1876 with 1.4 million gallons daily. Its three Cornish engines, each named for a director, pumped from gravel beds beneath the Alne. The settling tanks, tiled in blue brick, covered an area of two acres. A standpipe tower of 130 feet balanced pressure across the district mains. Cholera outbreaks in 1866 had pushed the scheme through Parliament against landowner objections. Filtered water reached the first 4,000 houses by Christmas 1876. The works closed in 1968 when the regional grid took over. The engine house is now a printing museum.",
+      "claim": "The waterworks' Cornish engines were built by a foundry in Leeds.",
+      "rationale": "No engine builder is named."
+    },
+    {
+      "id": "lcc-08-s",
+      "family": "lcc-08",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Portnahaven herring fleet numbered 80 drifters at its height before the Great War. Boats left harbor on the Monday tide and followed the shoals north to Stranraver. Catches were landed at the wooden pier, built 1889, and gutted by crews of travelling women. Each season the curers packed barrels for Baltic ports until tariffs bit in the 1930s. The fleet shrank to 34 boats by 1938 and to nine after the war. The pier burned in 1957 after a paraffin store caught light. A concrete slip replaced it in 1961, too late for the fishing. Crab and lobster pots now work the same grounds.",
+      "claim": "By 1938 the Portnahaven fleet had fallen to 34 boats.",
+      "rationale": "Fleet count and year restated."
+    },
+    {
+      "id": "lcc-08-c",
+      "family": "lcc-08",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Portnahaven herring fleet numbered 80 drifters at its height before the Great War. Boats left harbor on the Monday tide and followed the shoals north to Stranraver. Catches were landed at the wooden pier, built 1889, and gutted by crews of travelling women. Each season the curers packed barrels for Baltic ports until tariffs bit in the 1930s. The fleet shrank to 34 boats by 1938 and to nine after the war. The pier burned in 1957 after a paraffin store caught light. A concrete slip replaced it in 1961, too late for the fishing. Crab and lobster pots now work the same grounds.",
+      "claim": "The Portnahaven wooden pier was built in 1898.",
+      "rationale": "Pier year digits reversed."
+    },
+    {
+      "id": "lcc-08-i",
+      "family": "lcc-08",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Portnahaven herring fleet numbered 80 drifters at its height before the Great War. Boats left harbor on the Monday tide and followed the shoals north to Stranraver. Catches were landed at the wooden pier, built 1889, and gutted by crews of travelling women. Each season the curers packed barrels for Baltic ports until tariffs bit in the 1930s. The fleet shrank to 34 boats by 1938 and to nine after the war. The pier burned in 1957 after a paraffin store caught light. A concrete slip replaced it in 1961, too late for the fishing. Crab and lobster pots now work the same grounds.",
+      "claim": "The gutting crews were local women who lived in the pier cottages.",
+      "rationale": "Crews were travelling women; residence and locality unstated."
+    },
+    {
+      "id": "lcc-09-s",
+      "family": "lcc-09",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Applegate Market Hall was raised in 1734 with an open arcade for corn dealers on the ground floor. The upper room, reached by an outside stair, served the manor court and feast days. Pillars of oak, squared and set on stone bases, carry the hipped roof. A bellcote with a single bell called the market at seven each morning. The shambles wing, added 1771, housed eleven butchers' stalls with slate counters. Declining tolls closed the market in 1859, after which the hall stored fire engines. Restoration in 1923 returned the arcade columns to view. The hall now hosts a monthly farmers' market.",
+      "claim": "Applegate Market Hall was built in 1734 and originally had an open arcade for corn dealers below.",
+      "rationale": "Year and arcade use restated."
+    },
+    {
+      "id": "lcc-09-c",
+      "family": "lcc-09",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Applegate Market Hall was raised in 1734 with an open arcade for corn dealers on the ground floor. The upper room, reached by an outside stair, served the manor court and feast days. Pillars of oak, squared and set on stone bases, carry the hipped roof. A bellcote with a single bell called the market at seven each morning. The shambles wing, added 1771, housed eleven butchers' stalls with slate counters. Declining tolls closed the market in 1859, after which the hall stored fire engines. Restoration in 1923 returned the arcade columns to view. The hall now hosts a monthly farmers' market.",
+      "claim": "The manor court met in the shambles wing.",
+      "rationale": "Court met upstairs; the shambles wing held butchers' stalls."
+    },
+    {
+      "id": "lcc-09-i",
+      "family": "lcc-09",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Applegate Market Hall was raised in 1734 with an open arcade for corn dealers on the ground floor. The upper room, reached by an outside stair, served the manor court and feast days. Pillars of oak, squared and set on stone bases, carry the hipped roof. A bellcote with a single bell called the market at seven each morning. The shambles wing, added 1771, housed eleven butchers' stalls with slate counters. Declining tolls closed the market in 1859, after which the hall stored fire engines. Restoration in 1923 returned the arcade columns to view. The hall now hosts a monthly farmers' market.",
+      "claim": "The 1923 restoration cost more than a thousand pounds.",
+      "rationale": "No restoration cost is given."
+    },
+    {
+      "id": "lcc-10-s",
+      "family": "lcc-10",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Ravenscrag Sanatorium opened in 1899 for textile workers with chest disease. It stood at 1,400 feet on the moor road, sheltered by a belt of pines. The main block held 60 beds in south-facing wards with folding glass screens for open-air treatment. Patients followed a rest cure of graded walks between the covered verandas. A farm of 30 acres supplied milk, eggs and vegetables from 1903. Deaths fell from 41 per hundred in 1901 to 12 by 1914. The sanatorium became a convalescent home in 1948 under the new health service. It closed in 1970 and is now private flats.",
+      "claim": "Ravenscrag Sanatorium's own farm, established in 1903, fed its patients with milk, eggs and vegetables.",
+      "rationale": "Farm year and produce restated."
+    },
+    {
+      "id": "lcc-10-c",
+      "family": "lcc-10",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Ravenscrag Sanatorium opened in 1899 for textile workers with chest disease. It stood at 1,400 feet on the moor road, sheltered by a belt of pines. The main block held 60 beds in south-facing wards with folding glass screens for open-air treatment. Patients followed a rest cure of graded walks between the covered verandas. A farm of 30 acres supplied milk, eggs and vegetables from 1903. Deaths fell from 41 per hundred in 1901 to 12 by 1914. The sanatorium became a convalescent home in 1948 under the new health service. It closed in 1970 and is now private flats.",
+      "claim": "The main block at Ravenscrag held 160 beds.",
+      "rationale": "Bed count altered."
+    },
+    {
+      "id": "lcc-10-i",
+      "family": "lcc-10",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Ravenscrag Sanatorium opened in 1899 for textile workers with chest disease. It stood at 1,400 feet on the moor road, sheltered by a belt of pines. The main block held 60 beds in south-facing wards with folding glass screens for open-air treatment. Patients followed a rest cure of graded walks between the covered verandas. A farm of 30 acres supplied milk, eggs and vegetables from 1903. Deaths fell from 41 per hundred in 1901 to 12 by 1914. The sanatorium became a convalescent home in 1948 under the new health service. It closed in 1970 and is now private flats.",
+      "claim": "Ravenscrag admitted children as well as adults.",
+      "rationale": "No patient ages are stated."
+    },
+    {
+      "id": "lcc-11-s",
+      "family": "lcc-11",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Longhope Lifeboat Station has guarded the sound since 1874. Its first boat, the gift of a Liverpool merchant, was rowed by ten oars. Motor power arrived in 1929 with the Sir James Caird, a 40-foot self-righter. The worst disaster came in March 1919, when a whole crew of seven was lost attending a steamer in fog. Bronze medals for gallantry were awarded to the coxswains of 1936 and 1954. The present station, rebuilt on piles in 1998, launches a fast afloat boat. A memorial garden lists every lost man by name. Crews are still volunteers drawn from the island's 80 households.",
+      "claim": "The Longhope lifeboat received its first motor vessel, the Sir James Caird, in 1929.",
+      "rationale": "Motor boat and year restated."
+    },
+    {
+      "id": "lcc-11-c",
+      "family": "lcc-11",
+      "label": "contradicted",
+      "category": "negation",
+      "passage": "The Longhope Lifeboat Station has guarded the sound since 1874. Its first boat, the gift of a Liverpool merchant, was rowed by ten oars. Motor power arrived in 1929 with the Sir James Caird, a 40-foot self-righter. The worst disaster came in March 1919, when a whole crew of seven was lost attending a steamer in fog. Bronze medals for gallantry were awarded to the coxswains of 1936 and 1954. The present station, rebuilt on piles in 1998, launches a fast afloat boat. A memorial garden lists every lost man by name. Crews are still volunteers drawn from the island's 80 households.",
+      "claim": "The Longhope crews are no longer volunteers.",
+      "rationale": "Passage states crews are still volunteers."
+    },
+    {
+      "id": "lcc-11-i",
+      "family": "lcc-11",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Longhope Lifeboat Station has guarded the sound since 1874. Its first boat, the gift of a Liverpool merchant, was rowed by ten oars. Motor power arrived in 1929 with the Sir James Caird, a 40-foot self-righter. The worst disaster came in March 1919, when a whole crew of seven was lost attending a steamer in fog. Bronze medals for gallantry were awarded to the coxswains of 1936 and 1954. The present station, rebuilt on piles in 1998, launches a fast afloat boat. A memorial garden lists every lost man by name. Crews are still volunteers drawn from the island's 80 households.",
+      "claim": "The Sir James Caird was paid for by public subscription.",
+      "rationale": "Funding source of the motor boat is not stated."
+    },
+    {
+      "id": "lcc-12-s",
+      "family": "lcc-12",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Fernleigh Botanic Garden began in 1887 as a wealthy widow's rockery of alpine plants. The council bought the 22 acres in 1902 and opened them free to the public. Head gardener Ines Callow arranged the terraces by continent, using tufa shipped from Italy. The palm house, glazed with 3,600 panes, dates from 1906 and houses the national fig collection. A 1911 storm felled the original cedars along the broad walk. The cedar stumps remain as a feature called the Old Ring. Over 8,000 species now grow across the garden's terraces. The palm house closes each January for repainting.",
+      "claim": "Fernleigh Botanic Garden became council property and free to enter in 1902.",
+      "rationale": "Purchase year and free entry restated."
+    },
+    {
+      "id": "lcc-12-c",
+      "family": "lcc-12",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "Fernleigh Botanic Garden began in 1887 as a wealthy widow's rockery of alpine plants. The council bought the 22 acres in 1902 and opened them free to the public. Head gardener Ines Callow arranged the terraces by continent, using tufa shipped from Italy. The palm house, glazed with 3,600 panes, dates from 1906 and houses the national fig collection. A 1911 storm felled the original cedars along the broad walk. The cedar stumps remain as a feature called the Old Ring. Over 8,000 species now grow across the garden's terraces. The palm house closes each January for repainting.",
+      "claim": "The palm house at Fernleigh is glazed with fewer than a thousand panes.",
+      "rationale": "Passage states 3,600 panes."
+    },
+    {
+      "id": "lcc-12-i",
+      "family": "lcc-12",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Fernleigh Botanic Garden began in 1887 as a wealthy widow's rockery of alpine plants. The council bought the 22 acres in 1902 and opened them free to the public. Head gardener Ines Callow arranged the terraces by continent, using tufa shipped from Italy. The palm house, glazed with 3,600 panes, dates from 1906 and houses the national fig collection. A 1911 storm felled the original cedars along the broad walk. The cedar stumps remain as a feature called the Old Ring. Over 8,000 species now grow across the garden's terraces. The palm house closes each January for repainting.",
+      "claim": "The widow who founded the garden left money for the palm house, which opened in 1906.",
+      "rationale": "Palm house date is supported but the bequest is unstated."
+    },
+    {
+      "id": "lcc-13-s",
+      "family": "lcc-13",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Tarrel and Dirran Railway was authorized in 1871 to link two fishing ports through the glen. Contractors took four years to drive the 12-mile line, including two viaducts of lattice girder. Opening day, 14 May 1875, saw four trains each way and a civic lunch at Dirran. Passenger traffic never exceeded 40,000 journeys a year, mostly herring girls following the season. The company bought two second-hand tank engines named Gannet and Guillemot. A landslip near Kerrow closed the line each winter of 1881 and 1882. Passenger service withdrew in 1930; goods trains ran until 1951. The trackbed is now a cycleway.",
+      "claim": "The Tarrel and Dirran Railway opened on 14 May 1875 after four years of construction.",
+      "rationale": "Opening date and construction span restated."
+    },
+    {
+      "id": "lcc-13-c",
+      "family": "lcc-13",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Tarrel and Dirran Railway was authorized in 1871 to link two fishing ports through the glen. Contractors took four years to drive the 12-mile line, including two viaducts of lattice girder. Opening day, 14 May 1875, saw four trains each way and a civic lunch at Dirran. Passenger traffic never exceeded 40,000 journeys a year, mostly herring girls following the season. The company bought two second-hand tank engines named Gannet and Guillemot. A landslip near Kerrow closed the line each winter of 1881 and 1882. Passenger service withdrew in 1930; goods trains ran until 1951. The trackbed is now a cycleway.",
+      "claim": "Passenger trains stopped running on the Tarrel and Dirran in 1903.",
+      "rationale": "Withdrawal year altered."
+    },
+    {
+      "id": "lcc-13-i",
+      "family": "lcc-13",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Tarrel and Dirran Railway was authorized in 1871 to link two fishing ports through the glen. Contractors took four years to drive the 12-mile line, including two viaducts of lattice girder. Opening day, 14 May 1875, saw four trains each way and a civic lunch at Dirran. Passenger traffic never exceeded 40,000 journeys a year, mostly herring girls following the season. The company bought two second-hand tank engines named Gannet and Guillemot. A landslip near Kerrow closed the line each winter of 1881 and 1882. Passenger service withdrew in 1930; goods trains ran until 1951. The trackbed is now a cycleway.",
+      "claim": "The two viaducts were built by a Glasgow engineering firm.",
+      "rationale": "No contractor for the viaducts is named."
+    },
+    {
+      "id": "lcc-14-s",
+      "family": "lcc-14",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Marrowbone Brewery malted its own barley from 1830 beside the Whitegate stream. Water for brewing was drawn from a chalk well 90 feet down, prized for its hardness. Output was 9,000 barrels a year across four ales and a porter. Drays left the yard each Thursday for tied houses within 20 miles. The 1851 Great Exhibition brought a medal for the pale ale. Ice from the canal basin cooled the cellar until ammonia refrigeration arrived in 1901. The brewery merged with Northern Ales in 1927 and brewing on site ceased. The maltings burned down in 1933.",
+      "claim": "Marrowbone's brewing water came from a 90-foot chalk well valued for its hardness.",
+      "rationale": "Well depth and water quality restated."
+    },
+    {
+      "id": "lcc-14-c",
+      "family": "lcc-14",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Marrowbone Brewery malted its own barley from 1830 beside the Whitegate stream. Water for brewing was drawn from a chalk well 90 feet down, prized for its hardness. Output was 9,000 barrels a year across four ales and a porter. Drays left the yard each Thursday for tied houses within 20 miles. The 1851 Great Exhibition brought a medal for the pale ale. Ice from the canal basin cooled the cellar until ammonia refrigeration arrived in 1901. The brewery merged with Northern Ales in 1927 and brewing on site ceased. The maltings burned down in 1933.",
+      "claim": "Marrowbone Brewery produced 900 barrels a year.",
+      "rationale": "Barrel output reduced tenfold."
+    },
+    {
+      "id": "lcc-14-i",
+      "family": "lcc-14",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Marrowbone Brewery malted its own barley from 1830 beside the Whitegate stream. Water for brewing was drawn from a chalk well 90 feet down, prized for its hardness. Output was 9,000 barrels a year across four ales and a porter. Drays left the yard each Thursday for tied houses within 20 miles. The 1851 Great Exhibition brought a medal for the pale ale. Ice from the canal basin cooled the cellar until ammonia refrigeration arrived in 1901. The brewery merged with Northern Ales in 1927 and brewing on site ceased. The maltings burned down in 1933.",
+      "claim": "The dray horses were shire crosses bred on the brewery's own farm.",
+      "rationale": "No horse breed or farm is mentioned."
+    },
+    {
+      "id": "lcc-15-s",
+      "family": "lcc-15",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Windrush College was founded in 1878 by a dissenting academy trust for the sons of tenant farmers. Its first intake of 23 boys studied Latin, bookkeeping and land surveying. The chapel, built of local ragstone in 1882, seats the whole school of that era. A science wing with a lecture theatre followed in 1891, funded by an anonymous donor. Girls were admitted to the sixth form from 1972, ahead of neighboring schools. The library holds 30,000 volumes, including the founding trust's minute books. Roll stood at 640 in 2019, its highest ever. The observatory dome on the science wing was restored in 2005.",
+      "claim": "Windrush College admitted girls to its sixth form starting in 1972.",
+      "rationale": "Co-education date restated."
+    },
+    {
+      "id": "lcc-15-c",
+      "family": "lcc-15",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Windrush College was founded in 1878 by a dissenting academy trust for the sons of tenant farmers. Its first intake of 23 boys studied Latin, bookkeeping and land surveying. The chapel, built of local ragstone in 1882, seats the whole school of that era. A science wing with a lecture theatre followed in 1891, funded by an anonymous donor. Girls were admitted to the sixth form from 1972, ahead of neighboring schools. The library holds 30,000 volumes, including the founding trust's minute books. Roll stood at 640 in 2019, its highest ever. The observatory dome on the science wing was restored in 2005.",
+      "claim": "The science wing at Windrush was funded by the county council.",
+      "rationale": "Funder was an anonymous donor."
+    },
+    {
+      "id": "lcc-15-i",
+      "family": "lcc-15",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Windrush College was founded in 1878 by a dissenting academy trust for the sons of tenant farmers. Its first intake of 23 boys studied Latin, bookkeeping and land surveying. The chapel, built of local ragstone in 1882, seats the whole school of that era. A science wing with a lecture theatre followed in 1891, funded by an anonymous donor. Girls were admitted to the sixth form from 1972, ahead of neighboring schools. The library holds 30,000 volumes, including the founding trust's minute books. Roll stood at 640 in 2019, its highest ever. The observatory dome on the science wing was restored in 2005.",
+      "claim": "Windrush College charges the highest fees in its county.",
+      "rationale": "No fee information appears."
+    },
+    {
+      "id": "lcc-16-s",
+      "family": "lcc-16",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Cistercian grange at Valehead was dissolved in 1538 and granted to the Cotton family. Its tithe barn, 140 feet long with a crown post roof, survived the change of hands. Monks had diverted the Helmbeck in the twelfth century to work two fulling mills. The mills passed to a feltmaker in 1544 and ground corn by 1600. The house built from cloister stone burnt in 1702 and was rebuilt in brick. Excavation in 1961 found the infirmary under the orchard. The barn is now in the care of a preservation trust. Visitor numbers are capped at 200 a day to protect the floor.",
+      "claim": "After dissolution in 1538, the Valehead grange passed to the Cotton family.",
+      "rationale": "Dissolution year and grantee restated."
+    },
+    {
+      "id": "lcc-16-c",
+      "family": "lcc-16",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Cistercian grange at Valehead was dissolved in 1538 and granted to the Cotton family. Its tithe barn, 140 feet long with a crown post roof, survived the change of hands. Monks had diverted the Helmbeck in the twelfth century to work two fulling mills. The mills passed to a feltmaker in 1544 and ground corn by 1600. The house built from cloister stone burnt in 1702 and was rebuilt in brick. Excavation in 1961 found the infirmary under the orchard. The barn is now in the care of a preservation trust. Visitor numbers are capped at 200 a day to protect the floor.",
+      "claim": "The infirmary at Valehead was excavated in 1969.",
+      "rationale": "Excavation year altered."
+    },
+    {
+      "id": "lcc-16-i",
+      "family": "lcc-16",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Cistercian grange at Valehead was dissolved in 1538 and granted to the Cotton family. Its tithe barn, 140 feet long with a crown post roof, survived the change of hands. Monks had diverted the Helmbeck in the twelfth century to work two fulling mills. The mills passed to a feltmaker in 1544 and ground corn by 1600. The house built from cloister stone burnt in 1702 and was rebuilt in brick. Excavation in 1961 found the infirmary under the orchard. The barn is now in the care of a preservation trust. Visitor numbers are capped at 200 a day to protect the floor.",
+      "claim": "The feltmaker who took the mills also rebuilt the house after the 1702 fire.",
+      "rationale": "Feltmaker and house rebuild are centuries apart; connection unstated."
+    },
+    {
+      "id": "lcc-17-s",
+      "family": "lcc-17",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Saltwick Bay's alum works quarried shale on the cliff top from 1650. The process burned shale in mounds for months, then leached the ash with water in stone channels. Liquor was boiled down in pans until alum crystals formed on strings. Works owner Sir Fenwick Rudd held a patent monopoly until 1680. Forty workers, mostly women, carried fuel up the cliff path each season. The works closed in 1785 when imports undercut the price. Cliff retreat has since taken the pan house into the sea. Only the channel cuts remain visible in the cliff top.",
+      "claim": "Saltwick alum workers, largely women, hauled fuel up the cliff path seasonally.",
+      "rationale": "Workforce gender and duty restated."
+    },
+    {
+      "id": "lcc-17-c",
+      "family": "lcc-17",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "Saltwick Bay's alum works quarried shale on the cliff top from 1650. The process burned shale in mounds for months, then leached the ash with water in stone channels. Liquor was boiled down in pans until alum crystals formed on strings. Works owner Sir Fenwick Rudd held a patent monopoly until 1680. Forty workers, mostly women, carried fuel up the cliff path each season. The works closed in 1785 when imports undercut the price. Cliff retreat has since taken the pan house into the sea. Only the channel cuts remain visible in the cliff top.",
+      "claim": "The Saltwick alum works closed in 1857.",
+      "rationale": "Closing year altered."
+    },
+    {
+      "id": "lcc-17-i",
+      "family": "lcc-17",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Saltwick Bay's alum works quarried shale on the cliff top from 1650. The process burned shale in mounds for months, then leached the ash with water in stone channels. Liquor was boiled down in pans until alum crystals formed on strings. Works owner Sir Fenwick Rudd held a patent monopoly until 1680. Forty workers, mostly women, carried fuel up the cliff path each season. The works closed in 1785 when imports undercut the price. Cliff retreat has since taken the pan house into the sea. Only the channel cuts remain visible in the cliff top.",
+      "claim": "Sir Fenwick Rudd also owned alum works in southern England.",
+      "rationale": "No other holdings are mentioned."
+    },
+    {
+      "id": "lcc-18-s",
+      "family": "lcc-18",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Greystone Tramway carried granite from the quarries to the harbor from 1864. Its horsedrawn cars ran on flat iron rails laid on stone blocks. Two inclines, worked by water ballast, lowered the loaded cars to dockside. Output reached 90,000 tons of setts and kerbs in 1878. A steam locomotive named Vesuvius was tried in 1884 but shook the rails loose. Horses remained until the tramway's closure in 1901. The track was lifted for scrap in the following spring. The inclined planes are now footpaths with interpretation boards.",
+      "claim": "The Greystone Tramway relied on horses until it closed in 1901.",
+      "rationale": "Motive power and closure year restated."
+    },
+    {
+      "id": "lcc-18-c",
+      "family": "lcc-18",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Greystone Tramway carried granite from the quarries to the harbor from 1864. Its horsedrawn cars ran on flat iron rails laid on stone blocks. Two inclines, worked by water ballast, lowered the loaded cars to dockside. Output reached 90,000 tons of setts and kerbs in 1878. A steam locomotive named Vesuvius was tried in 1884 but shook the rails loose. Horses remained until the tramway's closure in 1901. The track was lifted for scrap in the following spring. The inclined planes are now footpaths with interpretation boards.",
+      "claim": "Greystone quarries shipped 19,000 tons of setts and kerbs in 1878.",
+      "rationale": "Tonnage digits reordered."
+    },
+    {
+      "id": "lcc-18-i",
+      "family": "lcc-18",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Greystone Tramway carried granite from the quarries to the harbor from 1864. Its horsedrawn cars ran on flat iron rails laid on stone blocks. Two inclines, worked by water ballast, lowered the loaded cars to dockside. Output reached 90,000 tons of setts and kerbs in 1878. A steam locomotive named Vesuvius was tried in 1884 but shook the rails loose. Horses remained until the tramway's closure in 1901. The track was lifted for scrap in the following spring. The inclined planes are now footpaths with interpretation boards.",
+      "claim": "The locomotive Vesuvius was returned to its maker after the 1884 trial.",
+      "rationale": "Nothing about the locomotive\u2019s fate is stated."
+    },
+    {
+      "id": "lcc-19-s",
+      "family": "lcc-19",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Wrenford Cottage Hospital opened in 1901 with eight beds in a converted mission hall. Matron Alice Pike ran the wards with one nurse and a part-time dispenser. Fees were one shilling a week for cottagers and nothing for children. A theatre annex followed in 1909, allowing minor surgery under chloroform. The hospital joined the state service in 1948, keeping its cottage name. The League of Friends raised the roof on a new wing in 1962. Inpatient numbers peaked at 900 in a year during the 1970s. The site closed in 1998, replaced by a health centre on the same street.",
+      "claim": "Wrenford Cottage Hospital opened in 1901 in a former mission hall with eight beds.",
+      "rationale": "Opening year, building and bed count restated."
+    },
+    {
+      "id": "lcc-19-c",
+      "family": "lcc-19",
+      "label": "contradicted",
+      "category": "negation",
+      "passage": "Wrenford Cottage Hospital opened in 1901 with eight beds in a converted mission hall. Matron Alice Pike ran the wards with one nurse and a part-time dispenser. Fees were one shilling a week for cottagers and nothing for children. A theatre annex followed in 1909, allowing minor surgery under chloroform. The hospital joined the state service in 1948, keeping its cottage name. The League of Friends raised the roof on a new wing in 1962. Inpatient numbers peaked at 900 in a year during the 1970s. The site closed in 1998, replaced by a health centre on the same street.",
+      "claim": "Children paid a weekly fee at Wrenford Cottage Hospital.",
+      "rationale": "Passage states children paid nothing."
+    },
+    {
+      "id": "lcc-19-i",
+      "family": "lcc-19",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Wrenford Cottage Hospital opened in 1901 with eight beds in a converted mission hall. Matron Alice Pike ran the wards with one nurse and a part-time dispenser. Fees were one shilling a week for cottagers and nothing for children. A theatre annex followed in 1909, allowing minor surgery under chloroform. The hospital joined the state service in 1948, keeping its cottage name. The League of Friends raised the roof on a new wing in 1962. Inpatient numbers peaked at 900 in a year during the 1970s. The site closed in 1998, replaced by a health centre on the same street.",
+      "claim": "Matron Pike trained at a London teaching hospital.",
+      "rationale": "No training background is given."
+    },
+    {
+      "id": "lcc-20-s",
+      "family": "lcc-20",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Beacon Street Printing Works produced the Gazette from premises built in 1829. Hand presses gave way to a steam-driven flatbed in 1846. Compositors set the weekly eight pages by hand until a Linotype arrived in 1902. Print runs rose from 1,200 to 6,000 copies by the outbreak of the Great War. The works also printed ale labels and council forms to fill quiet weeks. A 1936 fire, started by a petrol engine's backfire, destroyed the paper store. Publication paused for one week only. The Gazette printed its last issue at Beacon Street in 1971, moving to an industrial estate.",
+      "claim": "Steam power replaced hand presses at the Beacon Street works in 1846.",
+      "rationale": "Press evolution year restated."
+    },
+    {
+      "id": "lcc-20-c",
+      "family": "lcc-20",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Beacon Street Printing Works produced the Gazette from premises built in 1829. Hand presses gave way to a steam-driven flatbed in 1846. Compositors set the weekly eight pages by hand until a Linotype arrived in 1902. Print runs rose from 1,200 to 6,000 copies by the outbreak of the Great War. The works also printed ale labels and council forms to fill quiet weeks. A 1936 fire, started by a petrol engine's backfire, destroyed the paper store. Publication paused for one week only. The Gazette printed its last issue at Beacon Street in 1971, moving to an industrial estate.",
+      "claim": "The Linotype was installed at Beacon Street in 1920.",
+      "rationale": "Linotype year altered."
+    },
+    {
+      "id": "lcc-20-i",
+      "family": "lcc-20",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Beacon Street Printing Works produced the Gazette from premises built in 1829. Hand presses gave way to a steam-driven flatbed in 1846. Compositors set the weekly eight pages by hand until a Linotype arrived in 1902. Print runs rose from 1,200 to 6,000 copies by the outbreak of the Great War. The works also printed ale labels and council forms to fill quiet weeks. A 1936 fire, started by a petrol engine's backfire, destroyed the paper store. Publication paused for one week only. The Gazette printed its last issue at Beacon Street in 1971, moving to an industrial estate.",
+      "claim": "The Gazette's wartime circulation boost came from army contracts.",
+      "rationale": "Run growth is stated but the army contract cause is not."
+    },
+    {
+      "id": "lcc-21-s",
+      "family": "lcc-21",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Dunmoor Fire Brigade began as a volunteer hose company after the 1862 malthouse blaze. Its first engine, hand-pumped by twenty men, was housed behind the Corn Exchange. The town council took over the brigade in 1874 and bought a steam fire engine two years later. A floating engine served the riverside wharves from a pontoon. Horses were hired from a local carrier until motorization in 1913. The brigade lost two men at the Rowntree mill fire of 1907. Wartime auxiliaries swelled the watch to 60. The modern station on Millgate opened in 1972.",
+      "claim": "The council took charge of the Dunmoor brigade in 1874 and bought a steam engine in 1876.",
+      "rationale": "Takeover and purchase years restated from adjacent clauses."
+    },
+    {
+      "id": "lcc-21-c",
+      "family": "lcc-21",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Dunmoor Fire Brigade began as a volunteer hose company after the 1862 malthouse blaze. Its first engine, hand-pumped by twenty men, was housed behind the Corn Exchange. The town council took over the brigade in 1874 and bought a steam fire engine two years later. A floating engine served the riverside wharves from a pontoon. Horses were hired from a local carrier until motorization in 1913. The brigade lost two men at the Rowntree mill fire of 1907. Wartime auxiliaries swelled the watch to 60. The modern station on Millgate opened in 1972.",
+      "claim": "Dunmoor's first fire engine was housed in the Millgate station.",
+      "rationale": "First engine was behind the Corn Exchange."
+    },
+    {
+      "id": "lcc-21-i",
+      "family": "lcc-21",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Dunmoor Fire Brigade began as a volunteer hose company after the 1862 malthouse blaze. Its first engine, hand-pumped by twenty men, was housed behind the Corn Exchange. The town council took over the brigade in 1874 and bought a steam fire engine two years later. A floating engine served the riverside wharves from a pontoon. Horses were hired from a local carrier until motorization in 1913. The brigade lost two men at the Rowntree mill fire of 1907. Wartime auxiliaries swelled the watch to 60. The modern station on Millgate opened in 1972.",
+      "claim": "The Rowntree mill fire started in a dye house.",
+      "rationale": "Origin of the mill fire is not given."
+    },
+    {
+      "id": "lcc-22-s",
+      "family": "lcc-22",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Helm Cross windmill worked the marsh drainage from 1783. Its octagonal smock mill drove a scoop wheel lifting water into the sea sluice. Millwrights replaced the cap twice after gales, in 1801 and again in 1824. Grain milling was added in fair seasons when the marsh ran dry. The mill ceased drainage work in 1907, beaten by a steam pumping station. The sails turned for tourists each Sunday until 1936. A preservation trust bought the shell in 1958. Full restoration with new sweeps finished in 1989.",
+      "claim": "The Helm Cross windmill lifted marsh water into the sea sluice using a scoop wheel.",
+      "rationale": "Drainage mechanism restated."
+    },
+    {
+      "id": "lcc-22-c",
+      "family": "lcc-22",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Helm Cross windmill worked the marsh drainage from 1783. Its octagonal smock mill drove a scoop wheel lifting water into the sea sluice. Millwrights replaced the cap twice after gales, in 1801 and again in 1824. Grain milling was added in fair seasons when the marsh ran dry. The mill ceased drainage work in 1907, beaten by a steam pumping station. The sails turned for tourists each Sunday until 1936. A preservation trust bought the shell in 1958. Full restoration with new sweeps finished in 1989.",
+      "claim": "The Helm Cross windmill stopped drainage work in 1970.",
+      "rationale": "End of drainage year altered."
+    },
+    {
+      "id": "lcc-22-i",
+      "family": "lcc-22",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Helm Cross windmill worked the marsh drainage from 1783. Its octagonal smock mill drove a scoop wheel lifting water into the sea sluice. Millwrights replaced the cap twice after gales, in 1801 and again in 1824. Grain milling was added in fair seasons when the marsh ran dry. The mill ceased drainage work in 1907, beaten by a steam pumping station. The sails turned for tourists each Sunday until 1936. A preservation trust bought the shell in 1958. Full restoration with new sweeps finished in 1989.",
+      "claim": "The steam pumping station stood half a mile east of the mill.",
+      "rationale": "The station's location is not described."
+    },
+    {
+      "id": "lcc-23-s",
+      "family": "lcc-23",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Coldharbour Telegraph Station relayed messages along the east coast cable from 1870. The office employed six operators, three of them women by 1880. The instruments were mirror galvanometers, reading cable current by a spot of light. Weather reports were coded to shipping from 1874, the first such service in the district. A landline to the county town halved message times in 1888. The station closed in 1911 when the new trunk route bypassed the village. The operators' cottage keeps its counting house shutters. The cable hut on the beach is a holiday let.",
+      "claim": "Coldharbour Station began relaying east coast cable messages in 1870 and started coded weather reports in 1874.",
+      "rationale": "Two dated services restated from adjacent sentences."
+    },
+    {
+      "id": "lcc-23-c",
+      "family": "lcc-23",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Coldharbour Telegraph Station relayed messages along the east coast cable from 1870. The office employed six operators, three of them women by 1880. The instruments were mirror galvanometers, reading cable current by a spot of light. Weather reports were coded to shipping from 1874, the first such service in the district. A landline to the county town halved message times in 1888. The station closed in 1911 when the new trunk route bypassed the village. The operators' cottage keeps its counting house shutters. The cable hut on the beach is a holiday let.",
+      "claim": "Coldharbour Telegraph Station employed sixty operators.",
+      "rationale": "Operator count altered."
+    },
+    {
+      "id": "lcc-23-i",
+      "family": "lcc-23",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Coldharbour Telegraph Station relayed messages along the east coast cable from 1870. The office employed six operators, three of them women by 1880. The instruments were mirror galvanometers, reading cable current by a spot of light. Weather reports were coded to shipping from 1874, the first such service in the district. A landline to the county town halved message times in 1888. The station closed in 1911 when the new trunk route bypassed the village. The operators' cottage keeps its counting house shutters. The cable hut on the beach is a holiday let.",
+      "claim": "The east coast cable was damaged by trawlers more than once.",
+      "rationale": "No cable damage appears in the passage."
+    },
+    {
+      "id": "lcc-24-s",
+      "family": "lcc-24",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Rowanglen Library opened in 1905 with 4,000 books on open shelves, then a novelty. Steel magnate Thomas Rowan endowed the building in memory of his mill-worker mother. The reading room held 90 desks, each with its own green-shaded lamp. A children's corner followed in 1912, the first in the county. Borrowing was free to ratepayers and one penny a week for others. Air raid damage in 1941 destroyed 11,000 volumes stored in the basement. The library rebuilt its collection through public gift by 1949. Rowanglen became the county reference centre in 1974.",
+      "claim": "Thomas Rowan, a steel magnate, funded Rowanglen Library as a memorial to his mother.",
+      "rationale": "Founder and motive restated."
+    },
+    {
+      "id": "lcc-24-c",
+      "family": "lcc-24",
+      "label": "contradicted",
+      "category": "negation",
+      "passage": "Rowanglen Library opened in 1905 with 4,000 books on open shelves, then a novelty. Steel magnate Thomas Rowan endowed the building in memory of his mill-worker mother. The reading room held 90 desks, each with its own green-shaded lamp. A children's corner followed in 1912, the first in the county. Borrowing was free to ratepayers and one penny a week for others. Air raid damage in 1941 destroyed 11,000 volumes stored in the basement. The library rebuilt its collection through public gift by 1949. Rowanglen became the county reference centre in 1974.",
+      "claim": "Borrowing at Rowanglen was never free for anyone.",
+      "rationale": "Passage says borrowing was free to ratepayers."
+    },
+    {
+      "id": "lcc-24-i",
+      "family": "lcc-24",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Rowanglen Library opened in 1905 with 4,000 books on open shelves, then a novelty. Steel magnate Thomas Rowan endowed the building in memory of his mill-worker mother. The reading room held 90 desks, each with its own green-shaded lamp. A children's corner followed in 1912, the first in the county. Borrowing was free to ratepayers and one penny a week for others. Air raid damage in 1941 destroyed 11,000 volumes stored in the basement. The library rebuilt its collection through public gift by 1949. Rowanglen became the county reference centre in 1974.",
+      "claim": "The children's corner of 1912 was staffed by volunteers from Rowan's works.",
+      "rationale": "Children's corner date is supported; staffing is unstated."
+    },
+    {
+      "id": "lcc-25-s",
+      "family": "lcc-25",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Kestrel Priory was suppressed in 1539 and its lead stripped within the year. The crossing tower survived because the parish took it over as a belfry. Monastic fishponds south of the cloister were drained for pasture in the 1580s. The dovecote, with 600 nest holes, still stands in the farmyard. Nineteenth-century restorers rebuilt the chancel arch from fallen stones in 1868. Wall paintings of the saints came to light under whitewash in 1921. The parish has 140 communicants today. Sheep graze the priory field each summer.",
+      "claim": "Kestrel Priory's crossing tower survives because the parish used it as their belfry.",
+      "rationale": "Survival and reuse restated."
+    },
+    {
+      "id": "lcc-25-c",
+      "family": "lcc-25",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "Kestrel Priory was suppressed in 1539 and its lead stripped within the year. The crossing tower survived because the parish took it over as a belfry. Monastic fishponds south of the cloister were drained for pasture in the 1580s. The dovecote, with 600 nest holes, still stands in the farmyard. Nineteenth-century restorers rebuilt the chancel arch from fallen stones in 1868. Wall paintings of the saints came to light under whitewash in 1921. The parish has 140 communicants today. Sheep graze the priory field each summer.",
+      "claim": "Wall paintings were uncovered at Kestrel in 1929.",
+      "rationale": "Discovery year altered."
+    },
+    {
+      "id": "lcc-25-i",
+      "family": "lcc-25",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Kestrel Priory was suppressed in 1539 and its lead stripped within the year. The crossing tower survived because the parish took it over as a belfry. Monastic fishponds south of the cloister were drained for pasture in the 1580s. The dovecote, with 600 nest holes, still stands in the farmyard. Nineteenth-century restorers rebuilt the chancel arch from fallen stones in 1868. Wall paintings of the saints came to light under whitewash in 1921. The parish has 140 communicants today. Sheep graze the priory field each summer.",
+      "claim": "The fishponds were drained to feed a water mill.",
+      "rationale": "Draining for pasture is stated; no mill motive appears."
+    },
+    {
+      "id": "lcc-26-s",
+      "family": "lcc-26",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Bramblewick Vineyard covers seven south-facing acres above the estuary. Planter Henri Duval chose the slope in 1891 after testing soils for a decade. The bank vine, a hybrid, survives the district's late frosts where vinifera fails. The first vintage of 1894 yielded 400 gallons of white table wine. A storm in 1928 uprooted a third of the rows; replanting took two seasons. Sparkling wine trials began in 1954 using the tank method. The vineyard now sells at the gate from April to September. A harvest festival crowns each October.",
+      "claim": "Bramblewick's first vintage in 1894 produced 400 gallons of white table wine.",
+      "rationale": "Vintage year and volume restated."
+    },
+    {
+      "id": "lcc-26-c",
+      "family": "lcc-26",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "Bramblewick Vineyard covers seven south-facing acres above the estuary. Planter Henri Duval chose the slope in 1891 after testing soils for a decade. The bank vine, a hybrid, survives the district's late frosts where vinifera fails. The first vintage of 1894 yielded 400 gallons of white table wine. A storm in 1928 uprooted a third of the rows; replanting took two seasons. Sparkling wine trials began in 1954 using the tank method. The vineyard now sells at the gate from April to September. A harvest festival crowns each October.",
+      "claim": "Bramblewick Vineyard's whole crop was destroyed by the 1928 storm.",
+      "rationale": "Passage says a third of the rows, not the whole crop."
+    },
+    {
+      "id": "lcc-26-i",
+      "family": "lcc-26",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Bramblewick Vineyard covers seven south-facing acres above the estuary. Planter Henri Duval chose the slope in 1891 after testing soils for a decade. The bank vine, a hybrid, survives the district's late frosts where vinifera fails. The first vintage of 1894 yielded 400 gallons of white table wine. A storm in 1928 uprooted a third of the rows; replanting took two seasons. Sparkling wine trials began in 1954 using the tank method. The vineyard now sells at the gate from April to September. A harvest festival crowns each October.",
+      "claim": "Bramblewick's sparkling wine won a medal at a Paris exhibition.",
+      "rationale": "No award is mentioned."
+    },
+    {
+      "id": "lcc-27-s",
+      "family": "lcc-27",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Fenwick Navigation joined the coalfield to the river in 1762. Its eleven locks, each 72 feet long, lifted boats 94 feet across nine miles. Cargo peaked at 240,000 tons in 1839, half of it coal. A tramroad feeder brought iron from Osmotherley works after 1811. The Great Western Railway bought the navigation in 1854 and starved it of repairs. Trade lingered until the winter of 1912, when ice breached the embankment. The 1952 cleanup filled three lock chambers. The remaining flight is a scheduled monument.",
+      "claim": "The Fenwick Navigation's locks lifted boats 94 feet across nine miles.",
+      "rationale": "Lock dimensions restated."
+    },
+    {
+      "id": "lcc-27-c",
+      "family": "lcc-27",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Fenwick Navigation joined the coalfield to the river in 1762. Its eleven locks, each 72 feet long, lifted boats 94 feet across nine miles. Cargo peaked at 240,000 tons in 1839, half of it coal. A tramroad feeder brought iron from Osmotherley works after 1811. The Great Western Railway bought the navigation in 1854 and starved it of repairs. Trade lingered until the winter of 1912, when ice breached the embankment. The 1952 cleanup filled three lock chambers. The remaining flight is a scheduled monument.",
+      "claim": "Cargo on the Fenwick Navigation peaked at 24,000 tons.",
+      "rationale": "Peak tonnage reduced tenfold."
+    },
+    {
+      "id": "lcc-27-i",
+      "family": "lcc-27",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Fenwick Navigation joined the coalfield to the river in 1762. Its eleven locks, each 72 feet long, lifted boats 94 feet across nine miles. Cargo peaked at 240,000 tons in 1839, half of it coal. A tramroad feeder brought iron from Osmotherley works after 1811. The Great Western Railway bought the navigation in 1854 and starved it of repairs. Trade lingered until the winter of 1912, when ice breached the embankment. The 1952 cleanup filled three lock chambers. The remaining flight is a scheduled monument.",
+      "claim": "The navigation's lock keepers went on strike in the 1840s.",
+      "rationale": "No lock keepers or strike appear."
+    },
+    {
+      "id": "lcc-28-s",
+      "family": "lcc-28",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Meldon Cliff Cavern opened to visitors in 1884 with paraffin lamps and a boat ride. The great chamber, 90 metres long, was known as the Ballroom for its dances each August. Victorian guides named formations after furniture and royalty. Electric lighting arrived in 1911, doubling the season. An underground pool called the Mirror reflects the whole south wall. Bone finds of cave bear were excavated by the local antiquarian society in 1930. The exit tunnel was widened for foot traffic in 1948. Visitor numbers reached 40,000 a year at the 1960s peak.",
+      "claim": "The great chamber at Meldon Cavern, nicknamed the Ballroom, hosted dances every August.",
+      "rationale": "Chamber name and use restated."
+    },
+    {
+      "id": "lcc-28-c",
+      "family": "lcc-28",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Meldon Cliff Cavern opened to visitors in 1884 with paraffin lamps and a boat ride. The great chamber, 90 metres long, was known as the Ballroom for its dances each August. Victorian guides named formations after furniture and royalty. Electric lighting arrived in 1911, doubling the season. An underground pool called the Mirror reflects the whole south wall. Bone finds of cave bear were excavated by the local antiquarian society in 1930. The exit tunnel was widened for foot traffic in 1948. Visitor numbers reached 40,000 a year at the 1960s peak.",
+      "claim": "The cave bear bones at Meldon were excavated by a university expedition.",
+      "rationale": "Excavator was the local antiquarian society."
+    },
+    {
+      "id": "lcc-28-i",
+      "family": "lcc-28",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Meldon Cliff Cavern opened to visitors in 1884 with paraffin lamps and a boat ride. The great chamber, 90 metres long, was known as the Ballroom for its dances each August. Victorian guides named formations after furniture and royalty. Electric lighting arrived in 1911, doubling the season. An underground pool called the Mirror reflects the whole south wall. Bone finds of cave bear were excavated by the local antiquarian society in 1930. The exit tunnel was widened for foot traffic in 1948. Visitor numbers reached 40,000 a year at the 1960s peak.",
+      "claim": "The Mirror pool is deeper than ten metres.",
+      "rationale": "No depth is given for the pool."
+    },
+    {
+      "id": "lcc-29-s",
+      "family": "lcc-29",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Harbridge Gasworks lit the town's lamps from 1836 using retort coal. The gasholder, rebuilt in 1859, held 60,000 cubic feet. Streets were lit from dusk to midnight, later to two in the morning at midsummer. The works' tar byproduct fed a patent fuel business from 1868. Carburetted water gas plant arrived in 1901 for peak loads. An explosion in one holder killed two stokers in 1912. The gasworks closed in 1962 on conversion to North Sea gas. The holder frame is a climbing wall today.",
+      "claim": "Harbridge streets burned gas from dusk until midnight, and until 2 a.m. in midsummer.",
+      "rationale": "Lighting hours restated."
+    },
+    {
+      "id": "lcc-29-c",
+      "family": "lcc-29",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Harbridge Gasworks lit the town's lamps from 1836 using retort coal. The gasholder, rebuilt in 1859, held 60,000 cubic feet. Streets were lit from dusk to midnight, later to two in the morning at midsummer. The works' tar byproduct fed a patent fuel business from 1868. Carburetted water gas plant arrived in 1901 for peak loads. An explosion in one holder killed two stokers in 1912. The gasworks closed in 1962 on conversion to North Sea gas. The holder frame is a climbing wall today.",
+      "claim": "The Harbridge Gasworks explosion happened in 1921.",
+      "rationale": "Explosion year altered."
+    },
+    {
+      "id": "lcc-29-i",
+      "family": "lcc-29",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Harbridge Gasworks lit the town's lamps from 1836 using retort coal. The gasholder, rebuilt in 1859, held 60,000 cubic feet. Streets were lit from dusk to midnight, later to two in the morning at midsummer. The works' tar byproduct fed a patent fuel business from 1868. Carburetted water gas plant arrived in 1901 for peak loads. An explosion in one holder killed two stokers in 1912. The gasworks closed in 1962 on conversion to North Sea gas. The holder frame is a climbing wall today.",
+      "claim": "The patent fuel business, fed by tar from 1868, was owned by the gasworks' manager.",
+      "rationale": "Tar link is supported; ownership is unstated."
+    },
+    {
+      "id": "lcc-30-s",
+      "family": "lcc-30",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Watling Street turnpike trust stoned its road with local limestone from 1765. Toll bars at Marbury and Hollins collected until 1872, when the county took over. Coach times from the county town fell from seven hours to five by 1820. The trust's surveyor, Joshua Peate, kept a diary of floods and frosts. Mail coaches changed horses at the Watling Arms every ten miles. The trust's debts peaked at 9,000 pounds in 1840 as railways took the traffic. Macadam surfacing came in 1848, too late to save the tolls. The modern road follows the old alignment past both toll houses.",
+      "claim": "Coach travel time on the Watling turnpike dropped from seven hours to five by 1820.",
+      "rationale": "Coach times restated."
+    },
+    {
+      "id": "lcc-30-c",
+      "family": "lcc-30",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Watling Street turnpike trust stoned its road with local limestone from 1765. Toll bars at Marbury and Hollins collected until 1872, when the county took over. Coach times from the county town fell from seven hours to five by 1820. The trust's surveyor, Joshua Peate, kept a diary of floods and frosts. Mail coaches changed horses at the Watling Arms every ten miles. The trust's debts peaked at 9,000 pounds in 1840 as railways took the traffic. Macadam surfacing came in 1848, too late to save the tolls. The modern road follows the old alignment past both toll houses.",
+      "claim": "The trust's debts peaked at 900 pounds in 1840.",
+      "rationale": "Debt figure reduced tenfold."
+    },
+    {
+      "id": "lcc-30-i",
+      "family": "lcc-30",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Watling Street turnpike trust stoned its road with local limestone from 1765. Toll bars at Marbury and Hollins collected until 1872, when the county took over. Coach times from the county town fell from seven hours to five by 1820. The trust's surveyor, Joshua Peate, kept a diary of floods and frosts. Mail coaches changed horses at the Watling Arms every ten miles. The trust's debts peaked at 9,000 pounds in 1840 as railways took the traffic. Macadam surfacing came in 1848, too late to save the tolls. The modern road follows the old alignment past both toll houses.",
+      "claim": "Joshua Peate was dismissed for neglecting the toll bars.",
+      "rationale": "Nothing about dismissal appears."
+    },
+    {
+      "id": "lcc-31-s",
+      "family": "lcc-31",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Hollowmere Reservoir drowned three farms when its dam closed in 1897. The clay embankment, puddled by navvies, holds 480 million gallons. Water feeds the plains towns by gravity through a 21-mile aqueduct. A sabotage scare in 1915 saw troops guard the dam for a month. Sailors from a training camp used the reservoir for capsizing drill from 1943. The drowned village's church bell was recovered and hung in the new church. Fishing permits are limited to 60 a day. Sailing is banned to protect the water.",
+      "claim": "Hollowmere Reservoir, closed by dam in 1897, holds 480 million gallons.",
+      "rationale": "Closure year and capacity restated."
+    },
+    {
+      "id": "lcc-31-c",
+      "family": "lcc-31",
+      "label": "contradicted",
+      "category": "negation",
+      "passage": "Hollowmere Reservoir drowned three farms when its dam closed in 1897. The clay embankment, puddled by navvies, holds 480 million gallons. Water feeds the plains towns by gravity through a 21-mile aqueduct. A sabotage scare in 1915 saw troops guard the dam for a month. Sailors from a training camp used the reservoir for capsizing drill from 1943. The drowned village's church bell was recovered and hung in the new church. Fishing permits are limited to 60 a day. Sailing is banned to protect the water.",
+      "claim": "Sailing is allowed on Hollowmere Reservoir.",
+      "rationale": "Passage states sailing is banned."
+    },
+    {
+      "id": "lcc-31-i",
+      "family": "lcc-31",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Hollowmere Reservoir drowned three farms when its dam closed in 1897. The clay embankment, puddled by navvies, holds 480 million gallons. Water feeds the plains towns by gravity through a 21-mile aqueduct. A sabotage scare in 1915 saw troops guard the dam for a month. Sailors from a training camp used the reservoir for capsizing drill from 1943. The drowned village's church bell was recovered and hung in the new church. Fishing permits are limited to 60 a day. Sailing is banned to protect the water.",
+      "claim": "The three drowned farms were bought willingly by the water company.",
+      "rationale": "No account of the land purchases is given."
+    },
+    {
+      "id": "lcc-32-s",
+      "family": "lcc-32",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Oldfield Orphanage housed 120 children by 1875, twenty years after its founding. A chapel wing of blue brick was added in 1866 by public subscription. Boys learned shoemaking and tailoring; girls the laundry and kitchen. A band of orphan musicians played at market fêtes from 1880. Apprenticeships were found for 90 percent of leavers by the 1890s. The orphanage became a children's home in 1948, taking day children too. The buildings now house the district archive. The band's drum hangs in the entrance hall.",
+      "claim": "Oldfield Orphanage's chapel wing was funded by public subscription in 1866.",
+      "rationale": "Wing funding and year restated."
+    },
+    {
+      "id": "lcc-32-c",
+      "family": "lcc-32",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Oldfield Orphanage housed 120 children by 1875, twenty years after its founding. A chapel wing of blue brick was added in 1866 by public subscription. Boys learned shoemaking and tailoring; girls the laundry and kitchen. A band of orphan musicians played at market fêtes from 1880. Apprenticeships were found for 90 percent of leavers by the 1890s. The orphanage became a children's home in 1948, taking day children too. The buildings now house the district archive. The band's drum hangs in the entrance hall.",
+      "claim": "The orphan band played in the chapel wing each week.",
+      "rationale": "The band played at market fêtes; venue is unstated."
+    },
+    {
+      "id": "lcc-32-i",
+      "family": "lcc-32",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Oldfield Orphanage housed 120 children by 1875, twenty years after its founding. A chapel wing of blue brick was added in 1866 by public subscription. Boys learned shoemaking and tailoring; girls the laundry and kitchen. A band of orphan musicians played at market fêtes from 1880. Apprenticeships were found for 90 percent of leavers by the 1890s. The orphanage became a children's home in 1948, taking day children too. The buildings now house the district archive. The band's drum hangs in the entrance hall.",
+      "claim": "Most Oldfield leavers took work overseas.",
+      "rationale": "No destination of leavers is stated."
+    },
+    {
+      "id": "lcc-33-s",
+      "family": "lcc-33",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Corveside Aerodrome began in 1916 as a training field for fighter pilots. Its three canvas hangars housed Avro trainers until the Armistice. The field lay idle until flying club leaseholders revived it in 1933. Grass runways served pleasure flights and a weekly newspaper service to the islands. The Air Ministry requisitioned the field again in 1940, laying three tarmac strips. Over 2,000 ferry flights left for Europe before 1945. The club returned in 1947 and remains the operator. The western strip is used by gliders on summer evenings.",
+      "claim": "Corveside Aerodrome opened in 1916 to train fighter pilots.",
+      "rationale": "Founding purpose restated."
+    },
+    {
+      "id": "lcc-33-c",
+      "family": "lcc-33",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Corveside Aerodrome began in 1916 as a training field for fighter pilots. Its three canvas hangars housed Avro trainers until the Armistice. The field lay idle until flying club leaseholders revived it in 1933. Grass runways served pleasure flights and a weekly newspaper service to the islands. The Air Ministry requisitioned the field again in 1940, laying three tarmac strips. Over 2,000 ferry flights left for Europe before 1945. The club returned in 1947 and remains the operator. The western strip is used by gliders on summer evenings.",
+      "claim": "More than 200 ferry flights left Corveside for Europe before 1945.",
+      "rationale": "Passage states over 2,000 ferry flights."
+    },
+    {
+      "id": "lcc-33-i",
+      "family": "lcc-33",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Corveside Aerodrome began in 1916 as a training field for fighter pilots. Its three canvas hangars housed Avro trainers until the Armistice. The field lay idle until flying club leaseholders revived it in 1933. Grass runways served pleasure flights and a weekly newspaper service to the islands. The Air Ministry requisitioned the field again in 1940, laying three tarmac strips. Over 2,000 ferry flights left for Europe before 1945. The club returned in 1947 and remains the operator. The western strip is used by gliders on summer evenings.",
+      "claim": "The flying club that revived the field in 1933 also ran the newspaper service.",
+      "rationale": "Club revival is stated; who ran the newspaper service is not."
+    },
+    {
+      "id": "lcc-34-s",
+      "family": "lcc-34",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Tremayle Quarry cut roofing slate from two galleries above the cove. Its pump engine, wrecked by spray, was renewed in 1858 and again in 1870. Slate was lowered to the beach by an incline of three gradients. Ships beached on the tide took cargo at forty tons a load. The quarry idle seasons lengthened after the 1880s as Spanish slate undercut prices. The last cargo left in 1904. The galleries are now a climbing venue. Slate waste forms the cove's grey strand.",
+      "claim": "Slate cargoes of up to forty tons were loaded from Tremayle onto beached ships.",
+      "rationale": "Load size and loading method restated."
+    },
+    {
+      "id": "lcc-34-c",
+      "family": "lcc-34",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "Tremayle Quarry cut roofing slate from two galleries above the cove. Its pump engine, wrecked by spray, was renewed in 1858 and again in 1870. Slate was lowered to the beach by an incline of three gradients. Ships beached on the tide took cargo at forty tons a load. The quarry idle seasons lengthened after the 1880s as Spanish slate undercut prices. The last cargo left in 1904. The galleries are now a climbing venue. Slate waste forms the cove's grey strand.",
+      "claim": "The last slate cargo left Tremayle in 1940.",
+      "rationale": "Final cargo year altered."
+    },
+    {
+      "id": "lcc-34-i",
+      "family": "lcc-34",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Tremayle Quarry cut roofing slate from two galleries above the cove. Its pump engine, wrecked by spray, was renewed in 1858 and again in 1870. Slate was lowered to the beach by an incline of three gradients. Ships beached on the tide took cargo at forty tons a load. The quarry idle seasons lengthened after the 1880s as Spanish slate undercut prices. The last cargo left in 1904. The galleries are now a climbing venue. Slate waste forms the cove's grey strand.",
+      "claim": "Tremayle slate roofed the county town's cathedral.",
+      "rationale": "No building destination is named."
+    },
+    {
+      "id": "lcc-35-s",
+      "family": "lcc-35",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Sopworth dairy school trained village girls in cheesemaking from 1892. Its creamery took milk from 300 farms within a ten-mile radius. Cheddar rounds of 60 pounds were pressed in the long shed and matured in the cellar. The school's own cheese won a national medal in 1904. Bacteriology lessons began in 1910 with a microscope gifted by a London physician. Numbers peaked at 40 pupils in a term. The school closed in 1925 as Margarine won the cheap-table trade. The creamery's cheese cellars are now mushroom beds.",
+      "claim": "The Sopworth dairy school's creamery collected milk from 300 farms within ten miles.",
+      "rationale": "Milk supply scale restated."
+    },
+    {
+      "id": "lcc-35-c",
+      "family": "lcc-35",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Sopworth dairy school trained village girls in cheesemaking from 1892. Its creamery took milk from 300 farms within a ten-mile radius. Cheddar rounds of 60 pounds were pressed in the long shed and matured in the cellar. The school's own cheese won a national medal in 1904. Bacteriology lessons began in 1910 with a microscope gifted by a London physician. Numbers peaked at 40 pupils in a term. The school closed in 1925 as Margarine won the cheap-table trade. The creamery's cheese cellars are now mushroom beds.",
+      "claim": "Sopworth cheddar rounds weighed 16 pounds.",
+      "rationale": "Cheese weight altered."
+    },
+    {
+      "id": "lcc-35-i",
+      "family": "lcc-35",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Sopworth dairy school trained village girls in cheesemaking from 1892. Its creamery took milk from 300 farms within a ten-mile radius. Cheddar rounds of 60 pounds were pressed in the long shed and matured in the cellar. The school's own cheese won a national medal in 1904. Bacteriology lessons began in 1910 with a microscope gifted by a London physician. Numbers peaked at 40 pupils in a term. The school closed in 1925 as Margarine won the cheap-table trade. The creamery's cheese cellars are now mushroom beds.",
+      "claim": "The London physician who gifted the microscope had trained at the school.",
+      "rationale": "The gift is stated; the physician's background is not."
+    },
+    {
+      "id": "lcc-36-s",
+      "family": "lcc-36",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Nettleford Apiaries ran 200 hives along the railway embankments from 1902. Founder Beatrix Hull sold honey at the station barrows each Friday. The bees' main forage was clover, bramble and lime trees. A bee bole wall of 24 recesses, built 1705, stood long before the hives. Moving hives to the moors for heather honey began in 1911. Disease forced the burning of 60 hives in 1921. The apiaries closed on Hull's retirement in 1937. Wild swarms still occupy the old bole wall.",
+      "claim": "Beatrix Hull founded Nettleford Apiaries and sold honey at the station barrows.",
+      "rationale": "Founder and sales channel restated."
+    },
+    {
+      "id": "lcc-36-c",
+      "family": "lcc-36",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "Nettleford Apiaries ran 200 hives along the railway embankments from 1902. Founder Beatrix Hull sold honey at the station barrows each Friday. The bees' main forage was clover, bramble and lime trees. A bee bole wall of 24 recesses, built 1705, stood long before the hives. Moving hives to the moors for heather honey began in 1911. Disease forced the burning of 60 hives in 1921. The apiaries closed on Hull's retirement in 1937. Wild swarms still occupy the old bole wall.",
+      "claim": "Disease forced the burning of 60 hives in 1912.",
+      "rationale": "Burning year altered."
+    },
+    {
+      "id": "lcc-36-i",
+      "family": "lcc-36",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Nettleford Apiaries ran 200 hives along the railway embankments from 1902. Founder Beatrix Hull sold honey at the station barrows each Friday. The bees' main forage was clover, bramble and lime trees. A bee bole wall of 24 recesses, built 1705, stood long before the hives. Moving hives to the moors for heather honey began in 1911. Disease forced the burning of 60 hives in 1921. The apiaries closed on Hull's retirement in 1937. Wild swarms still occupy the old bole wall.",
+      "claim": "Nettleford honey won prizes at county shows.",
+      "rationale": "No show prizes are mentioned."
+    },
+    {
+      "id": "lcc-37-s",
+      "family": "lcc-37",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Wetheral Pottery made brown-glazed pitchers and drain tiles from 1740. Its clay came by cart from the Wessex beds seven miles east. The bottle kiln, of which four once worked, is the last standing. Potters' families occupied the row of six cottages beside the yard. The pottery's mottled glaze came from iron in the local slip. Trade fell after 1880 as piped water ended the pitcher trade. The works closed in 1899. The kiln was scheduled in 1968.",
+      "claim": "The Wetheral Pottery, working from 1740, sourced its clay from Wessex beds seven miles east.",
+      "rationale": "Founding and clay source restated."
+    },
+    {
+      "id": "lcc-37-c",
+      "family": "lcc-37",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "The Wetheral Pottery made brown-glazed pitchers and drain tiles from 1740. Its clay came by cart from the Wessex beds seven miles east. The bottle kiln, of which four once worked, is the last standing. Potters' families occupied the row of six cottages beside the yard. The pottery's mottled glaze came from iron in the local slip. Trade fell after 1880 as piped water ended the pitcher trade. The works closed in 1899. The kiln was scheduled in 1968.",
+      "claim": "All four of the pottery's bottle kilns still stand.",
+      "rationale": "Passage says only one kiln survives."
+    },
+    {
+      "id": "lcc-37-i",
+      "family": "lcc-37",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Wetheral Pottery made brown-glazed pitchers and drain tiles from 1740. Its clay came by cart from the Wessex beds seven miles east. The bottle kiln, of which four once worked, is the last standing. Potters' families occupied the row of six cottages beside the yard. The pottery's mottled glaze came from iron in the local slip. Trade fell after 1880 as piped water ended the pitcher trade. The works closed in 1899. The kiln was scheduled in 1968.",
+      "claim": "The potters' cottages were sold to the railway company when the works closed.",
+      "rationale": "Cottage occupancy is stated; later ownership is not."
+    },
+    {
+      "id": "lcc-38-s",
+      "family": "lcc-38",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Grayling Weir and lock were built in 1789 to ease barges past the shallows. Lock keepers kept eel traps in the weir pool for over a century. A flash lock of the medieval type worked the site until the pound lock replaced it. Stone for the lock chambers was boated down from Denby quarry. The weir's hatches were renewed in 1911 after ice damage. Barge trade ended in 1939, though the lock served gravel workings until 1957. The lock is now worked by volunteers in summer. The eel traps were last set in 1930.",
+      "claim": "The Grayling pound lock replaced an older medieval-style flash lock.",
+      "rationale": "Lock succession restated."
+    },
+    {
+      "id": "lcc-38-c",
+      "family": "lcc-38",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "Grayling Weir and lock were built in 1789 to ease barges past the shallows. Lock keepers kept eel traps in the weir pool for over a century. A flash lock of the medieval type worked the site until the pound lock replaced it. Stone for the lock chambers was boated down from Denby quarry. The weir's hatches were renewed in 1911 after ice damage. Barge trade ended in 1939, though the lock served gravel workings until 1957. The lock is now worked by volunteers in summer. The eel traps were last set in 1930.",
+      "claim": "The Grayling weir hatches were renewed in 1911 after fire damage.",
+      "rationale": "Renewal year is right; cause was ice, not fire."
+    },
+    {
+      "id": "lcc-38-i",
+      "family": "lcc-38",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Grayling Weir and lock were built in 1789 to ease barges past the shallows. Lock keepers kept eel traps in the weir pool for over a century. A flash lock of the medieval type worked the site until the pound lock replaced it. Stone for the lock chambers was boated down from Denby quarry. The weir's hatches were renewed in 1911 after ice damage. Barge trade ended in 1939, though the lock served gravel workings until 1957. The lock is now worked by volunteers in summer. The eel traps were last set in 1930.",
+      "claim": "The Denby quarry stone was limestone.",
+      "rationale": "Stone origin is given; type is not."
+    },
+    {
+      "id": "lcc-39-s",
+      "family": "lcc-39",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Marlowe's Museum of Mechanics opened in 1824 in three rented rooms. Its founder, watchmaker Jeremiah Marlowe, exhibited his own orrery and a working model mill. Admission was sixpence, halved for apprentices on Saturdays. The museum bought a steam carriage chassis in 1832, run on the common each June. Electrical displays with a Ruhmkorff coil thrilled audiences from 1854. The collection passed to the town in 1875 on Marlowe's death. Fire in the store room destroyed the model mill in 1889. The surviving collection moved to the purpose-built hall in 1901.",
+      "claim": "Watchmaker Jeremiah Marlowe opened the Museum of Mechanics in 1824, showing his orrery and a model mill.",
+      "rationale": "Founder, year and exhibits restated."
+    },
+    {
+      "id": "lcc-39-c",
+      "family": "lcc-39",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Marlowe's Museum of Mechanics opened in 1824 in three rented rooms. Its founder, watchmaker Jeremiah Marlowe, exhibited his own orrery and a working model mill. Admission was sixpence, halved for apprentices on Saturdays. The museum bought a steam carriage chassis in 1832, run on the common each June. Electrical displays with a Ruhmkorff coil thrilled audiences from 1854. The collection passed to the town in 1875 on Marlowe's death. Fire in the store room destroyed the model mill in 1889. The surviving collection moved to the purpose-built hall in 1901.",
+      "claim": "Admission to the Museum of Mechanics was half a crown.",
+      "rationale": "Admission price contradicted."
+    },
+    {
+      "id": "lcc-39-i",
+      "family": "lcc-39",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Marlowe's Museum of Mechanics opened in 1824 in three rented rooms. Its founder, watchmaker Jeremiah Marlowe, exhibited his own orrery and a working model mill. Admission was sixpence, halved for apprentices on Saturdays. The museum bought a steam carriage chassis in 1832, run on the common each June. Electrical displays with a Ruhmkorff coil thrilled audiences from 1854. The collection passed to the town in 1875 on Marlowe's death. Fire in the store room destroyed the model mill in 1889. The surviving collection moved to the purpose-built hall in 1901.",
+      "claim": "The Ruhmkorff coil was bought second-hand from a London theatre.",
+      "rationale": "No purchase history for the coil is given."
+    },
+    {
+      "id": "lcc-40-s",
+      "family": "lcc-40",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Larkspur to Wincanton mail coach ran from 1835 to 1848. Its four horses were changed at the halfway inn, the Plough, in eleven minutes. Passengers rode outside at half fare, wrapped in the guard's rugs. The coach averaged nine miles an hour including stops. Highwaymen took the mail once, at Wincanton cutting in 1839. The railway's arrival ended the service in 1848. The guard's horn was kept by the inn and is displayed there still. The route is now a numbered cycleway.",
+      "claim": "The Larkspur to Wincanton coach changed horses at the Plough inn in eleven minutes.",
+      "rationale": "Change point and time restated."
+    },
+    {
+      "id": "lcc-40-c",
+      "family": "lcc-40",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Larkspur to Wincanton mail coach ran from 1835 to 1848. Its four horses were changed at the halfway inn, the Plough, in eleven minutes. Passengers rode outside at half fare, wrapped in the guard's rugs. The coach averaged nine miles an hour including stops. Highwaymen took the mail once, at Wincanton cutting in 1839. The railway's arrival ended the service in 1848. The guard's horn was kept by the inn and is displayed there still. The route is now a numbered cycleway.",
+      "claim": "Highwaymen robbed the mail coach in 1939.",
+      "rationale": "Robbery year altered by a century."
+    },
+    {
+      "id": "lcc-40-i",
+      "family": "lcc-40",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Larkspur to Wincanton mail coach ran from 1835 to 1848. Its four horses were changed at the halfway inn, the Plough, in eleven minutes. Passengers rode outside at half fare, wrapped in the guard's rugs. The coach averaged nine miles an hour including stops. Highwaymen took the mail once, at Wincanton cutting in 1839. The railway's arrival ended the service in 1848. The guard's horn was kept by the inn and is displayed there still. The route is now a numbered cycleway.",
+      "claim": "The Plough inn's landlord doubled as the coach guard.",
+      "rationale": "Neither landlord nor guard duties are connected in the passage."
+    }
+  ]
+}
