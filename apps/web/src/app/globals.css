@@ -831,3 +831,101 @@ a {
 .fixture-draft {
   margin: 0.4rem 0 0 1.25rem;
 }
+
+/* Conversation mode (Phase 06) */
+
+.conversation .turn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.conversation .turn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+
+.conversation .turn-question {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.conversation .claim-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.conversation .approved-claim {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.conversation .claim-text {
+  flex: 1;
+}
+
+.conversation .withheld-counts {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.conversation .withheld-counts.inline {
+  display: inline;
+}
+
+.conversation .clarification {
+  color: var(--insufficient);
+  font-weight: 600;
+}
+
+.conversation .progress-line {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.conversation .failure-message {
+  margin-top: 0.5rem;
+  color: var(--contradicted);
+}
+
+.conversation .evidence-panel {
+  margin-top: 1.25rem;
+}
+
+.conversation .evidence-panel h2 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.conversation .evidence-footer {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* On phones, collapse repeated source context around cited spans so the
+   same article text does not stack up across citations. */
+@media (max-width: 480px) {
+  .conversation .evidence-context > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .conversation .approved-claim {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

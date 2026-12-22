@@ -33,7 +33,7 @@ const result: AnsweredResult = {
   answerSha256: "f9b818cd3964dd6729764baa10bfdfa97bd72652212b94131228c683b10c0f1d",
   citations: [firstCitation, secondCitation],
   rankerVersion: "bm25-1",
-  note: "Unverified extract: lexical overlap does not imply support; no verifier exists yet.",
+  note: "This extract has not been automatically checked.",
 };
 
 const firstEvidence: EvidenceRecord = {
