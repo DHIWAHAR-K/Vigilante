@@ -5,6 +5,7 @@ Endpoints:
 - POST /v1/validate  -> 200 with the unchanged bundle, or 422 with error code and path
 - POST /v1/ask       -> draft retrieval transport as UTF-8 NDJSON
 - GET  /v1/evidence  -> one verified passage span with bounded context
+- POST /v1/verify    -> claim checks against cited passages (disabled by default)
 
 Interactive docs are disabled because they load remote assets. Retrieval is
 configured explicitly from the environment and loaded once per process; a
@@ -13,7 +14,9 @@ missing or stale index never stops ``/health`` or ``/v1/validate`` from working.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any, cast
@@ -28,6 +31,14 @@ from app.retrieval.errors import CorpusError, RetrievalError
 from app.retrieval.service import RetrievalRuntime, RetrievalUnavailable
 from app.retrieval.transport import build_ask_result, build_evidence
 from app.validate import validate_document
+from app.verification import VerificationError
+from app.verification.service import VerifierBusy, VerifierRuntime, VerifierUnavailable
+from app.verification.transport import (
+    UnknownPassage,
+    build_response,
+    parse_request,
+    resolve_evidence,
+)
 
 E_ASK_REQUEST = "E_ASK_REQUEST"
 E_RETRIEVAL_UNAVAILABLE = "E_RETRIEVAL_UNAVAILABLE"
@@ -35,27 +46,34 @@ E_RETRIEVAL_FAILED = "E_RETRIEVAL_FAILED"
 E_EVIDENCE_INPUT = "E_EVIDENCE_INPUT"
 E_EVIDENCE_UNKNOWN = "E_EVIDENCE_UNKNOWN"
 E_EVIDENCE_CORRUPT = "E_EVIDENCE_CORRUPT"
+E_VERIFY_REQUEST = "E_VERIFY_REQUEST"
+E_VERIFIER_UNAVAILABLE = "E_VERIFIER_UNAVAILABLE"
+E_VERIFIER_DEADLINE = "E_VERIFIER_DEADLINE"
 
 MAX_QUESTION_CODE_POINTS = 500
 _NO_STORE = {"cache-control": "no-store"}
 
 
-def create_app(runtime: RetrievalRuntime | None = None) -> FastAPI:
+def create_app(
+    runtime: RetrievalRuntime | None = None, verifier: VerifierRuntime | None = None
+) -> FastAPI:
     """Create an app with one retrieval runtime loaded once."""
     retrieval = runtime if runtime is not None else RetrievalRuntime.from_env()
     retrieval.load()
     application = FastAPI(
         title="Vigilante API",
-        version="0.3.0",
+        version="0.5.0",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
     )
     application.state.retrieval = retrieval
+    application.state.verifier = verifier if verifier is not None else VerifierRuntime.from_env()
     application.add_api_route("/health", health, methods=["GET"])
     application.add_api_route("/v1/validate", validate, methods=["POST"])
     application.add_api_route("/v1/ask", ask_endpoint, methods=["POST"])
     application.add_api_route("/v1/evidence", evidence_endpoint, methods=["GET"])
+    application.add_api_route("/v1/verify", verify_endpoint, methods=["POST"])
     return application
 
 
@@ -179,6 +197,87 @@ async def evidence_endpoint(request: Request) -> Response:
             "The cited evidence could not be verified; rebuild the index.",
         )
     return JSONResponse(record, headers=_NO_STORE)
+
+
+async def verify_endpoint(request: Request) -> Response:
+    """Check up to five claims, each against one passage in the active index."""
+    verifier = cast(VerifierRuntime, request.app.state.verifier)
+    try:
+        approved = verifier.require_ready()
+    except VerifierUnavailable:
+        return _verifier_unavailable()
+    try:
+        snapshot = _runtime(request).require_ready()
+    except RetrievalUnavailable:
+        return _retrieval_unavailable()
+
+    deadline = time.monotonic() + verifier.deadline_seconds
+    try:
+        body = await asyncio.wait_for(
+            _read_bounded(request, verifier.max_body_bytes), verifier.deadline_seconds
+        )
+        claims = parse_request(body)
+        evidence = await asyncio.wait_for(
+            run_in_threadpool(resolve_evidence, snapshot.index, claims),
+            deadline - time.monotonic(),
+        )
+        try:
+            scored = await verifier.score(
+                [item.pair for item in evidence], deadline - time.monotonic()
+            )
+        except VerificationError:
+            # A model-side failure is not a client error.
+            return _verifier_unavailable()
+        response = build_response(
+            snapshot.index,
+            uuid.uuid4().hex,
+            snapshot.corpus.manifest_digest,
+            claims,
+            evidence,
+            scored,
+            approved.model.version,
+            approved.temperature,
+            approved.threshold,
+        )
+    except VerificationError:
+        return _api_error(
+            422,
+            E_VERIFY_REQUEST,
+            "Send one to five unique claims of 1-500 characters, each with one passage_id.",
+        )
+    except UnknownPassage:
+        return _api_error(404, E_EVIDENCE_UNKNOWN, "The passage is not in the active index.")
+    except RetrievalError:
+        return _api_error(
+            409,
+            E_EVIDENCE_CORRUPT,
+            "The cited evidence could not be verified; rebuild the index.",
+        )
+    except TimeoutError:
+        return _api_error(504, E_VERIFIER_DEADLINE, "The claim check exceeded its deadline.")
+    except VerifierBusy:
+        return _verifier_unavailable()
+    except Exception:
+        # Inference failures never become verdicts and never echo claim text.
+        return _verifier_unavailable()
+    return JSONResponse(response, headers=_NO_STORE)
+
+
+async def _read_bounded(request: Request, limit: int) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > limit:
+            raise VerificationError("request body is too large")
+    return bytes(body)
+
+
+def _verifier_unavailable() -> JSONResponse:
+    return _api_error(
+        503,
+        E_VERIFIER_UNAVAILABLE,
+        "Claim checking is unavailable; no approved verifier is active.",
+    )
 
 
 def _runtime(request: Request) -> RetrievalRuntime:
