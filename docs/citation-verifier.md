@@ -6,11 +6,13 @@ whether the claim is true in general or whether it answers the question.
 
 ## Status
 
-The offline pipeline, API, transport and interface are implemented. No model or
-dataset has been acquired, so there is no trained checkpoint, no real metric and
-no adoption record. `POST /v1/verify` returns `503` and the viewer shows no
-support decision. Both artifact entries in
-`benchmarks/verification/artifacts.json` are `approved: false`.
+The pinned artifacts were approved by the owner on 2026-12-22 and one local run
+completed. The fine-tuned checkpoint met the adoption criteria on the single
+held-out run. The endpoint is still disabled by default and needs the local
+checkpoint and adoption record, which are not in Git.
+
+It is much weaker on this application's long passages than on the test data. See
+[Results](#results) before enabling it.
 
 ## Behavior
 
@@ -75,7 +77,40 @@ These checks catch stale or mixed artifacts. They are not protection against
 someone deliberately rewriting all of the local files. A code change that alters
 decisions must also change the policy version, because serving does not hash code.
 
-## Acquisition request (awaiting owner approval)
+## Results
+
+One seed, one epoch on an M3 Max (MPS), 11,998 training pairs, 89 seconds.
+Fine-tuned selection macro-F1 was 0.767 against 0.583 for stock. Calibration fit
+temperature 1.124 and threshold 0.87. Held-out test, 1,500 pairs:
+
+| Metric | Fine-tuned | Stock | Lexical |
+| --- | ---: | ---: | ---: |
+| Macro-F1 | 0.781 | 0.544 | 0.324 |
+| Support precision | 484/497 (97.4%) | no gate | no gate |
+| False-approval rate | 13/750 (1.7%) | no gate | no gate |
+| Missed support | 266/750 (35.5%) | 750/750 | 750/750 |
+
+Stock and lexical had no calibration threshold meeting the criteria, so they
+approve nothing. On the 63 original challenge pairs the fine-tuned model scored
+macro-F1 0.83 and stock 0.85, and it made one false approval (19 approvals, 18
+correct). None of the eight mandatory wrong-date cases was approved.
+
+### Long passages
+
+VitaminC passages are short (median 25 words in the test split). The retrieval
+fixture passages are longer (median about 125 words). A diagnostic run after the
+held-out evaluation, used for no tuning, restated 103 fixture sentences verbatim:
+
+| Premise | Approved |
+| --- | ---: |
+| The sentence itself | 103/103 |
+| The full passage containing it | 20/103 |
+
+Against the full passage 50 of the 103 were labelled insufficient. With the year
+changed, 0 of 35 sentences were approved. Treat a withheld result on a long
+passage as weak evidence that support is absent.
+
+## Acquired artifacts and terms
 
 | File | Bytes |
 | --- | ---: |
@@ -106,22 +141,17 @@ decisions must also change the policy version, because serving does not hash cod
 - Not settled by any of these publishers: whether trained weights count as a
   derivative of share-alike data. Keep data and weights local and unpublished.
 
-Tokenizer: with the locked transformers 5.27.1, a synthetic DeBERTa-v2
-`tokenizer.json` loads without sentencepiece. The real files are not yet tested;
-if they need another dependency, stop and ask.
-
-Working storage (estimate): 0.55 GB downloads, about 0.30 GB for the fine-tuned
-checkpoint and under 0.05 GB for prepared splits and reports, about 0.9 GB in
-total. A retained second training run adds about 0.3 GB. Reserve 2 GB. The
-optional Python environment already installed (about 0.9 GB) is not included.
+The real tokenizer loads with the locked transformers 5.27.1 without
+sentencepiece. Data, weights and reports stay under `data/verification/`
+(about 0.8 GB after one run).
 
 ## Commands
 
 ```
 make verifier-smoke                      # offline, fake model, no downloads
 make ranking-setup                       # optional torch and transformers
-make verifier-fetch ARTIFACT=nli_stock   # refused until approved
-make verifier-fetch ARTIFACT=vitaminc    # refused until approved
+make verifier-fetch ARTIFACT=nli_stock   # approved artifacts only
+make verifier-fetch ARTIFACT=vitaminc
 make verifier-prepare
 make verifier-train                      # DEVICE=auto|mps|cpu
 make verifier-reload                     # fresh process, 18 probes, 1e-5 tolerance
@@ -165,6 +195,7 @@ preview contains only supported statements and abstains when there are none.
 
 - One claim is checked against one passage; evidence spread across passages reads
   as insufficient.
+- Support inside a long passage is often missed. See [Results](#results).
 - Claims must be atomic and segmented by the reader.
 - VitaminC is Wikipedia revision text in English and may not transfer.
 - The endpoint is local only, with no authentication or rate limiting.

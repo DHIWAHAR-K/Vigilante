@@ -6,8 +6,10 @@ runtimes, a minimal API and a static web fixture page. Phase 02 adds reproducibl
 lexical retrieval and terminal extractive answers over a pinned corpus. Phase 03
 adds a local draft transport and an interactive evidence viewer over the same
 retrieval behavior. Phase 05 adds the claim-verification pipeline, API and
-interface; **no verifier has been trained or approved yet, so claim checking is
-unavailable**. There is no live search, chat, accounts or deployment. Retrieval
+interface; **claim checking is disabled by default**. A local run passed its
+adoption criteria, but the checkpoint is not in Git and misses much support in
+long passages ([results](docs/citation-verifier.md#results)). There is no live
+search, chat, accounts or deployment. Retrieval
 answers are labeled unverified extracts: lexical overlap does not imply support.
 
 ## Actual capabilities
