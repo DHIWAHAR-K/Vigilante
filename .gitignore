@@ -58,3 +58,7 @@ extracted/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Model weights and encoder caches stay outside Git
+*.safetensors
+*.bin

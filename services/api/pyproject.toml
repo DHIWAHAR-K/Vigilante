@@ -17,6 +17,11 @@ dev = [
     "ruff>=0.9,<1",
     "types-jsonschema>=4.26.0.20261220",
 ]
+ranking = [
+    "safetensors>=0.5,<1",
+    "torch>=2.6,<3",
+    "transformers>=4.48,<6",
+]
 
 [build-system]
 requires = ["hatchling"]
