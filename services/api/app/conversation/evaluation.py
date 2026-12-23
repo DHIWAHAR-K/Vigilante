@@ -56,6 +56,8 @@ FIXTURE_MANIFEST = REPO_ROOT / "tests/fixtures/retrieval/corpus/manifest.json"
 DATA_ROOT = REPO_ROOT / "data" / "conversation"
 E2E_REPORT = DATA_ROOT / "reports" / "e2e-evaluation.json"
 E2E_TRACES = DATA_ROOT / "reports" / "e2e-traces.json"
+E2E_REPORT_DEV = DATA_ROOT / "reports" / "e2e-evaluation-dev.json"
+E2E_TRACES_DEV = DATA_ROOT / "reports" / "e2e-traces-dev.json"
 
 EXPECTED_CLASS_COUNTS = {
     "direct": 15,
@@ -209,6 +211,8 @@ def run_e2e(
     device_record: dict[str, Any] | None = None,
     mode: str = "real",
     verifier_temperature: float = 1.0,
+    report_path: Path | None = None,
+    traces_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run the frozen 50-turn suite; every turn is accounted for."""
     turns = load_turns()
@@ -434,8 +438,8 @@ def run_e2e(
             "human review; unknowns are not passes."
         ),
     }
-    write_json(E2E_REPORT, report)
-    write_json(E2E_TRACES, traces)
+    write_json(report_path or E2E_REPORT, report)
+    write_json(traces_path or E2E_TRACES, traces)
     return report
 
 
@@ -500,6 +504,8 @@ def development_e2e() -> dict[str, Any]:
         policy,
         mode="development (synthetic adapters, harness check only)",
         device_record={"method": "offline development run; no model"},
+        report_path=E2E_REPORT_DEV,
+        traces_path=E2E_TRACES_DEV,
     )
 
 
@@ -585,7 +591,9 @@ def real_e2e(device: str = "auto") -> dict[str, Any]:
 
 __all__ = [
     "E2E_REPORT",
+    "E2E_REPORT_DEV",
     "E2E_TRACES",
+    "E2E_TRACES_DEV",
     "conversation_policy_from_env",
     "development_e2e",
     "load_turns",
