@@ -39,7 +39,10 @@ SYSTEM_PROMPT = (
     '{"claims": []}.'
 )
 
-MAX_NEW_TOKENS = 384
+# Greedy decoding stays bounded but leaves room for the full five-claim JSON
+# object: observed outputs vary between roughly 245 and more than 384 tokens
+# across runs on MPS, and a cap that truncates mid-JSON fails the strict parse.
+MAX_NEW_TOKENS = 512
 
 
 class LocalGenerator:

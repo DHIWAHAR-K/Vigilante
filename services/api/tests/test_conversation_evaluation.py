@@ -9,6 +9,7 @@ import pytest
 
 from app.conversation import CONVERSATION_POLICY_VERSION, ConversationError
 from app.conversation.evaluation import (
+    E2E_TRACES,
     EXPECTED_CLASS_COUNTS,
     conversation_policy_from_env,
     development_e2e,
@@ -105,3 +106,18 @@ def test_real_mode_policy_prefers_an_adopted_record(
     assert policy.threshold == 0.7
     assert policy.selection.max_window_sentences == 2
     assert mode == "real (adopted conversation policy)"
+
+
+def test_traces_attribute_the_scored_turns_draft_not_the_setups() -> None:
+    """The captured draft must belong to the scored question, not its setup."""
+    development_e2e()
+    traces = json.loads(E2E_TRACES.read_text(encoding="utf-8"))
+    assert len(traces) == 50
+    for trace in traces:
+        if trace["class"] == "outage":
+            continue
+        draft = trace["draft"]
+        if draft is None:
+            # A generation failure is accounted for by the event stream.
+            continue
+        assert draft["question"] == trace["question"], trace["id"]

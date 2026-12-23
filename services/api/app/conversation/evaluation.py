@@ -247,18 +247,23 @@ def run_e2e(
         session_id: str | None = None
         second_topic = None
 
-        mark = len(capture.saved)
+        setup_mark = len(capture.saved)
+        mark = setup_mark
         if fault is None:
             for setup in turn.get("setup", []):
                 events, _ = asyncio.run(
                     _run_turn(runtime, index, corpus, setup["question"], session_id)
                 )
                 session_id = events[0]["session_id"] if events else None
+            # The scored question comes next; its draft is the one attributed.
+            mark = len(capture.saved)
             if expected.get("second_session_topic"):
                 second_topic = expected["second_session_topic"]
                 other, _ = asyncio.run(_run_turn(runtime, index, corpus, second_topic, None))
                 other_session = other[0]["session_id"] if other else None
-                # The scored question must not resolve from the second session.
+                # The scored question must not resolve from the second session;
+                # its draft is captured after the other session's turn.
+                mark = len(capture.saved)
                 events, times = asyncio.run(
                     _run_turn(runtime, index, corpus, turn["question"], session_id)
                 )
@@ -293,6 +298,7 @@ def run_e2e(
         turn_durations.append(duration)
         stage_durations.extend(_stage_times(events, times).values())
         terminal = events[-1] if events else None
+        setup_drafts = capture.saved[setup_mark:mark]
         draft = capture.saved[mark] if mark < len(capture.saved) else None
 
         trace: dict[str, Any] = {
@@ -300,6 +306,7 @@ def run_e2e(
             "class": turn_class,
             "question": turn["question"],
             "events": events,
+            "setup_drafts": setup_drafts,
             "draft": draft,
             "turn_seconds": round(duration, 4),
         }
