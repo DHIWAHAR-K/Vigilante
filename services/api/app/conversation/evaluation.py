@@ -20,6 +20,7 @@ Every turn is accounted for, with no silent exclusions.
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from collections import Counter
 from collections.abc import Sequence
@@ -28,10 +29,16 @@ from typing import Any
 
 from app.conversation import ConversationError
 from app.conversation.aggregation import SelectionPolicy
+from app.conversation.experiment import VERIFIER_ADOPTION_ENV
 from app.conversation.generation import Draft, EvidenceContext, FakeGenerator
 from app.conversation.service import (
+    ADOPTION_ENV as CONVERSATION_ADOPTION_ENV,
+)
+from app.conversation.service import (
+    MODEL_ENV,
     AdoptedConversationPolicy,
     ConversationRuntime,
+    load_conversation_adoption,
 )
 from app.conversation.sessions import SessionStore
 from app.conversation.transport import parse_request
@@ -201,6 +208,7 @@ def run_e2e(
     *,
     device_record: dict[str, Any] | None = None,
     mode: str = "real",
+    verifier_temperature: float = 1.0,
 ) -> dict[str, Any]:
     """Run the frozen 50-turn suite; every turn is accounted for."""
     turns = load_turns()
@@ -212,6 +220,7 @@ def run_e2e(
         policy=policy,
         deadline_seconds=90.0,
         store=SessionStore(ttl_seconds=3600.0, max_turns=12),
+        verifier_temperature=verifier_temperature,
     )
 
     traces: list[dict[str, Any]] = []
@@ -373,6 +382,7 @@ def run_e2e(
         "suite_sha256": _file_digest(TURNS_PATH),
         "generator_version": capture.version,
         "verifier_version": getattr(verifier, "version", "unknown"),
+        "verifier_temperature": verifier_temperature,
         "policy": policy.selection.to_record(),
         "threshold": policy.threshold,
         "counts": {
@@ -486,10 +496,92 @@ def development_e2e() -> dict[str, Any]:
     )
 
 
+def _device_record(device: str) -> dict[str, Any]:
+    """Best-effort device and version record; optional dependencies may be absent."""
+    try:
+        from app.conversation.experiment import _environment_record
+
+        return _environment_record(device)
+    except Exception:
+        return {"method": "optional dependencies not installed; device not recorded"}
+
+
+def conversation_policy_from_env() -> tuple[AdoptedConversationPolicy, str]:
+    """Resolve the conversation policy for a real run from the environment.
+
+    An adopted record (``VIGILANTE_CONVERSATION_ADOPTION``) wins. Without one
+    the frozen selection policy runs with the support gate disabled
+    (``threshold=None``): no claim is automatically approved, so every
+    answerable turn abstains. That outcome is reported honestly rather than
+    silently enabling automation.
+    """
+    adoption_path = os.environ.get(CONVERSATION_ADOPTION_ENV)
+    if adoption_path:
+        policy = load_conversation_adoption(Path(adoption_path))
+        return policy, "real (adopted conversation policy)"
+    manifest_path = DATA_ROOT / "run-manifest.json"
+    if not manifest_path.is_file():
+        raise ConversationError(
+            "no conversation adoption record and no frozen run manifest; "
+            "run make conversation-freeze first"
+        )
+    record = read_json(manifest_path)["policy"]
+    policy = AdoptedConversationPolicy(
+        SelectionPolicy(
+            max_window_sentences=int(record["max_window_sentences"]),
+            max_window_code_points=int(record["max_window_code_points"]),
+            max_candidates=int(record["max_candidates"]),
+        ),
+        None,
+    )
+    return (
+        policy,
+        "real (automatic support gate disabled: the conversation policy is not adopted)",
+    )
+
+
+def real_e2e(device: str = "auto") -> dict[str, Any]:
+    """Real local generation and Phase 05 verification over the frozen suite.
+
+    Requires the owner-configured environment: ``VIGILANTE_CONVERSATION_MODEL``
+    (the approved local model directory) and ``VIGILANTE_VERIFIER_ADOPTION``
+    (the Phase 05 adoption record, reused read-only). The conversation policy
+    comes from ``VIGILANTE_CONVERSATION_ADOPTION`` when an adopted record
+    exists; without one the frozen selection policy runs with the support gate
+    disabled, so no claim is automatically approved and every answerable turn
+    abstains. That outcome is reported honestly rather than silently enabling
+    automation.
+    """
+    model_dir = os.environ.get(MODEL_ENV)
+    if not model_dir:
+        raise ConversationError(
+            "set VIGILANTE_CONVERSATION_MODEL to the approved local model directory"
+        )
+    verifier_adoption = os.environ.get(VERIFIER_ADOPTION_ENV)
+    if not verifier_adoption:
+        raise ConversationError("set VIGILANTE_VERIFIER_ADOPTION to the Phase 05 adoption record")
+    from app.conversation.local_model import LocalGenerator
+    from app.verification.service import load_adopted
+
+    approved = load_adopted(Path(verifier_adoption), device)
+    generator = LocalGenerator(Path(model_dir))
+    policy, mode = conversation_policy_from_env()
+    return run_e2e(
+        generator,
+        approved.model,
+        policy,
+        mode=mode,
+        device_record=_device_record(device),
+        verifier_temperature=float(approved.temperature),
+    )
+
+
 __all__ = [
     "E2E_REPORT",
     "E2E_TRACES",
+    "conversation_policy_from_env",
     "development_e2e",
     "load_turns",
+    "real_e2e",
     "run_e2e",
 ]

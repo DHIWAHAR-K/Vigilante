@@ -178,3 +178,20 @@ conversation-freeze:
 ## conversation-eval: the single untouched test run; refused after the lock
 conversation-eval:
 	$(CONVERSATION_RUN) eval-test --device $(DEVICE)
+
+## conversation-e2e-dev: frozen 50-turn suite with fake adapters; a harness check
+conversation-e2e-dev:
+	$(CONVERSATION_RUN) eval-e2e
+
+## conversation-e2e-real: frozen 50-turn suite with the approved local model and
+## the Phase 05 verifier; needs VIGILANTE_VERIFIER_ADOPTION and
+## VIGILANTE_CONVERSATION_MODEL (and VIGILANTE_CONVERSATION_ADOPTION when the
+## conversation policy is adopted; otherwise the support gate stays disabled).
+conversation-e2e-real:
+ifndef VIGILANTE_VERIFIER_ADOPTION
+	$(error set VIGILANTE_VERIFIER_ADOPTION to the Phase 05 adoption record)
+endif
+ifndef VIGILANTE_CONVERSATION_MODEL
+	$(error set VIGILANTE_CONVERSATION_MODEL to the approved local model directory)
+endif
+	$(CONVERSATION_RUN) eval-e2e --real --device $(DEVICE)

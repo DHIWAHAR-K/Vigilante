@@ -154,10 +154,12 @@ class ConversationRuntime:
         deadline_seconds: float = DEFAULT_DEADLINE_SECONDS,
         store: SessionStore | None = None,
         generation_executor: ThreadPoolExecutor | None = None,
+        verifier_temperature: float = 1.0,
     ) -> None:
         self._generator = generator
         self._verifier = verifier
         self._policy = policy
+        self._verifier_temperature = float(verifier_temperature)
         self._deadline = float(deadline_seconds)
         self._store = store if store is not None else SessionStore()
         self._executor = generation_executor or ThreadPoolExecutor(
@@ -442,7 +444,7 @@ class ConversationRuntime:
             grouped: list[list[Scored]] = [[] for _ in pending]
             for (claim_index, _window_index), item in zip(spans, scored, strict=True):
                 grouped[claim_index].append(item)
-            temperature = 1.0
+            temperature = self._verifier_temperature
             for (claim, _windows, passage_id), claim_scores in zip(pending, grouped, strict=True):
                 decision = aggregate(claim_scores, temperature, self._policy.threshold)
                 results.append(
@@ -495,7 +497,12 @@ def conversation_runtime_from_env() -> ConversationRuntime | None:
     verifier = _verifier_from_env()
     if verifier is None:
         return None
-    return ConversationRuntime(generator=generator, verifier=verifier, policy=policy)
+    return ConversationRuntime(
+        generator=generator,
+        verifier=verifier,
+        policy=policy,
+        verifier_temperature=_verifier_temperature_from_env(),
+    )
 
 
 def _verifier_from_env() -> Any:
@@ -506,6 +513,16 @@ def _verifier_from_env() -> Any:
     if runtime.approved is None:
         return None
     return runtime.approved.model
+
+
+def _verifier_temperature_from_env() -> float:
+    """The Phase 05 adopted softmax temperature; scoring must match adoption."""
+    from app.verification.service import VerifierRuntime
+
+    runtime = VerifierRuntime.from_env()
+    if runtime.approved is None:
+        return 1.0
+    return float(runtime.approved.temperature)
 
 
 __all__ = [

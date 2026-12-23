@@ -90,6 +90,7 @@ optimize.
 ```
 make conversation-smoke                  # offline, fake adapters, no downloads
 make conversation-e2e-dev                # frozen 50-turn suite, fake adapters
+make conversation-e2e-real               # frozen suite, real local model and verifier
 make ranking-setup                       # optional torch and transformers
 make conversation-calibrate              # real verifier, calibration split
 make conversation-freeze                  # freeze inputs and take the lock
@@ -99,7 +100,13 @@ make conversation-eval                    # the single untouched test run
 The real end-to-end run uses the local instruction model on the M3 Max
 (MPS). The model directory stays outside Git under
 `data/conversation/models/` and is pinned by revision with verified file
-hashes.
+hashes. `make conversation-e2e-real` requires `VIGILANTE_VERIFIER_ADOPTION`
+(the Phase 05 adoption record, reused read-only) and
+`VIGILANTE_CONVERSATION_MODEL` (the approved model directory). It reads
+`VIGILANTE_CONVERSATION_ADOPTION` when a conversation policy is adopted;
+without an adopted policy the frozen selection runs with the support gate
+disabled, so no claim is automatically approved and every answerable turn
+abstains until human review.
 
 ## Enabling the endpoint
 

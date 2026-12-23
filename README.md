@@ -76,7 +76,8 @@ answers are labeled unverified extracts: lexical overlap does not imply support.
   aggregation with a contradiction veto; a `/conversation` viewer, a synthetic
   `/conversation-fixture` demo, frozen long-context suites and a frozen
   50-turn end-to-end evaluation (`make conversation-smoke`,
-  `make conversation-e2e-dev`).
+  `make conversation-e2e-dev`, and `make conversation-e2e-real` for the
+  owner-approved local model run).
 
 ## Structure
 
@@ -159,7 +160,9 @@ retrieval on every answerable turn, deterministic local generation and
 independent claim rechecks over bounded sentence windows. The mode is
 separately disabled by default and serves only with an adopted aggregation
 policy. `make conversation-smoke` and `make conversation-e2e-dev` run
-offline with synthetic adapters. See `docs/conversation.md`.
+offline with synthetic adapters; `make conversation-e2e-real` runs the frozen
+suite with the approved local model and the Phase 05 verifier (the gate stays
+disabled until a policy is adopted). See `docs/conversation.md`.
 
 ## Neural ranking research (Phase 04)
 

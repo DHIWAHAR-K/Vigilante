@@ -321,3 +321,42 @@ def run_smoke_entrypoint() -> None:
 
     report = run_smoke()
     assert report["turns"]["unknown_session"] == "error"
+
+
+def test_verifier_temperature_is_the_adopted_one_not_a_default() -> None:
+    """Scoring must reuse the adopted softmax temperature, not a hardcoded 1.0."""
+    index, corpus = build_index_fixture()
+    body = b'{"schema_version":"1","question":"What is the Marisol Reef?"}'
+    strict = AdoptedConversationPolicy(
+        SelectionPolicy(max_window_sentences=3, max_window_code_points=240, max_candidates=4),
+        0.99,
+    )
+    events = asyncio.run(
+        turn_events(
+            runtime(verifier_mode="supported", policy=strict),
+            index,
+            corpus,
+            body,
+        )
+    )
+    terminal = events[-1]
+    assert terminal["type"] == "result"
+    assert terminal["result"]["status"] == "answered"
+
+    hot = AdoptedConversationPolicy(
+        SelectionPolicy(max_window_sentences=3, max_window_code_points=240, max_candidates=4),
+        0.99,
+    )
+    events = asyncio.run(
+        turn_events(
+            runtime(verifier_mode="supported", policy=hot, verifier_temperature=3.0),
+            index,
+            corpus,
+            body,
+        )
+    )
+    terminal = events[-1]
+    assert terminal["type"] == "result"
+    # The same logits at a higher temperature fall below the strict threshold,
+    # so nothing is approved and the turn abstains instead.
+    assert terminal["result"]["status"] == "abstained"
