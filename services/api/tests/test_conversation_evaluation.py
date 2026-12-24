@@ -89,15 +89,41 @@ def test_real_mode_policy_needs_a_manifest_or_adoption(
 def test_real_mode_policy_prefers_an_adopted_record(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """An adopted record is honoured only with its full evidence chain."""
+    from app.neural_ranking.settings import file_sha256, write_json
+
+    policy_record = {
+        "alignment_version": "sentence-window-1",
+        "max_window_sentences": 2,
+        "max_window_code_points": 200,
+        "max_candidates": 3,
+        "threshold": 0.7,
+        "policy_version": CONVERSATION_POLICY_VERSION,
+    }
+    write_json(tmp_path / "run-manifest.json", {"policy": policy_record})
+    digest = file_sha256(tmp_path / "run-manifest.json")
+    (tmp_path / "heldout.lock").write_text(digest + "\n", encoding="utf-8")
+    (tmp_path / "scored.lock").write_text(digest + "\n", encoding="utf-8")
+    report = {
+        "adopted": True,
+        "reasons": [],
+        "policy": policy_record,
+        "counts": {"window_policy": {"approvals": 41}},
+        "mandatory": {"approved": []},
+        "verifier": {
+            "checkpoint_revision": "r" * 64,
+            "model_version": "fake-test-only",
+            "temperature": 1.12,
+        },
+    }
+    (tmp_path / "reports").mkdir()
+    write_json(tmp_path / "reports" / "evaluation-test.json", report)
     record = {
         "adopted": True,
         "policy_version": CONVERSATION_POLICY_VERSION,
         "threshold": 0.7,
-        "policy": {
-            "max_window_sentences": 2,
-            "max_window_code_points": 200,
-            "max_candidates": 3,
-        },
+        "policy": policy_record,
+        "report_sha256": file_sha256(tmp_path / "reports" / "evaluation-test.json"),
     }
     path = tmp_path / "adoption.json"
     path.write_text(json.dumps(record), encoding="utf-8")
@@ -121,3 +147,147 @@ def test_traces_attribute_the_scored_turns_draft_not_the_setups() -> None:
             # A generation failure is accounted for by the event stream.
             continue
         assert draft["question"] == trace["question"], trace["id"]
+
+
+def _accounting_turn(
+    turn_id: str,
+    turn_class: str = "direct",
+    *,
+    answerable: bool = True,
+    facts: tuple[str, ...] = (),
+    acceptable: tuple[str, ...] = (),
+    clarification: bool = False,
+    abstain: bool = False,
+    fault: str | None = None,
+) -> dict[str, object]:
+    return {
+        "id": turn_id,
+        "class": turn_class,
+        "setup": [],
+        "question": f"question for {turn_id}",
+        "expected": {
+            "answerable": answerable,
+            "facts": list(facts),
+            "acceptable_sources": list(acceptable),
+            "clarification": clarification,
+            "abstain": abstain,
+            "fault": fault,
+        },
+    }
+
+
+def _answered_result(*claim_texts: str) -> dict[str, object]:
+    return {
+        "status": "answered",
+        "answer_claims": [
+            {"claim_id": f"c{index}", "text": text, "citation": 1}
+            for index, text in enumerate(claim_texts)
+        ],
+        "citations": [],
+    }
+
+
+def _abstained_result() -> dict[str, object]:
+    return {"status": "abstained", "answer_claims": [], "citations": []}
+
+
+def test_wrong_answer_with_valid_source_is_not_correctness_or_support() -> None:
+    """A well-cited wrong answer never counts as correctness or support."""
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", facts=("opened in 1998",))]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "answered", _answered_result("The observatory closed in 2005."))
+    metrics = accounting.metrics()
+    assert metrics["answer_correctness"] == "N/A (human review pending)"
+    assert metrics["approved_claim_support_precision"] == "N/A (human review pending)"
+    assert metrics["supported_reference_fact_recall"] == "N/A (human review pending)"
+    assert metrics["reference_fact_coverage"] == "0/1"
+    assert metrics["claims_without_expected_fact"] == ["t1:The observatory closed in 2005."]
+
+
+def test_unexpected_abstention_is_not_a_false_approval() -> None:
+    """Abstention on an answerable turn is its own disposition, and the
+    reference facts stay in the denominator as omissions."""
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", facts=("fact one", "fact two"))]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "abstained", _abstained_result())
+    metrics = accounting.metrics()
+    assert metrics["unexpected_abstentions"] == ["t1"]
+    assert "false_approvals" not in metrics
+    assert metrics["reference_fact_coverage"] == "0/2"
+    assert metrics["answer_coverage"] == 0.0
+
+
+def test_zero_output_keeps_the_denominator() -> None:
+    """A turn that produced no claims still owns its expected facts."""
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", facts=("fact one",))]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "abstained", _abstained_result())
+    assert accounting.metrics()["reference_fact_coverage"] == "0/1"
+    assert accounting.counts()["dispositions"] == {"abstained": 1}
+
+
+def test_mixed_support_counts_each_fact_and_each_claim() -> None:
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", facts=("alpha", "beta"))]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "answered", _answered_result("covers alpha", "unrelated"))
+    metrics = accounting.metrics()
+    assert metrics["reference_fact_coverage"] == "1/2"
+    assert metrics["approved_claim_count"] == 2
+    assert metrics["claims_without_expected_fact"] == ["t1:unrelated"]
+
+
+def test_failed_answerable_turn_stays_in_its_class_denominator() -> None:
+    """A transport failure (for example E_GENERATION_FAILED) remains visible
+    in its intended class instead of vanishing from the quality counts."""
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", turn_class="topic_switch", facts=("alpha",))]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "transport_failure", None)
+    assert accounting.counts()["by_class"]["topic_switch"] == {"transport_failure": 1}
+    assert accounting.metrics()["transport_failures"] == ["t1"]
+    assert accounting.metrics()["reference_fact_coverage"] == "0/1"
+    assert accounting.counts()["answerable"] == 1
+
+
+def test_expected_abstention_is_not_flagged_and_answer_is() -> None:
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", answerable=False, abstain=True)]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "abstained", _abstained_result())
+    assert accounting.metrics()["unexpected_abstentions"] == []
+    accounting.record(turns[0], "answered", _answered_result("claim"))
+    assert accounting.metrics()["unexpected_answers"] == ["t1"]
+
+
+def test_outage_class_is_scored_separately_from_quality() -> None:
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("o1", turn_class="outage", answerable=False, fault="generator")]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "outage_passed", None)
+    assert accounting.metrics()["outage_failures"] == []
+    assert accounting.counts()["dispositions"] == {"outage_passed": 1}
+    assert accounting.facts_total == 0
+
+
+def test_citation_metrics_count_acceptable_evidence_not_support() -> None:
+    from app.conversation.evaluation import _Accounting
+
+    turns = [_accounting_turn("t1", facts=("alpha",), acceptable=("syn-a", "syn-b"))]
+    accounting = _Accounting(turns)
+    accounting.record(turns[0], "answered", _answered_result("alpha fact"))
+    accounting.record_citations(turns[0], {"syn-a", "syn-c"}, {"syn-a", "syn-b"})
+    metrics = accounting.metrics()
+    assert metrics["citation_precision"] == "1/2"
+    assert metrics["citation_recall"] == "1/2"
+    assert metrics["approved_claim_support_precision"] == "N/A (human review pending)"

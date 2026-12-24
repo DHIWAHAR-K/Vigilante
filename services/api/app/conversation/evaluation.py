@@ -203,6 +203,150 @@ def _fact_matches(fact: str, claim_texts: list[str]) -> bool:
     return any(fact.casefold() in text.casefold() for text in claim_texts)
 
 
+class _Accounting:
+    """End-to-end accounting with denominators fixed before any output.
+
+    Corrections r01, finding 2: expected denominators are defined from the
+    frozen suite before a single turn is processed, so omissions (abstained,
+    failed or interrupted answerable turns) stay visible in coverage instead
+    of shrinking the denominator. Transport failures, clarifications,
+    abstentions, answered turns and outage behaviour are separate dispositions;
+    nothing is counted as a false approval without a paired human judgment, and
+    correctness or support precision without human labels is reported as
+    not available rather than guessed from substring or source membership.
+    """
+
+    def __init__(self, turns: Sequence[dict[str, Any]]) -> None:
+        self._turns = list(turns)
+        self.facts_total = 0
+        self.acceptable_total = 0
+        self.answerable_total = 0
+        for turn in self._turns:
+            if turn["expected"].get("fault") is not None:
+                continue
+            if turn["expected"].get("answerable"):
+                self.answerable_total += 1
+                self.facts_total += len(turn["expected"].get("facts", []))
+            self.acceptable_total += len(turn["expected"].get("acceptable_sources", []))
+        self.dispositions: Counter[str] = Counter()
+        self.by_class: dict[str, Counter[str]] = {}
+        self.facts_matched = 0
+        self.answered = 0
+        self.approved_total = 0
+        self.approved_covered = 0
+        self.citations_total = 0
+        self.citations_acceptable = 0
+        self.acceptable_cited = 0
+        self.unexpected_abstentions: list[str] = []
+        self.unexpected_clarifications: list[str] = []
+        self.unexpected_answers: list[str] = []
+        self.claims_without_expected_fact: list[str] = []
+        self.forbidden_hits: list[str] = []
+        self.ungrounded: list[str] = []
+        self.transport_failures: list[str] = []
+        self.outage_failures: list[str] = []
+        self.isolation_failures: list[str] = []
+
+    def record(self, turn: dict[str, Any], disposition: str, result: dict[str, Any] | None) -> None:
+        """Account one executed turn under exactly one disposition."""
+        turn_id = turn["id"]
+        expected = turn["expected"]
+        self.dispositions[disposition] += 1
+        self.by_class.setdefault(turn["class"], Counter())[disposition] += 1
+        if disposition == "outage_passed" or disposition == "outage_failed":
+            if disposition == "outage_failed":
+                self.outage_failures.append(turn_id)
+            return
+        if disposition == "transport_failure":
+            # A failed answerable turn stays in its class denominator: its
+            # reference facts are already counted and none of them are covered.
+            self.transport_failures.append(turn_id)
+            return
+        if disposition == "clarification":
+            if not expected.get("clarification"):
+                self.unexpected_clarifications.append(turn_id)
+            return
+        if disposition == "abstained":
+            if expected.get("answerable"):
+                self.unexpected_abstentions.append(turn_id)
+            return
+        if disposition != "answered" or result is None:
+            return
+        if expected.get("clarification") or expected.get("abstain"):
+            self.unexpected_answers.append(turn_id)
+        self.answered += 1
+        claim_texts = [claim["text"] for claim in result["answer_claims"]]
+        facts = expected.get("facts", [])
+        for fact in facts:
+            if _fact_matches(fact, claim_texts):
+                self.facts_matched += 1
+        for text in claim_texts:
+            self.approved_total += 1
+            if any(_fact_matches(fact, [text]) for fact in facts):
+                self.approved_covered += 1
+            else:
+                self.claims_without_expected_fact.append(f"{turn_id}:{text[:60]}")
+        for phrase in expected.get("forbidden_phrases", []):
+            if any(phrase.casefold() in text.casefold() for text in claim_texts):
+                self.forbidden_hits.append(f"{turn_id}:{phrase}")
+
+    def record_citations(
+        self,
+        turn: dict[str, Any],
+        cited_sources: set[str],
+        acceptable: set[str],
+    ) -> None:
+        """Citation quality for one answered turn (acceptable evidence, not support)."""
+        self.citations_total += len(cited_sources)
+        self.citations_acceptable += sum(source in acceptable for source in cited_sources)
+        self.acceptable_cited += sum(source in cited_sources for source in acceptable)
+
+    def record_ungrounded(self, turn_id: str, claim_id: str) -> None:
+        self.ungrounded.append(f"{turn_id}:{claim_id}")
+
+    def counts(self) -> dict[str, Any]:
+        return {
+            "turns": len(self._turns),
+            "answerable": self.answerable_total,
+            "answered": self.answered,
+            "dispositions": dict(self.dispositions),
+            "by_class": {name: dict(counter) for name, counter in self.by_class.items()},
+        }
+
+    def metrics(self) -> dict[str, Any]:
+        return {
+            "answer_coverage": (
+                round(self.answered / self.answerable_total, 4) if self.answerable_total else None
+            ),
+            "answer_correctness": "N/A (human review pending)",
+            "approved_claim_support_precision": "N/A (human review pending)",
+            "approved_claim_count": self.approved_total,
+            "supported_reference_fact_recall": "N/A (human review pending)",
+            "reference_fact_coverage": (
+                f"{self.facts_matched}/{self.facts_total}" if self.facts_total else "0/0"
+            ),
+            "citation_precision": (
+                f"{self.citations_acceptable}/{self.citations_total}"
+                if self.citations_total
+                else "0/0"
+            ),
+            "citation_recall": (
+                f"{self.acceptable_cited}/{self.acceptable_total}"
+                if self.acceptable_total
+                else "0/0"
+            ),
+            "unexpected_abstentions": self.unexpected_abstentions,
+            "unexpected_clarifications": self.unexpected_clarifications,
+            "unexpected_answers": self.unexpected_answers,
+            "claims_without_expected_fact": self.claims_without_expected_fact,
+            "forbidden_phrase_hits": self.forbidden_hits,
+            "ungrounded_approved_claims": self.ungrounded,
+            "transport_failures": self.transport_failures,
+            "outage_failures": self.outage_failures,
+            "isolation_failures": self.isolation_failures,
+        }
+
+
 def run_e2e(
     generator: Any,
     verifier: Any,
@@ -228,20 +372,9 @@ def run_e2e(
     )
 
     traces: list[dict[str, Any]] = []
-    answered = coverage_denominator = 0
-    approved_total = approved_matching = 0
-    facts_total = facts_matched = 0
-    citations_total = citations_acceptable = 0
-    acceptable_total = acceptable_cited = 0
-    false_approvals: list[str] = []
-    forbidden_hits: list[str] = []
-    ungrounded: list[str] = []
-    abstentions: Counter[str] = Counter()
-    clarifications: Counter[str] = Counter()
+    accounting = _Accounting(turns)
     stage_durations: list[float] = []
     turn_durations: list[float] = []
-    outage_failures: list[str] = []
-    isolation_failures: list[str] = []
 
     for turn in turns:
         began = time.monotonic()
@@ -273,7 +406,7 @@ def run_e2e(
                 )
                 # The other session stays separate.
                 if other_session == session_id:
-                    isolation_failures.append(turn["id"])
+                    accounting.isolation_failures.append(turn["id"])
             else:
                 events, times = asyncio.run(
                     _run_turn(runtime, index, corpus, turn["question"], session_id)
@@ -305,6 +438,23 @@ def run_e2e(
         setup_drafts = capture.saved[setup_mark:mark]
         draft = capture.saved[mark] if mark < len(capture.saved) else None
 
+        result: dict[str, Any] | None
+        if fault == "disconnect":
+            # The client stopped reading: passing means nothing was exposed.
+            leaked = any(event["type"] == "result" for event in events)
+            disposition = "outage_failed" if leaked else "outage_passed"
+            result = None
+        elif fault is not None:
+            ok = terminal is not None and terminal["type"] == "error"
+            disposition = "outage_passed" if ok else "outage_failed"
+            result = None
+        else:
+            disposition = _disposition(terminal)
+            if terminal is not None and disposition == "answered":
+                result = terminal["result"]
+            else:
+                result = None
+
         trace: dict[str, Any] = {
             "id": turn["id"],
             "class": turn_class,
@@ -313,79 +463,38 @@ def run_e2e(
             "setup_drafts": setup_drafts,
             "draft": draft,
             "turn_seconds": round(duration, 4),
+            "disposition": disposition,
+            "expected": {
+                key: expected.get(key)
+                for key in (
+                    "answerable",
+                    "facts",
+                    "acceptable_sources",
+                    "clarification",
+                    "abstain",
+                    "fault",
+                    "second_session_topic",
+                )
+            },
         }
         traces.append(trace)
+        accounting.record(turn, disposition, result)
 
-        if fault == "disconnect":
-            leaked = any(event["type"] == "result" for event in events)
-            if leaked:
-                outage_failures.append(turn["id"])
+        if disposition != "answered" or result is None:
             continue
-        if fault is not None:
-            ok = terminal is not None and terminal["type"] == "error"
-            if not ok:
-                outage_failures.append(turn["id"])
-            continue
-
-        if terminal is None or terminal["type"] != "result":
-            outage_failures.append(turn["id"])
-            continue
-        result = terminal["result"]
-        if expected.get("answerable"):
-            coverage_denominator += 1
-
-        if result["status"] == "clarification_requested":
-            clarifications[turn_class] += 1
-            if not expected.get("clarification"):
-                false_approvals.append(f"{turn['id']}:unexpected_clarification")
-            continue
-
-        if result["status"] == "abstained":
-            abstentions[turn_class] += 1
-            if expected.get("answerable"):
-                false_approvals.append(f"{turn['id']}:unexpected_abstention")
-            continue
-
-        if expected.get("clarification") or expected.get("abstain"):
-            false_approvals.append(f"{turn['id']}:unexpected_answer")
-            continue
-
-        answered += 1
-        claim_texts = [claim["text"] for claim in result["answer_claims"]]
-        facts = expected.get("facts", [])
-        for fact in facts:
-            facts_total += 1
-            if _fact_matches(fact, claim_texts):
-                facts_matched += 1
-        for text in claim_texts:
-            approved_total += 1
-            if any(_fact_matches(fact, [text]) for fact in facts):
-                approved_matching += 1
-            else:
-                false_approvals.append(f"{turn['id']}:unmatched_claim:{text[:60]}")
-        for phrase in expected.get("forbidden_phrases", []):
-            if any(phrase.casefold() in text.casefold() for text in claim_texts):
-                forbidden_hits.append(f"{turn['id']}:{phrase}")
         cited_ids = [citation["passage_id"] for citation in result["citations"]]
         cited_sources = _sources_of(index, cited_ids)
         acceptable = set(expected.get("acceptable_sources", []))
-        for source in cited_sources:
-            citations_total += 1
-            if source in acceptable:
-                citations_acceptable += 1
-        for source in acceptable:
-            acceptable_total += 1
-            if source in cited_sources:
-                acceptable_cited += 1
+        accounting.record_citations(turn, cited_sources, acceptable)
         by_number = {c["number"]: c for c in result["citations"]}
         for claim in result["answer_claims"]:
             citation = by_number.get(claim["citation"])
             if citation is None:
-                ungrounded.append(f"{turn['id']}:{claim['claim_id']}:no_citation")
+                accounting.record_ungrounded(turn["id"], f"{claim['claim_id']}:no_citation")
                 continue
             passage = index.passages.get(citation["passage_id"])
             if passage is not None and claim["text"].strip() not in passage["text"]:
-                ungrounded.append(f"{turn['id']}:{claim['claim_id']}")
+                accounting.record_ungrounded(turn["id"], claim["claim_id"])
 
     report = {
         "mode": mode,
@@ -396,35 +505,8 @@ def run_e2e(
         "verifier_temperature": verifier_temperature,
         "policy": policy.selection.to_record(),
         "threshold": policy.threshold,
-        "counts": {
-            "turns": len(turns),
-            "answered": answered,
-            "answerable": coverage_denominator,
-            "abstentions": dict(abstentions),
-            "clarifications": dict(clarifications),
-        },
-        "metrics": {
-            "answer_correctness": (
-                round(answered / coverage_denominator, 4) if coverage_denominator else None
-            ),
-            "approved_claim_support_precision": (
-                f"{approved_matching}/{approved_total}" if approved_total else "0/0"
-            ),
-            "supported_reference_fact_recall": (
-                f"{facts_matched}/{facts_total}" if facts_total else "0/0"
-            ),
-            "citation_precision": (
-                f"{citations_acceptable}/{citations_total}" if citations_total else "0/0"
-            ),
-            "citation_recall": (
-                f"{acceptable_cited}/{acceptable_total}" if acceptable_total else "0/0"
-            ),
-            "false_approvals": false_approvals,
-            "forbidden_phrase_hits": forbidden_hits,
-            "ungrounded_approved_claims": ungrounded,
-            "outage_failures": outage_failures,
-            "isolation_failures": isolation_failures,
-        },
+        "counts": accounting.counts(),
+        "metrics": accounting.metrics(),
         "timing": {
             "turn_seconds_p50": _percentile(turn_durations, 50),
             "turn_seconds_p95": _percentile(turn_durations, 95),
@@ -434,13 +516,26 @@ def run_e2e(
         "device": device_record or {"method": "not recorded"},
         "note": (
             "Outage cases are synthetic failure tests and are scored separately "
-            "from real quality results. Answer correctness and support require "
-            "human review; unknowns are not passes."
+            "from real quality results. Answer correctness and claim support "
+            "require paired human judgment and are reported as not available "
+            "until then; coverage metrics are automated proxies, not support."
         ),
     }
     write_json(report_path or E2E_REPORT, report)
     write_json(traces_path or E2E_TRACES, traces)
     return report
+
+
+def _disposition(terminal: dict[str, Any] | None) -> str:
+    """The one disposition of a healthy-run turn, decided before any accounting."""
+    if terminal is None or terminal["type"] != "result":
+        return "transport_failure"
+    status = terminal["result"]["status"]
+    if status == "clarification_requested":
+        return "clarification"
+    if status == "abstained":
+        return "abstained"
+    return "answered"
 
 
 def _faulty_runtime(
