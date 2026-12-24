@@ -77,7 +77,12 @@ answers are labeled unverified extracts: lexical overlap does not imply support.
   `/conversation-fixture` demo, frozen long-context suites and a frozen
   50-turn end-to-end evaluation (`make conversation-smoke`,
   `make conversation-e2e-dev`, and `make conversation-e2e-real` for the
-  owner-approved local model run).
+  owner-approved local model run). Corrections r01 keep the baselines
+  measured and out of deployable selection, correct the end-to-end
+  accounting (coverage separate from human-judged correctness), require the
+  full serving evidence chain before the endpoint can enable, and add the
+  offline human review packet (`python -m app.conversation.cli
+  review-packet`); see `docs/conversation-corrections-r01.md`.
 
 ## Structure
 

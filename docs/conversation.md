@@ -110,7 +110,13 @@ abstains until human review.
 
 ## Enabling the endpoint
 
-Only after the aggregation policy is adopted:
+Only after the aggregation policy is adopted. Serving requires the complete
+evidence chain to agree (corrections r01): the adoption record, the frozen
+run manifest, both single-use locks, the passing test report, the exact
+finite threshold, the matching selection settings, the gate counts, the
+mandatory-control outcome and the verifier identity and temperature. The
+runtime resolves the one Phase 05 approved verifier and reuses it; anything
+missing, stale or mismatched fails closed:
 
 ```
 cd services/api
@@ -125,6 +131,19 @@ uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-l
 
 Without any of these the endpoint returns `503` and the extractive surface is
 unchanged. There is no global default switch. To roll back, unset the flag.
+
+## Human review packet
+
+`python -m app.conversation.cli review-packet` builds the offline human
+review packet from saved outputs only: the frozen turn identities, the saved
+drafts, the citation-to-passage mapping with exact cited evidence, the
+terminal decisions and missing-data flags. Every turn ID maps to exactly one
+disposition. Answer correctness and claim support need paired human judgment;
+no automated proxy labels are used, and a disabled gate cannot measure an
+enabled-policy effect. When the traces are missing the packet is still
+written with every turn marked blocked and the missing inputs requested.
+Historical results are labelled accurately in
+`docs/conversation-corrections-r01.md`.
 
 ## Limitations
 
