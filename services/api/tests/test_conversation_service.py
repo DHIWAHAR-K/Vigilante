@@ -291,8 +291,16 @@ def test_composite_claims_are_withheld() -> None:
 
 
 def _write_valid_conversation_adoption(root: Path) -> Path:
-    """A synthetic test-only adoption control with the complete evidence chain."""
+    """A synthetic test-only adoption control with the complete evidence chain.
+
+    Corrections r02: the gate-positive fixture carries a complete, internally
+    consistent set of gate counts, a measured full-passage baseline that the
+    window recall strictly beats, the mandatory set total recomputed from the
+    frozen suite, and one threshold reconciled across the adoption record,
+    the nested policy, the report and the manifest.
+    """
     from app.conversation import CONVERSATION_POLICY_VERSION
+    from app.conversation.longcontext import LONGCONTEXT_DIR, load_cases
     from app.neural_ranking.settings import file_sha256, write_json
 
     policy = {
@@ -303,16 +311,58 @@ def _write_valid_conversation_adoption(root: Path) -> Path:
         "threshold": 0.52,
         "policy_version": CONVERSATION_POLICY_VERSION,
     }
-    write_json(root / "run-manifest.json", {"policy": policy})
+    inputs = {
+        "settings_sha256": file_sha256(LONGCONTEXT_DIR.parent / "settings.json"),
+        "calibration_sha256": file_sha256(LONGCONTEXT_DIR / "calibration.json"),
+        "test_sha256": file_sha256(LONGCONTEXT_DIR / "test.json"),
+        "checkpoint_path": "/synthetic/test-only/checkpoint",
+        "checkpoint_sha256": "c" * 64,
+    }
+    write_json(root / "calibration-report.json", {"chosen": {"policy": policy}})
+    manifest = {
+        "policy_version": CONVERSATION_POLICY_VERSION,
+        "policy": policy,
+        "comparators": {
+            "full_passage": {"available": True, "threshold": 0.5, "supported_recall": 0.75},
+            "single_sentence": {"available": True, "threshold": 0.5, "supported_recall": 0.7},
+        },
+        "inputs": inputs,
+        "calibration_report_sha256": file_sha256(root / "calibration-report.json"),
+    }
+    write_json(root / "run-manifest.json", manifest)
     digest = file_sha256(root / "run-manifest.json")
     (root / "heldout.lock").write_text(digest + "\n", encoding="utf-8")
     (root / "scored.lock").write_text(digest + "\n", encoding="utf-8")
     report = {
+        "policy_version": CONVERSATION_POLICY_VERSION,
         "adopted": True,
         "reasons": [],
         "policy": policy,
-        "counts": {"window_policy": {"approvals": 41}},
-        "mandatory": {"approved": []},
+        "counts": {
+            "window_policy": {
+                "inputs": 120,
+                "gold_supported": 40,
+                "approvals": 41,
+                "true_approvals": 39,
+                "false_approvals": 2,
+                "non_supported": 80,
+                "unavailable": 0,
+            },
+            "full_passage": {
+                "inputs": 120,
+                "gold_supported": 40,
+                "approvals": 30,
+                "true_approvals": 30,
+                "false_approvals": 0,
+                "non_supported": 80,
+                "unavailable": 0,
+            },
+        },
+        "supported_recall": {"window_policy": 0.975, "full_passage": 0.75},
+        "mandatory": {
+            "total": sum(case.mandatory for case in load_cases("test")),
+            "approved": [],
+        },
         "verifier": {
             "checkpoint_revision": "r" * 64,
             "model_version": "fake-test-only",
@@ -434,6 +484,169 @@ def _rewrite_json(path: Path, mutate: Any) -> None:
     document = json.loads(path.read_text(encoding="utf-8"))
     mutate(document)
     write_json(path, document)
+
+
+def _report_path(path: Path) -> Path:
+    return path.parent / "reports" / "evaluation-test.json"
+
+
+def _mutate_report(path: Path, mutate: Any) -> None:
+    """Mutate the test report and refresh its hash so the refusal that
+    follows comes from the semantic validation, not from a stale hash."""
+    from app.neural_ranking.settings import file_sha256
+
+    _rewrite_json(_report_path(path), mutate)
+    digest = file_sha256(_report_path(path))
+    _rewrite_json(path, lambda doc: doc.update(report_sha256=digest))
+
+
+def _mutate_manifest(path: Path, mutate: Any) -> None:
+    """Mutate the manifest and refresh both locks to keep them consistent."""
+    from app.neural_ranking.settings import file_sha256
+
+    _rewrite_json(path.parent / "run-manifest.json", mutate)
+    digest = file_sha256(path.parent / "run-manifest.json")
+    (path.parent / "heldout.lock").write_text(digest + "\n", encoding="utf-8")
+    (path.parent / "scored.lock").write_text(digest + "\n", encoding="utf-8")
+
+
+def test_adoption_reconciles_one_threshold_across_the_chain(tmp_path: Path) -> None:
+    """Corrections r02, finding 1: an outer threshold that differs from the
+    nested frozen threshold must fail closed even when both are in range."""
+    path = _write_valid_conversation_adoption(tmp_path)
+    _rewrite_json(path, lambda doc: doc.update(threshold=0.6))
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+
+def test_adoption_requires_complete_and_consistent_gate_counts(tmp_path: Path) -> None:
+    """Counts containing only approvals, contradictory arithmetic, or numbers
+    below the recomputed gate targets each refuse independently."""
+    cases: list[tuple[str, Path]] = []
+
+    def fresh(name: str, mutate: Any) -> None:
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        _mutate_report(path, mutate)
+        cases.append((name, path))
+
+    fresh("counts-incomplete", lambda doc: doc["counts"].update(window_policy={"approvals": 41}))
+    fresh(
+        "counts-contradictory",
+        lambda doc: doc["counts"]["window_policy"].update(false_approvals=5),
+    )
+    fresh(
+        "counts-precision",
+        lambda doc: doc["counts"]["window_policy"].update(true_approvals=30),
+    )
+    fresh(
+        "counts-false-rate",
+        lambda doc: doc["counts"]["window_policy"].update(false_approvals=6, true_approvals=35),
+    )
+    fresh(
+        "counts-min-approvals",
+        lambda doc: doc["counts"].update(
+            window_policy={
+                "inputs": 60,
+                "gold_supported": 20,
+                "approvals": 20,
+                "true_approvals": 19,
+                "false_approvals": 1,
+                "non_supported": 40,
+                "unavailable": 0,
+            }
+        ),
+    )
+
+    assert len(cases) == 5
+    for _name, broken_path in cases:
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(broken_path)
+
+
+def test_adoption_requires_measured_comparator_evidence(tmp_path: Path) -> None:
+    """An unavailable or unbeaten full-passage baseline refuses serving."""
+    cases: list[tuple[str, Path]] = []
+
+    def fresh(name: str, mutate: Any) -> None:
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        _mutate_report(path, mutate)
+        cases.append((name, path))
+
+    fresh(
+        "comparator-unavailable",
+        lambda doc: doc["counts"].update(full_passage={"status": "comparator_unavailable"}),
+    )
+    fresh("comparator-recall-none", lambda doc: doc["supported_recall"].update(full_passage=None))
+    fresh(
+        "comparator-not-beaten",
+        lambda doc: doc["supported_recall"].update(window_policy=0.75),
+    )
+
+    assert len(cases) == 3
+    for _name, broken_path in cases:
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(broken_path)
+
+
+def test_adoption_requires_the_complete_mandatory_set(tmp_path: Path) -> None:
+    """The mandatory total must match the frozen suite's mandatory set."""
+    path = _write_valid_conversation_adoption(tmp_path / "mandatory-total")
+    _mutate_report(path, lambda doc: doc["mandatory"].update(total=3))
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+
+def test_adoption_binds_the_policy_to_frozen_inputs_and_calibration(
+    tmp_path: Path,
+) -> None:
+    """The manifest must bind to the frozen inputs and the calibration report."""
+    root = tmp_path / "calibration-missing"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    (root / "calibration-report.json").unlink()
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+    root = tmp_path / "calibration-changed"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _rewrite_json(root / "calibration-report.json", lambda doc: doc.update(changed=True))
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+    root = tmp_path / "inputs-drifted"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_manifest(
+        path,
+        lambda doc: doc["inputs"].update(settings_sha256="0" * 64),
+    )
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+
+def test_adoption_rejects_version_mismatch_in_the_frozen_run(tmp_path: Path) -> None:
+    """Report and manifest policy versions must match the current version."""
+    root = tmp_path / "report-version"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_report(path, lambda doc: doc.update(policy_version="conversation-policy-0"))
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+    root = tmp_path / "manifest-version"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_manifest(
+        path,
+        lambda doc: doc.update(policy_version="conversation-policy-0"),
+    )
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
 
 
 class _ApprovedDouble:

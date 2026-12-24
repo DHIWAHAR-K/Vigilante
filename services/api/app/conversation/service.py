@@ -59,6 +59,7 @@ from app.conversation.transport import (
 )
 from app.neural_ranking.settings import file_sha256, read_json
 from app.retrieval.ranking import RetrievalIndex, search
+from app.verification import VerificationError
 from app.verification.pairs import Pair
 from app.verification.policy import Scored
 
@@ -91,15 +92,67 @@ class AdoptedConversationPolicy:
     required_verifier: dict[str, Any] | None = None
 
 
+def _gate_criteria() -> dict[str, Any]:
+    """The frozen gate targets the serving check recomputes independently."""
+    from app.conversation.longcontext import SETTINGS_PATH
+
+    criteria: dict[str, Any] = read_json(SETTINGS_PATH)["gate"]
+    return criteria
+
+
+def _mandatory_total() -> int:
+    """The mandatory control count the frozen test suite actually contains."""
+    from app.conversation.longcontext import load_cases
+
+    return sum(case.mandatory for case in load_cases("test"))
+
+
+_GATE_COUNT_KEYS = (
+    "inputs",
+    "gold_supported",
+    "approvals",
+    "true_approvals",
+    "false_approvals",
+    "non_supported",
+    "unavailable",
+)
+
+
+def _validate_gate_counts(counts: dict[str, Any]) -> None:
+    """Require complete, internally consistent integer gate counts."""
+    if not all(isinstance(counts.get(key), int) for key in _GATE_COUNT_KEYS):
+        raise ConversationError("the adopted test report lacks complete gate counts")
+    if counts["false_approvals"] != counts["approvals"] - counts["true_approvals"]:
+        raise ConversationError("the adopted gate counts are contradictory")
+    if counts["non_supported"] != counts["inputs"] - counts["gold_supported"]:
+        raise ConversationError("the adopted gate counts are contradictory")
+    criteria = _gate_criteria()
+    precision = counts["true_approvals"] / counts["approvals"] if counts["approvals"] else 0.0
+    if precision < float(criteria["min_support_precision"]):
+        raise ConversationError("the adopted gate counts are below the support precision target")
+    false_rate = (
+        counts["false_approvals"] / counts["non_supported"] if counts["non_supported"] else 0.0
+    )
+    if false_rate > float(criteria["max_false_approval_rate"]):
+        raise ConversationError("the adopted gate counts are above the false approval target")
+    if counts["approvals"] < int(criteria["min_approvals"]):
+        raise ConversationError("the adopted gate counts are below the minimum approvals")
+
+
 def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     """Load the adoption record only when the full serving evidence matches.
 
-    Corrections r01, finding 3: serving requires the adoption record, the
-    frozen run manifest, both single-use locks and the passing test report to
-    agree — the same selection settings, the same exact finite threshold, no
-    recorded gate failures, no approved mandatory controls, and the verifier
-    identity and temperature the frozen run used. Anything missing, stale or
-    malformed fails closed instead of serving an untested policy.
+    Corrections r01 finding 3 and r02 finding 1: serving requires the adoption
+    record, the frozen run manifest, both single-use locks, the passing test
+    report and the calibration report to agree — one finite non-null
+    threshold reconciled across the adoption record, the nested policy, the
+    report and the manifest; selection settings within their configured
+    bounds; complete and internally consistent gate counts recomputed against
+    the frozen targets; a measured full-passage baseline that the supported
+    recall strictly beats; the complete mandatory set with nothing approved;
+    the policy bound to the frozen inputs and the calibration report; and
+    the verifier identity and temperature the frozen run used. Anything
+    missing, stale, malformed or contradictory fails closed.
     """
     record = read_json(path)
     if record.get("adopted") is not True or record.get("policy_version") != (
@@ -112,11 +165,17 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     raw = record.get("policy")
     if not isinstance(raw, dict):
         raise ConversationError("the adopted policy record is malformed")
-    selection = SelectionPolicy(
-        max_window_sentences=int(raw["max_window_sentences"]),
-        max_window_code_points=int(raw["max_window_code_points"]),
-        max_candidates=int(raw["max_candidates"]),
-    )
+    # One threshold everywhere: the outer value must equal the frozen nested one.
+    if raw.get("threshold") != threshold:
+        raise ConversationError("the adopted threshold differs from the frozen policy threshold")
+    try:
+        selection = SelectionPolicy(
+            max_window_sentences=int(raw["max_window_sentences"]),
+            max_window_code_points=int(raw["max_window_code_points"]),
+            max_candidates=int(raw["max_candidates"]),
+        )
+    except (KeyError, TypeError, ValueError, VerificationError):
+        raise ConversationError("the adopted selection settings are out of bounds") from None
     expected = record.get("report_sha256")
     if not isinstance(expected, str) or not expected:
         raise ConversationError("the adoption record lacks the test report hash")
@@ -130,14 +189,43 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
         raise ConversationError("the adopted test report does not record a passing gate")
     if outcome.get("reasons"):
         raise ConversationError("the adopted test report records gate failures")
+    if outcome.get("policy_version") != CONVERSATION_POLICY_VERSION:
+        raise ConversationError("the adopted test report uses a different policy version")
     if outcome.get("policy") != raw:
         raise ConversationError("the adopted selection settings differ from the frozen run")
     counts = (outcome.get("counts") or {}).get("window_policy")
-    if not isinstance(counts, dict) or "approvals" not in counts:
+    if not isinstance(counts, dict):
         raise ConversationError("the adopted test report lacks gate counts")
-    mandatory = (outcome.get("mandatory") or {}).get("approved")
-    if not isinstance(mandatory, list) or mandatory:
+    _validate_gate_counts(counts)
+    full_counts = (outcome.get("counts") or {}).get("full_passage")
+    if not isinstance(full_counts, dict) or not isinstance(full_counts.get("approvals"), int):
+        raise ConversationError("the full-passage baseline evidence is missing or unmeasured")
+    recall = outcome.get("supported_recall")
+    if not isinstance(recall, dict):
+        raise ConversationError("the adopted test report lacks supported recall evidence")
+    window_recall = recall.get("window_policy")
+    full_recall = recall.get("full_passage")
+    if not (
+        isinstance(window_recall, float)
+        and math.isfinite(window_recall)
+        and isinstance(full_recall, float)
+        and math.isfinite(full_recall)
+    ):
+        raise ConversationError("the supported recall evidence is missing or unmeasured")
+    gain = float(_gate_criteria().get("min_supported_recall_gain_over_full_passage", 0.0))
+    if window_recall <= full_recall + gain:
+        raise ConversationError(
+            "the adopted supported recall is not above the measured full-passage baseline"
+        )
+    mandatory = outcome.get("mandatory")
+    if not isinstance(mandatory, dict):
+        raise ConversationError("the adopted test report lacks mandatory control evidence")
+    approved = mandatory.get("approved")
+    if not isinstance(approved, list) or approved:
         raise ConversationError("the adopted test report records approved mandatory controls")
+    total = mandatory.get("total")
+    if not isinstance(total, int) or total != _mandatory_total():
+        raise ConversationError("the adopted mandatory control set is incomplete")
     verifier = outcome.get("verifier")
     if (
         not isinstance(verifier, dict)
@@ -156,8 +244,28 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     if not manifest_path.is_file():
         raise ConversationError("the frozen run manifest is missing")
     manifest = read_json(manifest_path)
+    if manifest.get("policy_version") != CONVERSATION_POLICY_VERSION:
+        raise ConversationError("the frozen run manifest uses a different policy version")
     if manifest.get("policy") != raw:
         raise ConversationError("the adoption record names a different frozen policy")
+    inputs = manifest.get("inputs")
+    if not isinstance(inputs, dict):
+        raise ConversationError("the frozen run manifest lacks input identities")
+    from app.conversation.longcontext import LONGCONTEXT_DIR, SETTINGS_PATH
+
+    for key, frozen_path in (
+        ("settings_sha256", SETTINGS_PATH),
+        ("calibration_sha256", LONGCONTEXT_DIR / "calibration.json"),
+        ("test_sha256", LONGCONTEXT_DIR / "test.json"),
+    ):
+        if inputs.get(key) != file_sha256(frozen_path):
+            raise ConversationError("the frozen inputs changed after the run")
+    calibration_path = path.parent / "calibration-report.json"
+    expected_calibration = manifest.get("calibration_report_sha256")
+    if not isinstance(expected_calibration, str) or not expected_calibration:
+        raise ConversationError("the frozen run manifest lacks the calibration hash")
+    if not calibration_path.is_file() or file_sha256(calibration_path) != expected_calibration:
+        raise ConversationError("the frozen calibration evidence is missing or changed")
     digest = file_sha256(manifest_path)
     for name in ("heldout.lock", "scored.lock"):
         lock = path.parent / name

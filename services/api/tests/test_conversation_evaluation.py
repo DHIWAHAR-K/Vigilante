@@ -89,7 +89,9 @@ def test_real_mode_policy_needs_a_manifest_or_adoption(
 def test_real_mode_policy_prefers_an_adopted_record(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """An adopted record is honoured only with its full evidence chain."""
+    """An adopted record is honoured only with its full evidence chain
+    (corrections r02: complete gate-positive evidence)."""
+    from app.conversation.longcontext import LONGCONTEXT_DIR, load_cases
     from app.neural_ranking.settings import file_sha256, write_json
 
     policy_record = {
@@ -100,16 +102,57 @@ def test_real_mode_policy_prefers_an_adopted_record(
         "threshold": 0.7,
         "policy_version": CONVERSATION_POLICY_VERSION,
     }
-    write_json(tmp_path / "run-manifest.json", {"policy": policy_record})
+    write_json(tmp_path / "calibration-report.json", {"chosen": {"policy": policy_record}})
+    manifest = {
+        "policy_version": CONVERSATION_POLICY_VERSION,
+        "policy": policy_record,
+        "comparators": {
+            "full_passage": {"available": True, "threshold": 0.5, "supported_recall": 0.7},
+            "single_sentence": {"available": True, "threshold": 0.5, "supported_recall": 0.6},
+        },
+        "inputs": {
+            "settings_sha256": file_sha256(LONGCONTEXT_DIR.parent / "settings.json"),
+            "calibration_sha256": file_sha256(LONGCONTEXT_DIR / "calibration.json"),
+            "test_sha256": file_sha256(LONGCONTEXT_DIR / "test.json"),
+            "checkpoint_path": "/synthetic/test-only/checkpoint",
+            "checkpoint_sha256": "c" * 64,
+        },
+        "calibration_report_sha256": file_sha256(tmp_path / "calibration-report.json"),
+    }
+    write_json(tmp_path / "run-manifest.json", manifest)
     digest = file_sha256(tmp_path / "run-manifest.json")
     (tmp_path / "heldout.lock").write_text(digest + "\n", encoding="utf-8")
     (tmp_path / "scored.lock").write_text(digest + "\n", encoding="utf-8")
     report = {
+        "policy_version": CONVERSATION_POLICY_VERSION,
         "adopted": True,
         "reasons": [],
         "policy": policy_record,
-        "counts": {"window_policy": {"approvals": 41}},
-        "mandatory": {"approved": []},
+        "counts": {
+            "window_policy": {
+                "inputs": 120,
+                "gold_supported": 40,
+                "approvals": 41,
+                "true_approvals": 39,
+                "false_approvals": 2,
+                "non_supported": 80,
+                "unavailable": 0,
+            },
+            "full_passage": {
+                "inputs": 120,
+                "gold_supported": 40,
+                "approvals": 30,
+                "true_approvals": 30,
+                "false_approvals": 0,
+                "non_supported": 80,
+                "unavailable": 0,
+            },
+        },
+        "supported_recall": {"window_policy": 0.975, "full_passage": 0.75},
+        "mandatory": {
+            "total": sum(case.mandatory for case in load_cases("test")),
+            "approved": [],
+        },
         "verifier": {
             "checkpoint_revision": "r" * 64,
             "model_version": "fake-test-only",
