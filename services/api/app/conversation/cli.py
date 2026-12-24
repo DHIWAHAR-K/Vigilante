@@ -17,7 +17,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.conversation.cli")
     parser.add_argument(
         "command",
-        choices=("check-suites", "calibrate", "freeze", "eval-test", "eval-e2e"),
+        choices=(
+            "check-suites",
+            "calibrate",
+            "freeze",
+            "eval-test",
+            "eval-e2e",
+            "review-packet",
+        ),
     )
     parser.add_argument("--device", default="auto", choices=("auto", "mps", "cpu"))
     parser.add_argument(
@@ -55,6 +62,10 @@ def main(argv: list[str] | None = None) -> int:
                 from app.conversation.evaluation import development_e2e
 
                 report = development_e2e()
+        elif args.command == "review-packet":
+            from app.conversation.review import write_review_packet
+
+            report = write_review_packet()
         else:
             report = eval_test_command(args.device)
     except (ConversationError, OSError) as error:
