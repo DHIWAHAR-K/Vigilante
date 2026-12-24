@@ -65,6 +65,7 @@ from app.verification.policy import Scored
 ENABLED_ENV = "VIGILANTE_CONVERSATION_ENABLED"
 ADOPTION_ENV = "VIGILANTE_CONVERSATION_ADOPTION"
 MODEL_ENV = "VIGILANTE_CONVERSATION_MODEL"
+VERIFIER_ADOPTION_ENV = "VIGILANTE_VERIFIER_ADOPTION"
 
 MAX_PASSAGES = 5
 DEFAULT_DEADLINE_SECONDS = 30.0
@@ -87,20 +88,27 @@ class AdoptedConversationPolicy:
     selection: SelectionPolicy
     threshold: float | None
     policy_version: str = CONVERSATION_POLICY_VERSION
+    required_verifier: dict[str, Any] | None = None
 
 
 def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
-    """Load the adoption record written by the single frozen test run."""
+    """Load the adoption record only when the full serving evidence matches.
+
+    Corrections r01, finding 3: serving requires the adoption record, the
+    frozen run manifest, both single-use locks and the passing test report to
+    agree — the same selection settings, the same exact finite threshold, no
+    recorded gate failures, no approved mandatory controls, and the verifier
+    identity and temperature the frozen run used. Anything missing, stale or
+    malformed fails closed instead of serving an untested policy.
+    """
     record = read_json(path)
     if record.get("adopted") is not True or record.get("policy_version") != (
         CONVERSATION_POLICY_VERSION
     ):
         raise ConversationError("the conversation policy is not adopted under the current version")
     threshold = record.get("threshold")
-    if threshold is not None and not (
-        isinstance(threshold, float) and math.isfinite(threshold) and 0.5 <= threshold <= 0.99
-    ):
-        raise ConversationError("the adopted threshold is invalid")
+    if not (isinstance(threshold, float) and math.isfinite(threshold) and 0.5 <= threshold <= 0.99):
+        raise ConversationError("the adopted threshold is missing or invalid")
     raw = record.get("policy")
     if not isinstance(raw, dict):
         raise ConversationError("the adopted policy record is malformed")
@@ -109,12 +117,63 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
         max_window_code_points=int(raw["max_window_code_points"]),
         max_candidates=int(raw["max_candidates"]),
     )
-    report = path.parent / "reports" / "evaluation-test.json"
     expected = record.get("report_sha256")
-    if expected is not None and report.is_file():
-        if file_sha256(report) != expected:
-            raise ConversationError("the adopted report changed after the freeze")
-    return AdoptedConversationPolicy(selection, threshold)
+    if not isinstance(expected, str) or not expected:
+        raise ConversationError("the adoption record lacks the test report hash")
+    report = path.parent / "reports" / "evaluation-test.json"
+    if not report.is_file():
+        raise ConversationError("the adopted test report is missing")
+    if file_sha256(report) != expected:
+        raise ConversationError("the adopted report changed after the freeze")
+    outcome = read_json(report)
+    if outcome.get("adopted") is not True:
+        raise ConversationError("the adopted test report does not record a passing gate")
+    if outcome.get("reasons"):
+        raise ConversationError("the adopted test report records gate failures")
+    if outcome.get("policy") != raw:
+        raise ConversationError("the adopted selection settings differ from the frozen run")
+    counts = (outcome.get("counts") or {}).get("window_policy")
+    if not isinstance(counts, dict) or "approvals" not in counts:
+        raise ConversationError("the adopted test report lacks gate counts")
+    mandatory = (outcome.get("mandatory") or {}).get("approved")
+    if not isinstance(mandatory, list) or mandatory:
+        raise ConversationError("the adopted test report records approved mandatory controls")
+    verifier = outcome.get("verifier")
+    if (
+        not isinstance(verifier, dict)
+        or not isinstance(verifier.get("checkpoint_revision"), str)
+        or not isinstance(verifier.get("model_version"), str)
+    ):
+        raise ConversationError("the adopted test report lacks the verifier identity")
+    verifier_temperature = verifier.get("temperature")
+    if not (
+        isinstance(verifier_temperature, float)
+        and math.isfinite(verifier_temperature)
+        and verifier_temperature > 0
+    ):
+        raise ConversationError("the adopted verifier temperature is invalid")
+    manifest_path = path.parent / "run-manifest.json"
+    if not manifest_path.is_file():
+        raise ConversationError("the frozen run manifest is missing")
+    manifest = read_json(manifest_path)
+    if manifest.get("policy") != raw:
+        raise ConversationError("the adoption record names a different frozen policy")
+    digest = file_sha256(manifest_path)
+    for name in ("heldout.lock", "scored.lock"):
+        lock = path.parent / name
+        if not lock.is_file():
+            raise ConversationError(f"the {name} evidence is missing")
+        if lock.read_text(encoding="utf-8").strip() != digest:
+            raise ConversationError(f"the {name} evidence is stale")
+    return AdoptedConversationPolicy(
+        selection,
+        threshold,
+        required_verifier={
+            "checkpoint_revision": verifier["checkpoint_revision"],
+            "model_version": verifier["model_version"],
+            "temperature": verifier_temperature,
+        },
+    )
 
 
 class VerifierPort:
@@ -481,7 +540,14 @@ def local_generator_from_env() -> ClaimGenerator | None:
 
 
 def conversation_runtime_from_env() -> ConversationRuntime | None:
-    """Build the conversation runtime only when fully and explicitly enabled."""
+    """Build the conversation runtime only when fully and explicitly enabled.
+
+    Corrections r01, finding 3: the runtime resolves the single Phase 05
+    approved verifier once and reuses that instance; its identity and adopted
+    temperature must match the frozen conversation run, with no silent 1.0
+    fallback. Anything missing, stale or mismatched fails closed and the
+    conversation mode reports itself as unavailable.
+    """
     if os.environ.get(ENABLED_ENV) != "1":
         return None
     adoption = os.environ.get(ADOPTION_ENV)
@@ -494,35 +560,53 @@ def conversation_runtime_from_env() -> ConversationRuntime | None:
         policy = load_conversation_adoption(Path(adoption))
     except ConversationError:
         return None
-    verifier = _verifier_from_env()
-    if verifier is None:
+    approved = _approved_verifier()
+    if approved is None:
+        return None
+    if policy.required_verifier is not None and not _verifier_matches(
+        policy.required_verifier, approved
+    ):
         return None
     return ConversationRuntime(
         generator=generator,
-        verifier=verifier,
+        verifier=approved.model,
         policy=policy,
-        verifier_temperature=_verifier_temperature_from_env(),
+        verifier_temperature=float(approved.temperature),
     )
 
 
-def _verifier_from_env() -> Any:
-    """Reuse the Phase 05 verifier runtime read-only through its adoption."""
+def _approved_verifier() -> Any | None:
+    """The one Phase 05 approved verifier instance, or None (fail closed)."""
     from app.verification.service import VerifierRuntime
 
-    runtime = VerifierRuntime.from_env()
-    if runtime.approved is None:
+    return VerifierRuntime.from_env().approved
+
+
+def _verifier_matches(required: dict[str, Any], approved: Any) -> bool:
+    """The loaded verifier must be the one the frozen run evaluated."""
+    if getattr(approved.model, "version", None) != required.get("model_version"):
+        return False
+    try:
+        if float(approved.temperature) != float(required["temperature"]):
+            return False
+    except (TypeError, ValueError):
+        return False
+    revision = _verifier_checkpoint_revision()
+    return revision is not None and revision == required.get("checkpoint_revision")
+
+
+def _verifier_checkpoint_revision() -> str | None:
+    """Directory revision of the Phase 05 adopted checkpoint, if configured."""
+    path = os.environ.get(VERIFIER_ADOPTION_ENV)
+    if not path:
         return None
-    return runtime.approved.model
+    try:
+        from app.neural_ranking.torch_backend import directory_revision
+        from app.verification.adoption import validate_adoption
 
-
-def _verifier_temperature_from_env() -> float:
-    """The Phase 05 adopted softmax temperature; scoring must match adoption."""
-    from app.verification.service import VerifierRuntime
-
-    runtime = VerifierRuntime.from_env()
-    if runtime.approved is None:
-        return 1.0
-    return float(runtime.approved.temperature)
+        return directory_revision(validate_adoption(Path(path)).checkpoint)
+    except Exception:
+        return None
 
 
 __all__ = [

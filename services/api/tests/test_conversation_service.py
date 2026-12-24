@@ -290,30 +290,214 @@ def test_composite_claims_are_withheld() -> None:
     assert len(draft.composite_claims()) == 1
 
 
-def test_adoption_record_validation(tmp_path: Path) -> None:
-    from app.neural_ranking.settings import write_json
+def _write_valid_conversation_adoption(root: Path) -> Path:
+    """A synthetic test-only adoption control with the complete evidence chain."""
+    from app.conversation import CONVERSATION_POLICY_VERSION
+    from app.neural_ranking.settings import file_sha256, write_json
 
-    record = {
-        "adopted": True,
-        "policy_version": "conversation-policy-1",
+    policy = {
+        "alignment_version": "sentence-window-1",
+        "max_window_sentences": 3,
+        "max_window_code_points": 240,
+        "max_candidates": 4,
         "threshold": 0.52,
-        "policy": {
-            "max_window_sentences": 3,
-            "max_window_code_points": 240,
-            "max_candidates": 4,
+        "policy_version": CONVERSATION_POLICY_VERSION,
+    }
+    write_json(root / "run-manifest.json", {"policy": policy})
+    digest = file_sha256(root / "run-manifest.json")
+    (root / "heldout.lock").write_text(digest + "\n", encoding="utf-8")
+    (root / "scored.lock").write_text(digest + "\n", encoding="utf-8")
+    report = {
+        "adopted": True,
+        "reasons": [],
+        "policy": policy,
+        "counts": {"window_policy": {"approvals": 41}},
+        "mandatory": {"approved": []},
+        "verifier": {
+            "checkpoint_revision": "r" * 64,
+            "model_version": "fake-test-only",
+            "temperature": 1.12,
         },
     }
-    path = tmp_path / "adoption.json"
-    write_json(path, record)
+    (root / "reports").mkdir(exist_ok=True)
+    write_json(root / "reports" / "evaluation-test.json", report)
+    adoption = {
+        "adopted": True,
+        "policy_version": CONVERSATION_POLICY_VERSION,
+        "threshold": 0.52,
+        "policy": policy,
+        "report_sha256": file_sha256(root / "reports" / "evaluation-test.json"),
+    }
+    path = root / "adoption.json"
+    write_json(path, adoption)
+    return path
+
+
+def test_adoption_requires_the_full_evidence_chain(tmp_path: Path) -> None:
+    """The valid synthetic control loads only with every piece in place."""
+    from app.neural_ranking.settings import write_json
+
+    path = _write_valid_conversation_adoption(tmp_path)
     policy = load_conversation_adoption(path)
     assert policy.threshold == 0.52
     assert policy.selection.max_candidates == 4
-    record["adopted"] = False
-    write_json(path, record)
-    from app.conversation import ConversationError as CE
-
-    with pytest.raises(CE):
+    assert policy.required_verifier == {
+        "checkpoint_revision": "r" * 64,
+        "model_version": "fake-test-only",
+        "temperature": 1.12,
+    }
+    write_json(path, {"adopted": False})
+    with pytest.raises(ConversationError):
         load_conversation_adoption(path)
+
+
+def test_adoption_refuses_each_missing_or_stale_piece(tmp_path: Path) -> None:
+    """Every mismatch in the serving evidence chain fails closed."""
+    broken: list[tuple[str, Path]] = []
+
+    def fresh(name: str) -> Path:
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        broken.append((name, path))
+        return path
+
+    # Missing test report.
+    path = fresh("missing-report")
+    (path.parent / "reports" / "evaluation-test.json").unlink()
+
+    # A report that does not record a passing gate.
+    path = fresh("report-not-passing")
+    _rewrite_json(
+        path.parent / "reports" / "evaluation-test.json", lambda doc: doc.update(adopted=False)
+    )
+
+    # Recorded gate failures.
+    path = fresh("report-reasons")
+    _rewrite_json(
+        path.parent / "reports" / "evaluation-test.json",
+        lambda doc: doc.update(reasons=["test_support_precision"]),
+    )
+
+    # Approved mandatory controls.
+    path = fresh("mandatory")
+    _rewrite_json(
+        path.parent / "reports" / "evaluation-test.json",
+        lambda doc: doc.update(mandatory={"approved": ["lct-36-c"]}),
+    )
+
+    # Missing verifier identity.
+    path = fresh("verifier-identity")
+    _rewrite_json(
+        path.parent / "reports" / "evaluation-test.json", lambda doc: doc.update(verifier={})
+    )
+
+    # Selection settings drift between adoption record and frozen run.
+    path = fresh("policy-drift")
+    _rewrite_json(path, lambda doc: doc["policy"].update(max_candidates=8))
+
+    # Threshold missing entirely.
+    path = fresh("missing-threshold")
+    _rewrite_json(path, lambda doc: doc.pop("threshold"))
+
+    # Report hash missing from the adoption record.
+    path = fresh("missing-report-hash")
+    _rewrite_json(path, lambda doc: doc.pop("report_sha256"))
+
+    # Missing manifest.
+    path = fresh("missing-manifest")
+    (path.parent / "run-manifest.json").unlink()
+
+    # Manifest policy drift.
+    path = fresh("manifest-drift")
+    _rewrite_json(
+        path.parent / "run-manifest.json", lambda doc: doc["policy"].update(max_candidates=8)
+    )
+
+    # Missing and stale single-use locks.
+    path = fresh("missing-lock")
+    (path.parent / "heldout.lock").unlink()
+    path = fresh("stale-lock")
+    (path.parent / "scored.lock").write_text("0" * 64 + "\n", encoding="utf-8")
+
+    assert len(broken) == 12
+    for _name, broken_path in broken:
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(broken_path)
+
+
+def _rewrite_json(path: Path, mutate: Any) -> None:
+    import json
+
+    from app.neural_ranking.settings import write_json
+
+    document = json.loads(path.read_text(encoding="utf-8"))
+    mutate(document)
+    write_json(path, document)
+
+
+class _ApprovedDouble:
+    """Test double for the single Phase 05 approved verifier instance."""
+
+    def __init__(self, version: str, temperature: float) -> None:
+        class _Model:
+            pass
+
+        self.model = _Model()
+        self.model.version = version
+        self.temperature = temperature
+
+
+def test_runtime_reuses_one_matching_verifier_and_refuses_mismatches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The runtime resolves the verifier once and reconciles its identity."""
+    import app.conversation.service as service
+
+    path = _write_valid_conversation_adoption(tmp_path)
+    monkeypatch.setenv(service.ENABLED_ENV, "1")
+    monkeypatch.setenv(service.ADOPTION_ENV, str(path))
+    monkeypatch.setattr(service, "local_generator_from_env", lambda: object())
+    monkeypatch.setattr(service, "_verifier_checkpoint_revision", lambda: "r" * 64)
+
+    # A different model version than the frozen run used.
+    monkeypatch.setattr(
+        service, "_approved_verifier", lambda: _ApprovedDouble("other-version", 1.12)
+    )
+    assert service.conversation_runtime_from_env() is None
+
+    # The adopted temperature must match; there is no 1.0 fallback.
+    monkeypatch.setattr(
+        service, "_approved_verifier", lambda: _ApprovedDouble("fake-test-only", 1.0)
+    )
+    assert service.conversation_runtime_from_env() is None
+
+    # A different checkpoint revision than the frozen run evaluated.
+    monkeypatch.setattr(service, "_verifier_checkpoint_revision", lambda: "0" * 64)
+    monkeypatch.setattr(
+        service, "_approved_verifier", lambda: _ApprovedDouble("fake-test-only", 1.12)
+    )
+    assert service.conversation_runtime_from_env() is None
+
+    # The matching identity builds the runtime with that one instance.
+    monkeypatch.setattr(service, "_verifier_checkpoint_revision", lambda: "r" * 64)
+    approved = _ApprovedDouble("fake-test-only", 1.12)
+    monkeypatch.setattr(service, "_approved_verifier", lambda: approved)
+    runtime = service.conversation_runtime_from_env()
+    assert runtime is not None
+    assert runtime._verifier is approved.model
+    assert runtime._verifier_temperature == 1.12
+
+
+def test_runtime_stays_off_without_explicit_enablement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Default-off behaviour is preserved: nothing serves without the flag."""
+    import app.conversation.service as service
+
+    monkeypatch.delenv(service.ENABLED_ENV, raising=False)
+    monkeypatch.delenv(service.ADOPTION_ENV, raising=False)
+    assert service.conversation_runtime_from_env() is None
 
 
 def run_smoke_entrypoint() -> None:
