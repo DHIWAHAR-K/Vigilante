@@ -204,6 +204,84 @@ def _weak_case(case_id: str) -> bool:
     return digest[0] % 8 == 0
 
 
+def test_freeze_never_overwrites_an_existing_manifest(redirected: dict[str, Path]) -> None:
+    """Corrections r02, finding 2: a changed calibration must refuse the
+    freeze without touching the existing manifest bytes."""
+    import json as json_module
+
+    experiment.calibrate("cpu")
+    experiment.freeze()
+    before = experiment.MANIFEST.read_bytes()
+    lock_before = experiment.LOCK.read_bytes()
+    # Drift the calibration report; freeze must refuse, not overwrite.
+    report = json_module.loads(experiment.CALIBRATION_REPORT.read_text(encoding="utf-8"))
+    report["chosen"]["threshold"] = 0.9
+    experiment.CALIBRATION_REPORT.write_text(json_module.dumps(report), encoding="utf-8")
+    with pytest.raises(ConversationError):
+        experiment.freeze()
+    assert experiment.MANIFEST.read_bytes() == before
+    assert experiment.LOCK.read_bytes() == lock_before
+
+
+def test_repeated_freeze_attempts_leave_evidence_identical(
+    redirected: dict[str, Path],
+) -> None:
+    experiment.calibrate("cpu")
+    experiment.freeze()
+    before = experiment.MANIFEST.read_bytes()
+    lock_before = experiment.LOCK.read_bytes()
+    with pytest.raises(ConversationError):
+        experiment.freeze()
+    assert experiment.MANIFEST.read_bytes() == before
+    assert experiment.LOCK.read_bytes() == lock_before
+
+
+def _run_concurrently(callable_: Any) -> tuple[list[Any], list[str]]:
+    import threading
+
+    outcomes: list[Any] = []
+    errors: list[str] = []
+
+    def attempt() -> None:
+        try:
+            outcomes.append(callable_())
+        except ConversationError as error:
+            errors.append(str(error))
+
+    threads = [threading.Thread(target=attempt) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return outcomes, errors
+
+
+def test_concurrent_freeze_attempts_allow_exactly_one(
+    redirected: dict[str, Path],
+) -> None:
+    """Corrections r02, finding 2: run creation is exclusive; overlapping
+    attempts cannot both write the manifest and lock."""
+    experiment.calibrate("cpu")
+    outcomes, errors = _run_concurrently(experiment.freeze)
+    assert len(outcomes) == 1
+    assert len(errors) == 1
+    assert experiment.LOCK.read_text(encoding="utf-8").strip() == experiment.file_sha256(
+        experiment.MANIFEST
+    )
+
+
+def test_concurrent_scoring_attempts_allow_exactly_one(
+    redirected: dict[str, Path],
+) -> None:
+    """The single-use scoring claim is atomic; overlapping eval attempts
+    cannot both score the held-out split."""
+    experiment.calibrate("cpu")
+    experiment.freeze()
+    outcomes, errors = _run_concurrently(lambda: experiment.eval_test("cpu"))
+    assert len(outcomes) == 1
+    assert len(errors) == 1
+
+
 def test_second_test_run_is_refused(redirected: dict[str, Path]) -> None:
     experiment.calibrate("cpu")
     experiment.freeze()

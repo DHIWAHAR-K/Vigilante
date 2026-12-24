@@ -342,8 +342,49 @@ def _aggregation_policy(
     return AggregationPolicy(policy, threshold)
 
 
+def _exclusive_create(path: Path, content: str) -> None:
+    """Create ``path`` with ``content`` only if it does not already exist.
+
+    Corrections r02, finding 2: run creation and the single-use scoring claim
+    must be atomic and exclusive, so overlapping attempts can never both
+    proceed and existing evidence is never overwritten.
+    """
+    import os
+
+    try:
+        handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        raise ConversationError(
+            f"{path.name} already exists; refusing to overwrite existing evidence"
+        ) from None
+    try:
+        os.write(handle, content.encode("utf-8"))
+    finally:
+        os.close(handle)
+
+
+def _atomic_write_json(path: Path, document: dict[str, Any]) -> None:
+    """Write JSON via a temporary file and an atomic rename."""
+    import os
+
+    temporary = path.with_name(path.name + ".writing")
+    write_json(temporary, document)
+    os.replace(temporary, path)
+
+
 def freeze() -> dict[str, Any]:
-    """Freeze the manifest and take the single-use lock before the test run."""
+    """Freeze the manifest and take the single-use lock before the test run.
+
+    Corrections r02, finding 2: the existing manifest and both locks are
+    checked before anything is written, so a changed calibration or a
+    repeated or overlapping attempt can never overwrite prior evidence.
+    A fresh run namespace is reserved exclusively before artifacts are
+    produced, and the reservation is finalized with the manifest hash.
+    """
+    if MANIFEST.is_file():
+        raise ConversationError("a run manifest already exists; runs are never overwritten")
+    if LOCK.exists() or SCORED_LOCK.exists():
+        raise ConversationError("the held-out test run already happened; it runs once")
     if not CALIBRATION_REPORT.is_file():
         raise ConversationError("run calibrate first; no calibration report exists")
     calibration = read_json(CALIBRATION_REPORT)
@@ -364,15 +405,29 @@ def freeze() -> dict[str, Any]:
         "comparators": comparators,
         "calibration_report_sha256": file_sha256(CALIBRATION_REPORT),
     }
-    write_json(MANIFEST, manifest)
-    if LOCK.exists():
-        raise ConversationError("the held-out test run already happened; it runs once")
-    LOCK.write_text(file_sha256(MANIFEST) + "\n", encoding="utf-8")
+    # Atomically reserve the run namespace before producing artifacts.
+    _exclusive_create(LOCK, "reserved\n")
+    try:
+        _atomic_write_json(MANIFEST, manifest)
+        digest = file_sha256(MANIFEST)
+    except BaseException:
+        # Remove only our own unfinalized reservation; completed runs and
+        # their evidence are never touched.
+        if LOCK.is_file() and LOCK.read_text(encoding="utf-8") == "reserved\n":
+            LOCK.unlink()
+        raise
+    # Finalize the reservation with the manifest hash.
+    LOCK.write_text(digest + "\n", encoding="utf-8")
     return manifest
 
 
 def eval_test(device: str = "auto") -> dict[str, Any]:
-    """Score the untouched test split once under the frozen policy."""
+    """Score the untouched test split once under the frozen policy.
+
+    Corrections r02, finding 2: the single-use scoring claim is an atomic
+    exclusive create, so overlapping attempts cannot both score the
+    held-out split.
+    """
     if not LOCK.is_file() or not MANIFEST.is_file():
         raise ConversationError("freeze the run before evaluating the test split")
     manifest = read_json(MANIFEST)
@@ -383,7 +438,8 @@ def eval_test(device: str = "auto") -> dict[str, Any]:
     verifier = _verifier_policy()
     if frozen_inputs(verifier.checkpoint) != manifest["inputs"]:
         raise ConversationError("frozen inputs changed; refuse to score the test split")
-    SCORED_LOCK.write_text(file_sha256(MANIFEST) + "\n", encoding="utf-8")
+    # Atomic exclusive scoring claim before any scoring work.
+    _exclusive_create(SCORED_LOCK, file_sha256(MANIFEST) + "\n")
     record = manifest["policy"]
     policy = AggregationPolicy(
         SelectionPolicy(
