@@ -111,10 +111,13 @@ abstains until human review.
 ## Enabling the endpoint
 
 Only after the aggregation policy is adopted. Serving requires the complete
-evidence chain to agree (corrections r01): the adoption record, the frozen
-run manifest, both single-use locks, the passing test report, the exact
-finite threshold, the matching selection settings, the gate counts, the
-mandatory-control outcome and the verifier identity and temperature. The
+evidence chain to agree (corrections r01 and r02): the adoption record, the
+frozen run manifest, both single-use locks, the passing test report and the
+calibration report; one finite threshold reconciled across all of them; the
+matching selection settings within bounds; complete gate counts with
+precision, false-approval rate, minimum approvals, the measured-baseline
+recall gain and the mandatory-control set recomputed independently at load
+time; and the verifier identity and temperature. The
 runtime resolves the one Phase 05 approved verifier and reuses it; anything
 missing, stale or mismatched fails closed:
 

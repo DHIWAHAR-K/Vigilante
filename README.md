@@ -82,7 +82,10 @@ answers are labeled unverified extracts: lexical overlap does not imply support.
   accounting (coverage separate from human-judged correctness), require the
   full serving evidence chain before the endpoint can enable, and add the
   offline human review packet (`python -m app.conversation.cli
-  review-packet`); see `docs/conversation-corrections-r01.md`.
+  review-packet`); see `docs/conversation-corrections-r01.md`. Corrections
+  r02 reconcile one threshold across the whole evidence chain, recompute
+  the gate at load time, and make run creation and scoring exclusive and
+  non-destructive; see `docs/conversation-corrections-r02.md`.
 
 ## Structure
 
