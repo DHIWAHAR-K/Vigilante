@@ -71,25 +71,137 @@ def redirected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Pat
 
 
 def test_full_flow_calibrate_freeze_and_single_test(redirected: dict[str, Path]) -> None:
+    """With the default fake the full-passage baseline is infeasible, so the
+    corrected gate refuses adoption instead of comparing against a disabled
+    comparator (corrections r01, finding 1)."""
     report = experiment.calibrate("cpu")
     assert report["chosen"] is not None
     chosen = report["chosen"]
     assert chosen["threshold"] is not None
     assert chosen["gate_counts"]["false_approvals"] == 0
+    assert report["comparators"]["full_passage"]["available"] is False
     assert Path(redirected["CALIBRATION_REPORT"]).is_file()
 
     manifest = experiment.freeze()
     assert manifest["policy"] == chosen["policy"]
+    assert manifest["comparators"]["full_passage"]["available"] is False
     assert Path(redirected["LOCK"]).is_file()
+
+    outcome = experiment.eval_test("cpu")
+    assert outcome["adopted"] is False
+    assert "full_passage_baseline_unavailable" in outcome["reasons"]
+    assert outcome["counts"]["window_policy"]["false_approvals"] == 0
+    assert outcome["supported_recall"]["window_policy"] == 1.0
+    # The baseline was never measured: no zero-approval counts are reported.
+    assert outcome["counts"]["full_passage"]["status"] == "comparator_unavailable"
+    assert outcome["supported_recall"]["full_passage"] is None
+    assert outcome["mandatory"]["approved"] == []
+    assert not Path(redirected["ADOPTION"]).exists()
+
+
+def test_measured_baseline_comparison_allows_adoption(
+    redirected: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A feasible baseline is measured at its frozen threshold and adoption
+    can proceed on a genuine recall improvement (corrections r01)."""
+
+    class FeasibleBaselineModel(FakeModel):
+        """Full passage approves most gold-supported pairs; windows do better."""
+
+        def score(self, pairs: list[Pair]) -> list[Scored]:
+            results: list[Scored] = []
+            for pair in pairs:
+                if len(pair.passage) > 300:
+                    suffix = pair.pair_id.rsplit("-", 1)[-1]
+                    label = {"s": "supported", "c": "contradicted", "i": "insufficient"}[suffix]
+                    if label == "supported" and _weak_case(pair.pair_id):
+                        label = "insufficient"
+                    results.append(
+                        Scored(tuple(6.0 if other == label else 0.0 for other in LABELS))
+                    )
+                else:
+                    results.extend([super().score([pair])[0]])
+            return results
+
+    monkeypatch.setattr(experiment, "_model", lambda policy, device: FeasibleBaselineModel())
+    report = experiment.calibrate("cpu")
+    assert report["comparators"]["full_passage"]["available"] is True
+    assert report["comparators"]["full_passage"]["threshold"] is not None
+    assert report["comparators"]["full_passage"]["supported_recall"] is not None
+
+    manifest = experiment.freeze()
+    assert manifest["comparators"]["full_passage"]["threshold"] is not None
 
     outcome = experiment.eval_test("cpu")
     assert outcome["adopted"] is True
     assert outcome["reasons"] == []
-    assert outcome["counts"]["window_policy"]["false_approvals"] == 0
-    assert outcome["supported_recall"]["window_policy"] == 1.0
+    # The baseline is measured, not disabled: it approves and misses support.
+    assert outcome["counts"]["full_passage"]["approvals"] > 0
     assert outcome["supported_recall"]["full_passage"] is not None
-    assert outcome["mandatory"]["approved"] == []
+    assert (
+        outcome["supported_recall"]["full_passage"] < outcome["supported_recall"]["window_policy"]
+    )
     assert Path(redirected["ADOPTION"]).is_file()
+
+
+def test_baseline_winning_comparison_refuses_adoption(
+    redirected: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When the full-passage baseline wins, no window policy is adopted and
+    baselines never become the deployable selection (corrections r01)."""
+
+    class StrongBaselineModel(FakeModel):
+        """Full passage resolves every label; windows miss some support."""
+
+        def score(self, pairs: list[Pair]) -> list[Scored]:
+            results: list[Scored] = []
+            for pair in pairs:
+                if len(pair.passage) > 300:
+                    suffix = pair.pair_id.rsplit("-", 1)[-1]
+                    label = {"s": "supported", "c": "contradicted", "i": "insufficient"}[suffix]
+                    results.append(
+                        Scored(tuple(6.0 if other == label else 0.0 for other in LABELS))
+                    )
+                else:
+                    suffix = pair.pair_id.rsplit("-", 1)[-1]
+                    label = {"s": "supported", "c": "contradicted", "i": "insufficient"}[suffix]
+                    if label == "supported" and _weak_case(pair.pair_id):
+                        label = "insufficient"
+                    results.append(
+                        Scored(tuple(6.0 if other == label else 0.0 for other in LABELS))
+                    )
+            return results
+
+    monkeypatch.setattr(experiment, "_model", lambda policy, device: StrongBaselineModel())
+    report = experiment.calibrate("cpu")
+    assert report["chosen"] is not None
+    assert report["chosen"]["strategy"] not in ("full_passage", "single_sentence")
+    assert report["comparators"]["full_passage"]["supported_recall"] == 1.0
+
+    experiment.freeze()
+    outcome = experiment.eval_test("cpu")
+    assert outcome["adopted"] is False
+    assert "supported_recall_not_improved_over_full_passage" in outcome["reasons"]
+    assert outcome["counts"]["full_passage"]["approvals"] > 0
+    assert not Path(redirected["ADOPTION"]).exists()
+
+
+def test_calibration_report_has_no_disabled_baseline_counts(
+    redirected: dict[str, Path],
+) -> None:
+    """No arm is evaluated with the support gate disabled (threshold None)."""
+    report = experiment.calibrate("cpu")
+    for entry in report["comparison"].values():
+        assert "full_passage_supported_recall" not in entry
+    assert set(report["comparators"]) == {"full_passage", "single_sentence"}
+
+
+def _weak_case(case_id: str) -> bool:
+    """Deterministic weak subset of gold-supported cases (about one eighth)."""
+    import hashlib
+
+    digest = hashlib.sha256(case_id.encode("utf-8")).digest()
+    return digest[0] % 8 == 0
 
 
 def test_second_test_run_is_refused(redirected: dict[str, Path]) -> None:

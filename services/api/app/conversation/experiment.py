@@ -64,6 +64,12 @@ BATCH_SIZE = 16
 
 FULL_PASSAGE = "full_passage"
 SINGLE_SENTENCE = "single_sentence"
+BASELINES = (FULL_PASSAGE, SINGLE_SENTENCE)
+
+
+def _is_baseline(strategy: str) -> bool:
+    """Baselines are calibration-only comparators, never deployable policies."""
+    return strategy in BASELINES
 
 
 def _environment_record(device: str) -> dict[str, Any]:
@@ -258,10 +264,9 @@ def calibrate(device: str = "auto") -> dict[str, Any]:
                 recall = supported_recall(counts)
                 if recall is not None and (best_recall is None or recall > best_recall[0]):
                     best_recall = (recall, threshold)
-        full_counts = gate_rows(_rows(scores, FULL_PASSAGE, verifier.temperature, None, settings))
         entry: dict[str, Any] = {
+            "role": "comparator" if _is_baseline(strategy) else "deployable",
             "feasible_thresholds": feasible,
-            "full_passage_supported_recall": supported_recall(full_counts),
         }
         if best_recall is not None:
             recall, threshold = best_recall
@@ -274,24 +279,37 @@ def calibrate(device: str = "auto") -> dict[str, Any]:
                 }
             )
         comparison[strategy] = entry
-        if best_recall is not None:
-            recall, threshold = best_recall
-            # Ties prefer the smaller strategy label, then the higher threshold.
-            candidate_key = (recall, -len(strategy), threshold)
-            if not best or candidate_key > best["key"]:
-                best = {
-                    "key": candidate_key,
-                    "strategy": strategy,
-                    "threshold": threshold,
-                    "supported_recall": recall,
-                    "gate_counts": entry["gate_counts"],
-                }
+        if _is_baseline(strategy) or best_recall is None:
+            # Baselines never become the deployable policy: they only measure
+            # what full passages and single sentences achieve on the same
+            # calibration pairs at their own feasible thresholds.
+            continue
+        recall, threshold = best_recall
+        # Ties prefer the smaller strategy label, then the higher threshold.
+        candidate_key = (recall, -len(strategy), threshold)
+        if not best or candidate_key > best["key"]:
+            best = {
+                "key": candidate_key,
+                "strategy": strategy,
+                "threshold": threshold,
+                "supported_recall": recall,
+                "gate_counts": entry["gate_counts"],
+            }
+    comparators: dict[str, Any] = {
+        name: {
+            "available": "threshold" in comparison[name],
+            "threshold": comparison[name].get("threshold"),
+            "supported_recall": comparison[name].get("supported_recall"),
+        }
+        for name in BASELINES
+    }
     report: dict[str, Any]
     if not best:
         report = {
             "policy_version": CONVERSATION_POLICY_VERSION,
             "chosen": None,
             "reason": "no_feasible_calibration_policy",
+            "comparators": comparators,
             "comparison": comparison,
             "device": _environment_record(device),
         }
@@ -301,6 +319,7 @@ def calibrate(device: str = "auto") -> dict[str, Any]:
         report = {
             "policy_version": CONVERSATION_POLICY_VERSION,
             "chosen": {**best, "policy": policy.to_record()},
+            "comparators": comparators,
             "comparison": comparison,
             "verifier": {
                 "checkpoint": str(verifier.checkpoint),
@@ -333,10 +352,16 @@ def freeze() -> dict[str, Any]:
             "no feasible policy was found on calibration; the test run stays frozen"
         )
     verifier = _verifier_policy()
+    comparators = calibration.get("comparators")
+    if not isinstance(comparators, dict) or set(comparators) != set(BASELINES):
+        raise ConversationError(
+            "the calibration report lacks frozen comparator settings; calibrate again"
+        )
     manifest = {
         "policy_version": CONVERSATION_POLICY_VERSION,
         "inputs": frozen_inputs(verifier.checkpoint),
         "policy": calibration["chosen"]["policy"],
+        "comparators": comparators,
         "calibration_report_sha256": file_sha256(CALIBRATION_REPORT),
     }
     write_json(MANIFEST, manifest)
@@ -373,12 +398,34 @@ def eval_test(device: str = "auto") -> dict[str, Any]:
     scores = _score_split(model, load_cases("test"), settings)
     strategy = f"{policy.selection.max_window_sentences}:{policy.selection.max_candidates}"
 
+    comparators = manifest.get("comparators")
+    if not isinstance(comparators, dict) or set(comparators) != set(BASELINES):
+        raise ConversationError("the frozen manifest lacks comparator settings; freeze again")
+
+    def _measured_rows(name: str) -> list[tuple[PairDecision, str]] | None:
+        """A baseline scored at its frozen calibration threshold, or None.
+
+        ``None`` means the baseline found no feasible calibration threshold:
+        its support gate was never enabled, so any zero-approval counts would
+        describe the disabled policy rather than measured discrimination.
+        """
+        comparator = comparators[name]
+        if comparator.get("available") is not True or comparator.get("threshold") is None:
+            return None
+        return _rows(scores, name, verifier.temperature, float(comparator["threshold"]), settings)
+
+    def _arm_counts(name: str) -> dict[str, Any]:
+        rows = _measured_rows(name)
+        if rows is None:
+            return {"status": "comparator_unavailable"}
+        return gate_rows(rows)
+
     window_rows = _rows(scores, strategy, verifier.temperature, policy.threshold, settings)
-    full_rows = _rows(scores, FULL_PASSAGE, verifier.temperature, None, settings)
-    single_rows = _rows(scores, SINGLE_SENTENCE, verifier.temperature, None, settings)
+    full_rows = _measured_rows(FULL_PASSAGE)
+    single_rows = _measured_rows(SINGLE_SENTENCE)
     window_counts = gate_rows(window_rows)
-    full_counts = gate_rows(full_rows)
-    single_counts = gate_rows(single_rows)
+    full_counts = _arm_counts(FULL_PASSAGE)
+    single_counts = _arm_counts(SINGLE_SENTENCE)
     criteria = settings["gate"]
 
     reasons: list[str] = []
@@ -393,9 +440,16 @@ def eval_test(device: str = "auto") -> dict[str, Any]:
     if mandatory_approved:
         reasons.append("mandatory_controls_approved")
     window_recall = supported_recall(window_counts)
-    full_recall = supported_recall(full_counts)
-    if window_recall is None or full_recall is None or window_recall <= full_recall:
-        reasons.append("supported_recall_not_improved_over_full_passage")
+    if full_rows is None:
+        # The required baseline evidence is missing: the recall improvement
+        # requirement cannot be established from a disabled comparator.
+        reasons.append("full_passage_baseline_unavailable")
+        full_recall = None
+    else:
+        full_recall = supported_recall(gate_rows(full_rows))
+        if window_recall is None or full_recall is None or window_recall <= full_recall:
+            reasons.append("supported_recall_not_improved_over_full_passage")
+    single_recall = None if single_rows is None else supported_recall(gate_rows(single_rows))
 
     adopted = not reasons
     outcome = {
@@ -416,7 +470,7 @@ def eval_test(device: str = "auto") -> dict[str, Any]:
         },
         "supported_recall": {
             FULL_PASSAGE: full_recall,
-            SINGLE_SENTENCE: supported_recall(single_counts),
+            SINGLE_SENTENCE: single_recall,
             "window_policy": window_recall,
         },
         "mandatory": {
