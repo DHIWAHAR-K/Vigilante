@@ -792,6 +792,161 @@ def test_adoption_rejects_inconsistent_calibration_or_checkpoint(
             load_conversation_adoption(broken_path)
 
 
+def _mutate_comparators(path: Path, mutate: Any) -> None:
+    """Mutate the comparator mapping identically in the calibration report
+    and the manifest, refreshing every dependent digest, so their equality
+    holds and only the eligibility checks can refuse."""
+    from app.neural_ranking.settings import file_sha256
+
+    for name in ("calibration-report.json", "run-manifest.json"):
+        _rewrite_json(path.parent / name, lambda doc: mutate(doc["comparators"]))
+    digest = file_sha256(path.parent / "calibration-report.json")
+    _mutate_manifest(path, lambda doc: doc.update(calibration_report_sha256=digest))
+
+
+def test_adoption_requires_a_measured_full_passage_comparator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Corrections r04, finding 1: comparator equality is not eligibility.
+    An unmeasured full-passage baseline refuses even when the calibration
+    and manifest agree, and so do missing keys, malformed comparators and
+    thresholds the producer could never emit. An unavailable single
+    sentence arm is allowed; the valid control still loads."""
+    import app.conversation.service as service
+
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
+    cases: list[Path] = []
+
+    def fresh(name: str, mutate: Any) -> None:
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        _mutate_comparators(path, mutate)
+        cases.append(path)
+
+    # The r04 attack: both records agree the baseline was never measured.
+    fresh(
+        "baseline-unavailable",
+        lambda comparators: comparators["full_passage"].update(available=False, threshold=None),
+    )
+    # Both records omit the full-passage arm entirely.
+    fresh("baseline-key-missing", lambda comparators: comparators.pop("full_passage"))
+    # Both records carry a comparator that is not a mapping.
+    fresh("comparator-malformed", lambda comparators: comparators.update(full_passage="full"))
+    # available=true with no threshold at all.
+    fresh(
+        "threshold-absent",
+        lambda comparators: comparators["full_passage"].pop("threshold"),
+    )
+    # available=true with a boolean threshold.
+    fresh(
+        "threshold-boolean",
+        lambda comparators: comparators["full_passage"].update(threshold=True),
+    )
+    # available=true with a nonfinite threshold. The stdlib encoder writes
+    # infinity (write_json refuses it); equality still holds for inf, so
+    # only the finiteness check can refuse.
+    import json as jsonlib
+
+    from app.neural_ranking.settings import file_sha256
+
+    root = tmp_path / "threshold-nonfinite"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    for name in ("calibration-report.json", "run-manifest.json"):
+        document = jsonlib.loads((path.parent / name).read_text(encoding="utf-8"))
+        document["comparators"]["full_passage"]["threshold"] = float("inf")
+        if name == "run-manifest.json":
+            document["calibration_report_sha256"] = file_sha256(
+                path.parent / "calibration-report.json"
+            )
+        (path.parent / name).write_text(jsonlib.dumps(document), encoding="utf-8")
+    digest = file_sha256(path.parent / "run-manifest.json")
+    (path.parent / "heldout.lock").write_text(digest + "\n", encoding="utf-8")
+    (path.parent / "scored.lock").write_text(digest + "\n", encoding="utf-8")
+    cases.append(path)
+    # In range but off the frozen calibration grid.
+    fresh(
+        "threshold-off-grid",
+        lambda comparators: comparators["full_passage"].update(threshold=0.735),
+    )
+    # Outside the grid range entirely.
+    fresh(
+        "threshold-out-of-range",
+        lambda comparators: comparators["full_passage"].update(threshold=1.5),
+    )
+    # Unavailable but claiming a threshold anyway.
+    fresh(
+        "unavailable-with-threshold",
+        lambda comparators: comparators["single_sentence"].update(available=False),
+    )
+
+    assert len(cases) == 9
+    for broken_path in cases:
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(broken_path)
+
+    # Positive controls: the fixture itself loads, and a single-sentence arm
+    # that found no feasible threshold does not block the full-passage gain.
+    root = tmp_path / "valid-control"
+    root.mkdir()
+    load_conversation_adoption(_write_valid_conversation_adoption(root))
+
+    root = tmp_path / "single-sentence-unavailable"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_comparators(
+        path,
+        lambda comparators: comparators["single_sentence"].update(
+            available=False, threshold=None, supported_recall=None
+        ),
+    )
+    policy = load_conversation_adoption(path)
+    assert policy.threshold == 0.52
+
+
+def test_adoption_refuses_wrong_shaped_counts_without_escaping(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Corrections r04, finding 2: a counts container that is not a mapping
+    is a controlled ConversationError, never an AttributeError; the runtime
+    stays unavailable and the API keeps its 503 behaviour."""
+    import app.conversation.service as service
+
+    for name, shape in (("counts-list", [1]), ("counts-scalar", "no"), ("counts-null", None)):
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        _mutate_report(path, lambda doc, shape=shape: doc.update(counts=shape))
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(path)
+
+    # The runtime handler stays controlled instead of escaping an exception.
+    root = tmp_path / "runtime-controlled"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_report(path, lambda doc: doc.update(counts=[1]))
+    monkeypatch.setenv(service.ENABLED_ENV, "1")
+    monkeypatch.setenv(service.ADOPTION_ENV, str(path))
+    monkeypatch.setattr(service, "local_generator_from_env", lambda: object())
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
+    assert service.conversation_runtime_from_env() is None
+
+    # A process without a resolved conversation runtime answers 503.
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    response = TestClient(app).post("/v1/conversation/turn", content=b"{}")
+    assert response.status_code == 503
+    assert response.json() == {
+        "error": {
+            "code": "E_CONVERSATION_UNAVAILABLE",
+            "message": "Conversation mode is unavailable; no adopted policy is active.",
+        }
+    }
+
+
 class _ApprovedDouble:
     """Test double for the single Phase 05 approved verifier instance."""
 

@@ -179,6 +179,52 @@ def _validate_gate_counts(counts: dict[str, Any]) -> None:
         raise ConversationError("the adopted gate counts are below the minimum approvals")
 
 
+def _comparator_threshold_grid() -> list[float]:
+    """The calibration threshold grid the producer searches, recomputed from
+    the frozen settings with the producer's own formula."""
+    from app.conversation.longcontext import SETTINGS_PATH
+
+    grid: dict[str, Any] = read_json(SETTINGS_PATH)["threshold_grid"]
+    low = float(grid["low"])
+    high = float(grid["high"])
+    steps = int(grid["steps"])
+    return [low + (high - low) * step / (steps - 1) for step in range(steps)]
+
+
+def _validate_comparators(comparators: Any) -> None:
+    """Corrections r04, finding 1: comparator equality is not eligibility.
+
+    The producer always records both baseline arms; a measured arm carries
+    ``available`` exactly True with a threshold from the frozen calibration
+    grid, and an unmeasured arm carries no threshold. Serving requires a
+    measured full-passage baseline, or the recall gain is unproven and the
+    record cannot be adopted.
+    """
+    from app.conversation.experiment import BASELINES
+
+    if not isinstance(comparators, dict) or set(comparators) != set(BASELINES):
+        raise ConversationError("the frozen comparator settings are missing or malformed")
+    for name, comparator in comparators.items():
+        if not isinstance(comparator, dict):
+            raise ConversationError("the frozen comparator settings are missing or malformed")
+        threshold = comparator.get("threshold")
+        if comparator.get("available") is True:
+            if not (
+                isinstance(threshold, float)
+                and math.isfinite(threshold)
+                and threshold in _comparator_threshold_grid()
+            ):
+                raise ConversationError(
+                    f"the frozen {name} comparator threshold was never producible by calibration"
+                )
+        elif threshold is not None:
+            raise ConversationError(
+                f"the frozen {name} comparator claims no measurement but a threshold"
+            )
+    if comparators["full_passage"].get("available") is not True:
+        raise ConversationError("the full-passage baseline was never measured")
+
+
 def _manifest_checkpoint_identity() -> str | None:
     """Corrections r03, finding 2: the frozen checkpoint identity recomputed
     from the approved local checkpoint, never from a report-supplied path."""
@@ -198,16 +244,19 @@ def _manifest_checkpoint_identity() -> str | None:
 def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     """Load the adoption record only when the full serving evidence matches.
 
-    Corrections r01 finding 3, r02 finding 1 and r03: serving requires the
+    Corrections r01 finding 3, r02 finding 1, r03 and r04: serving requires the
     adoption record, the frozen run manifest, both single-use locks, the
     passing test report and the calibration report to agree — one finite
     non-null threshold reconciled across the adoption record, the nested
     policy, the report and the manifest; selection settings within their
-    configured bounds; complete count records for both arms validated
+    configured bounds; complete count records for both arms (as mappings,
+    refusing wrong shapes without escaping) validated
     against the frozen suite totals with recalls derived from the counts
     (reported values must agree) and a strict gain over the measured
-    baseline; the complete mandatory set; the chosen policy and comparator
-    settings matching the calibration report; the calibration verifier
+    baseline; the complete mandatory set; the chosen policy matching the
+    calibration report; comparator settings that match the calibration and
+    record a measured full-passage baseline with a threshold the frozen
+    calibration grid could produce; the calibration verifier
     identity matching the test report and the approved runtime; the frozen
     checkpoint identity and label fingerprints recomputed from the approved
     local checkpoint and the frozen suites; and the verifier identity and
@@ -253,12 +302,18 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
         raise ConversationError("the adopted test report uses a different policy version")
     if outcome.get("policy") != raw:
         raise ConversationError("the adopted selection settings differ from the frozen run")
-    counts = (outcome.get("counts") or {}).get("window_policy")
+    # Corrections r04, finding 2: the counts container must be a mapping
+    # before either arm is accessed; a wrong shape is a controlled refusal
+    # rather than an uncaught AttributeError.
+    counts_container = outcome.get("counts")
+    if not isinstance(counts_container, dict):
+        raise ConversationError("the adopted test report lacks gate counts")
+    counts = counts_container.get("window_policy")
     if not isinstance(counts, dict):
         raise ConversationError("the adopted test report lacks gate counts")
     _validate_count_record("window policy", counts)
     _validate_gate_counts(counts)
-    full_counts = (outcome.get("counts") or {}).get("full_passage")
+    full_counts = counts_container.get("full_passage")
     if not isinstance(full_counts, dict):
         raise ConversationError("the full-passage baseline evidence is missing or unmeasured")
     _validate_count_record("full-passage baseline", full_counts)
@@ -336,8 +391,12 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     chosen = calibration.get("chosen")
     if not isinstance(chosen, dict) or chosen.get("policy") != raw:
         raise ConversationError("the frozen calibration chose a different policy")
-    if calibration.get("comparators") != manifest.get("comparators"):
+    comparators = manifest.get("comparators")
+    if calibration.get("comparators") != comparators:
         raise ConversationError("the frozen comparator settings disagree with the calibration")
+    # Corrections r04, finding 1: equality is not eligibility — the frozen
+    # comparator mapping must record a measured full-passage baseline.
+    _validate_comparators(comparators)
     calibration_verifier = calibration.get("verifier")
     if not isinstance(calibration_verifier, dict):
         raise ConversationError("the frozen calibration lacks the verifier identity")
