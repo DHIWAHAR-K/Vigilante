@@ -90,10 +90,12 @@ def test_real_mode_policy_prefers_an_adopted_record(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """An adopted record is honoured only with its full evidence chain
-    (corrections r02: complete gate-positive evidence)."""
-    from app.conversation.longcontext import LONGCONTEXT_DIR, load_cases
+    (corrections r02 and r03: complete gate-positive evidence)."""
+    import app.conversation.service as service
+    from app.conversation.longcontext import LONGCONTEXT_DIR, label_fingerprint, load_cases
     from app.neural_ranking.settings import file_sha256, write_json
 
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
     policy_record = {
         "alignment_version": "sentence-window-1",
         "max_window_sentences": 2,
@@ -102,18 +104,31 @@ def test_real_mode_policy_prefers_an_adopted_record(
         "threshold": 0.7,
         "policy_version": CONVERSATION_POLICY_VERSION,
     }
-    write_json(tmp_path / "calibration-report.json", {"chosen": {"policy": policy_record}})
+    comparators = {
+        "full_passage": {"available": True, "threshold": 0.5, "supported_recall": 0.7},
+        "single_sentence": {"available": True, "threshold": 0.5, "supported_recall": 0.6},
+    }
+    verifier = {
+        "checkpoint_revision": "r" * 64,
+        "model_version": "fake-test-only",
+        "temperature": 1.12,
+    }
+    write_json(
+        tmp_path / "calibration-report.json",
+        {"chosen": {"policy": policy_record}, "comparators": comparators, "verifier": verifier},
+    )
     manifest = {
         "policy_version": CONVERSATION_POLICY_VERSION,
         "policy": policy_record,
-        "comparators": {
-            "full_passage": {"available": True, "threshold": 0.5, "supported_recall": 0.7},
-            "single_sentence": {"available": True, "threshold": 0.5, "supported_recall": 0.6},
-        },
+        "comparators": comparators,
         "inputs": {
             "settings_sha256": file_sha256(LONGCONTEXT_DIR.parent / "settings.json"),
             "calibration_sha256": file_sha256(LONGCONTEXT_DIR / "calibration.json"),
             "test_sha256": file_sha256(LONGCONTEXT_DIR / "test.json"),
+            "calibration_labels_sha256": label_fingerprint(list(load_cases("calibration")))[
+                "labels_sha256"
+            ],
+            "test_labels_sha256": label_fingerprint(list(load_cases("test")))["labels_sha256"],
             "checkpoint_path": "/synthetic/test-only/checkpoint",
             "checkpoint_sha256": "c" * 64,
         },

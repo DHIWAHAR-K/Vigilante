@@ -293,14 +293,17 @@ def test_composite_claims_are_withheld() -> None:
 def _write_valid_conversation_adoption(root: Path) -> Path:
     """A synthetic test-only adoption control with the complete evidence chain.
 
-    Corrections r02: the gate-positive fixture carries a complete, internally
-    consistent set of gate counts, a measured full-passage baseline that the
-    window recall strictly beats, the mandatory set total recomputed from the
-    frozen suite, and one threshold reconciled across the adoption record,
-    the nested policy, the report and the manifest.
+    Corrections r02 and r03: the gate-positive fixture carries complete,
+    internally consistent count records for both arms whose derived recalls
+    match the reported values and beat the measured baseline, the mandatory
+    set total recomputed from the frozen suite, one threshold reconciled
+    across the adoption record, the nested policy, the report and the
+    manifest, calibration contents (chosen policy, comparator settings and
+    verifier identity) that match the frozen run, and label fingerprints for
+    both suites.
     """
     from app.conversation import CONVERSATION_POLICY_VERSION
-    from app.conversation.longcontext import LONGCONTEXT_DIR, load_cases
+    from app.conversation.longcontext import LONGCONTEXT_DIR, label_fingerprint, load_cases
     from app.neural_ranking.settings import file_sha256, write_json
 
     policy = {
@@ -311,21 +314,34 @@ def _write_valid_conversation_adoption(root: Path) -> Path:
         "threshold": 0.52,
         "policy_version": CONVERSATION_POLICY_VERSION,
     }
+    comparators = {
+        "full_passage": {"available": True, "threshold": 0.5, "supported_recall": 0.75},
+        "single_sentence": {"available": True, "threshold": 0.5, "supported_recall": 0.7},
+    }
+    verifier = {
+        "checkpoint_revision": "r" * 64,
+        "model_version": "fake-test-only",
+        "temperature": 1.12,
+    }
     inputs = {
         "settings_sha256": file_sha256(LONGCONTEXT_DIR.parent / "settings.json"),
         "calibration_sha256": file_sha256(LONGCONTEXT_DIR / "calibration.json"),
         "test_sha256": file_sha256(LONGCONTEXT_DIR / "test.json"),
+        "calibration_labels_sha256": label_fingerprint(list(load_cases("calibration")))[
+            "labels_sha256"
+        ],
+        "test_labels_sha256": label_fingerprint(list(load_cases("test")))["labels_sha256"],
         "checkpoint_path": "/synthetic/test-only/checkpoint",
         "checkpoint_sha256": "c" * 64,
     }
-    write_json(root / "calibration-report.json", {"chosen": {"policy": policy}})
+    write_json(
+        root / "calibration-report.json",
+        {"chosen": {"policy": policy}, "comparators": comparators, "verifier": verifier},
+    )
     manifest = {
         "policy_version": CONVERSATION_POLICY_VERSION,
         "policy": policy,
-        "comparators": {
-            "full_passage": {"available": True, "threshold": 0.5, "supported_recall": 0.75},
-            "single_sentence": {"available": True, "threshold": 0.5, "supported_recall": 0.7},
-        },
+        "comparators": comparators,
         "inputs": inputs,
         "calibration_report_sha256": file_sha256(root / "calibration-report.json"),
     }
@@ -363,11 +379,7 @@ def _write_valid_conversation_adoption(root: Path) -> Path:
             "total": sum(case.mandatory for case in load_cases("test")),
             "approved": [],
         },
-        "verifier": {
-            "checkpoint_revision": "r" * 64,
-            "model_version": "fake-test-only",
-            "temperature": 1.12,
-        },
+        "verifier": verifier,
     }
     (root / "reports").mkdir(exist_ok=True)
     write_json(root / "reports" / "evaluation-test.json", report)
@@ -383,10 +395,14 @@ def _write_valid_conversation_adoption(root: Path) -> Path:
     return path
 
 
-def test_adoption_requires_the_full_evidence_chain(tmp_path: Path) -> None:
+def test_adoption_requires_the_full_evidence_chain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The valid synthetic control loads only with every piece in place."""
+    import app.conversation.service as service
     from app.neural_ranking.settings import write_json
 
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
     path = _write_valid_conversation_adoption(tmp_path)
     policy = load_conversation_adoption(path)
     assert policy.threshold == 0.52
@@ -649,6 +665,133 @@ def test_adoption_rejects_version_mismatch_in_the_frozen_run(tmp_path: Path) -> 
         load_conversation_adoption(path)
 
 
+def _mutate_calibration(path: Path, mutate: Any) -> None:
+    """Mutate the calibration report and refresh the manifest hash that
+    binds it, so the refusal comes from the content checks."""
+    from app.neural_ranking.settings import file_sha256
+
+    _rewrite_json(path.parent / "calibration-report.json", mutate)
+    digest = file_sha256(path.parent / "calibration-report.json")
+    _mutate_manifest(path, lambda doc: doc.update(calibration_report_sha256=digest))
+
+
+def test_adoption_derives_recall_from_counts_not_reported_values(tmp_path: Path) -> None:
+    """Corrections r03, finding 1: an inflated baseline with a stale reported
+    recall refuses; a consistently inflated baseline also refuses because the
+    window recall no longer beats the derived baseline."""
+    root = tmp_path / "stale-reported"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_report(
+        path,
+        lambda doc: doc["counts"]["full_passage"].update(
+            approvals=40, true_approvals=40, false_approvals=0
+        ),
+    )
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+    root = tmp_path / "consistent-inflation"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    _mutate_report(
+        path,
+        lambda doc: (
+            doc["counts"]["full_passage"].update(
+                approvals=40, true_approvals=40, false_approvals=0
+            ),
+            doc["supported_recall"].update(full_passage=1.0),
+        ),
+    )
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+
+
+def test_adoption_rejects_structurally_invalid_counts(tmp_path: Path) -> None:
+    """Approvals-only baselines, negatives, booleans, impossible totals,
+    zero denominators and unequal populations each refuse independently."""
+    cases: list[Path] = []
+
+    def fresh(name: str, mutate: Any) -> None:
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        _mutate_report(path, mutate)
+        cases.append(path)
+
+    fresh(
+        "baseline-approvals-only", lambda doc: doc["counts"].update(full_passage={"approvals": 40})
+    )
+    fresh("negative-counts", lambda doc: doc["counts"]["window_policy"].update(approvals=-1))
+    fresh("boolean-counts", lambda doc: doc["counts"]["window_policy"].update(true_approvals=True))
+    fresh("impossible-totals", lambda doc: doc["counts"]["window_policy"].update(approvals=121))
+    fresh("zero-denominator", lambda doc: doc["counts"]["window_policy"].update(gold_supported=0))
+    fresh("unequal-populations", lambda doc: doc["counts"]["window_policy"].update(inputs=119))
+
+    assert len(cases) == 6
+    for broken_path in cases:
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(broken_path)
+
+
+def test_adoption_rejects_inconsistent_calibration_or_checkpoint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Corrections r03, finding 2: calibration contents, verifier identity,
+    checkpoint identity and label fingerprints must all match the run."""
+    import app.conversation.service as service
+
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
+    cases: list[tuple[str, Path]] = []
+
+    def fresh(name: str, mutate_calibration: Any = None, mutate_manifest: Any = None) -> None:
+        root = tmp_path / name
+        root.mkdir()
+        path = _write_valid_conversation_adoption(root)
+        if mutate_calibration is not None:
+            _mutate_calibration(path, mutate_calibration)
+        if mutate_manifest is not None:
+            _mutate_manifest(path, mutate_manifest)
+        cases.append((name, path))
+
+    # The calibration chose a different policy than the manifest froze.
+    fresh(
+        "calibration-policy",
+        mutate_calibration=lambda doc: doc["chosen"]["policy"].update(max_candidates=8),
+    )
+    # The comparator settings disagree between calibration and manifest.
+    fresh(
+        "calibration-comparators",
+        mutate_calibration=lambda doc: doc["comparators"]["full_passage"].update(threshold=0.9),
+    )
+    # The calibration and test runs used different verifiers.
+    fresh(
+        "calibration-verifier",
+        mutate_calibration=lambda doc: doc["verifier"].update(temperature=1.0),
+    )
+    # The frozen checkpoint identity does not match the approved verifier.
+    root = tmp_path / "checkpoint-mismatch"
+    root.mkdir()
+    path = _write_valid_conversation_adoption(root)
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "0" * 64)
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: None)
+    with pytest.raises(ConversationError):
+        load_conversation_adoption(path)
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
+    # The frozen label assignments changed after the run.
+    fresh(
+        "label-fingerprints",
+        mutate_manifest=lambda doc: doc["inputs"].update(test_labels_sha256="0" * 64),
+    )
+
+    assert len(cases) == 4
+    for _name, broken_path in cases:
+        with pytest.raises(ConversationError):
+            load_conversation_adoption(broken_path)
+
+
 class _ApprovedDouble:
     """Test double for the single Phase 05 approved verifier instance."""
 
@@ -672,6 +815,7 @@ def test_runtime_reuses_one_matching_verifier_and_refuses_mismatches(
     monkeypatch.setenv(service.ADOPTION_ENV, str(path))
     monkeypatch.setattr(service, "local_generator_from_env", lambda: object())
     monkeypatch.setattr(service, "_verifier_checkpoint_revision", lambda: "r" * 64)
+    monkeypatch.setattr(service, "_manifest_checkpoint_identity", lambda: "c" * 64)
 
     # A different model version than the frozen run used.
     monkeypatch.setattr(

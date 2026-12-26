@@ -59,7 +59,7 @@ from app.conversation.transport import (
 )
 from app.neural_ranking.settings import file_sha256, read_json
 from app.retrieval.ranking import RetrievalIndex, search
-from app.verification import VerificationError
+from app.verification import SUPPORTED, VerificationError
 from app.verification.pairs import Pair
 from app.verification.policy import Scored
 
@@ -100,6 +100,14 @@ def _gate_criteria() -> dict[str, Any]:
     return criteria
 
 
+def _suite_totals() -> tuple[int, int]:
+    """The frozen test suite totals: (inputs, gold supported)."""
+    from app.conversation.longcontext import load_cases
+
+    cases = list(load_cases("test"))
+    return len(cases), sum(case.label == SUPPORTED for case in cases)
+
+
 def _mandatory_total() -> int:
     """The mandatory control count the frozen test suite actually contains."""
     from app.conversation.longcontext import load_cases
@@ -118,14 +126,46 @@ _GATE_COUNT_KEYS = (
 )
 
 
-def _validate_gate_counts(counts: dict[str, Any]) -> None:
-    """Require complete, internally consistent integer gate counts."""
-    if not all(isinstance(counts.get(key), int) for key in _GATE_COUNT_KEYS):
-        raise ConversationError("the adopted test report lacks complete gate counts")
+def _is_count(value: Any) -> bool:
+    """A gate count is an integer; booleans are not counts."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validate_count_record(name: str, counts: dict[str, Any]) -> None:
+    """Corrections r03, finding 1: structural validation of one count record.
+
+    Rejects malformed containers, missing or non-integer (including boolean)
+    counts, negatives, impossible totals, contradictory arithmetic and
+    disagreement with the frozen suite totals. Applied to every arm,
+    including the full-passage baseline.
+    """
+    if not isinstance(counts, dict) or not all(
+        _is_count(counts.get(key)) for key in _GATE_COUNT_KEYS
+    ):
+        raise ConversationError(f"the adopted {name} counts are malformed or incomplete")
+    if any(counts[key] < 0 for key in _GATE_COUNT_KEYS):
+        raise ConversationError(f"the adopted {name} counts contain impossible negatives")
+    inputs_total, gold_total = _suite_totals()
+    if counts["inputs"] != inputs_total or counts["gold_supported"] != gold_total:
+        raise ConversationError(f"the adopted {name} counts disagree with the frozen suite totals")
     if counts["false_approvals"] != counts["approvals"] - counts["true_approvals"]:
-        raise ConversationError("the adopted gate counts are contradictory")
+        raise ConversationError(f"the adopted {name} counts are contradictory")
     if counts["non_supported"] != counts["inputs"] - counts["gold_supported"]:
-        raise ConversationError("the adopted gate counts are contradictory")
+        raise ConversationError(f"the adopted {name} counts are contradictory")
+    if (
+        counts["approvals"] > counts["inputs"]
+        or counts["true_approvals"] > counts["gold_supported"]
+    ):
+        raise ConversationError(f"the adopted {name} counts contain impossible totals")
+    if (
+        counts["false_approvals"] > counts["non_supported"]
+        or counts["unavailable"] > counts["inputs"]
+    ):
+        raise ConversationError(f"the adopted {name} counts contain impossible totals")
+
+
+def _validate_gate_counts(counts: dict[str, Any]) -> None:
+    """Deployment minima, applied to the deployable window arm only."""
     criteria = _gate_criteria()
     precision = counts["true_approvals"] / counts["approvals"] if counts["approvals"] else 0.0
     if precision < float(criteria["min_support_precision"]):
@@ -139,20 +179,40 @@ def _validate_gate_counts(counts: dict[str, Any]) -> None:
         raise ConversationError("the adopted gate counts are below the minimum approvals")
 
 
+def _manifest_checkpoint_identity() -> str | None:
+    """Corrections r03, finding 2: the frozen checkpoint identity recomputed
+    from the approved local checkpoint, never from a report-supplied path."""
+    adoption = os.environ.get(VERIFIER_ADOPTION_ENV)
+    if not adoption:
+        return None
+    try:
+        from app.conversation.longcontext import frozen_inputs
+        from app.verification.adoption import validate_adoption
+
+        checkpoint = validate_adoption(Path(adoption)).checkpoint
+        return str(frozen_inputs(checkpoint)["checkpoint_sha256"])
+    except Exception:
+        return None
+
+
 def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     """Load the adoption record only when the full serving evidence matches.
 
-    Corrections r01 finding 3 and r02 finding 1: serving requires the adoption
-    record, the frozen run manifest, both single-use locks, the passing test
-    report and the calibration report to agree — one finite non-null
-    threshold reconciled across the adoption record, the nested policy, the
-    report and the manifest; selection settings within their configured
-    bounds; complete and internally consistent gate counts recomputed against
-    the frozen targets; a measured full-passage baseline that the supported
-    recall strictly beats; the complete mandatory set with nothing approved;
-    the policy bound to the frozen inputs and the calibration report; and
-    the verifier identity and temperature the frozen run used. Anything
-    missing, stale, malformed or contradictory fails closed.
+    Corrections r01 finding 3, r02 finding 1 and r03: serving requires the
+    adoption record, the frozen run manifest, both single-use locks, the
+    passing test report and the calibration report to agree — one finite
+    non-null threshold reconciled across the adoption record, the nested
+    policy, the report and the manifest; selection settings within their
+    configured bounds; complete count records for both arms validated
+    against the frozen suite totals with recalls derived from the counts
+    (reported values must agree) and a strict gain over the measured
+    baseline; the complete mandatory set; the chosen policy and comparator
+    settings matching the calibration report; the calibration verifier
+    identity matching the test report and the approved runtime; the frozen
+    checkpoint identity and label fingerprints recomputed from the approved
+    local checkpoint and the frozen suites; and the verifier identity and
+    temperature the frozen run used. Anything missing, stale, malformed or
+    contradictory fails closed.
     """
     record = read_json(path)
     if record.get("adopted") is not True or record.get("policy_version") != (
@@ -196,22 +256,27 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     counts = (outcome.get("counts") or {}).get("window_policy")
     if not isinstance(counts, dict):
         raise ConversationError("the adopted test report lacks gate counts")
+    _validate_count_record("window policy", counts)
     _validate_gate_counts(counts)
     full_counts = (outcome.get("counts") or {}).get("full_passage")
-    if not isinstance(full_counts, dict) or not isinstance(full_counts.get("approvals"), int):
+    if not isinstance(full_counts, dict):
         raise ConversationError("the full-passage baseline evidence is missing or unmeasured")
-    recall = outcome.get("supported_recall")
-    if not isinstance(recall, dict):
+    _validate_count_record("full-passage baseline", full_counts)
+    # Derive both recalls from the counts; reported values must agree.
+    from app.conversation.aggregation import supported_recall
+
+    window_recall = supported_recall(counts)
+    full_recall = supported_recall(full_counts)
+    if window_recall is None or full_recall is None:
+        raise ConversationError("the supported recall evidence has a zero denominator")
+    reported = outcome.get("supported_recall")
+    if not isinstance(reported, dict):
         raise ConversationError("the adopted test report lacks supported recall evidence")
-    window_recall = recall.get("window_policy")
-    full_recall = recall.get("full_passage")
-    if not (
-        isinstance(window_recall, float)
-        and math.isfinite(window_recall)
-        and isinstance(full_recall, float)
-        and math.isfinite(full_recall)
+    if (
+        reported.get("window_policy") != window_recall
+        or reported.get("full_passage") != full_recall
     ):
-        raise ConversationError("the supported recall evidence is missing or unmeasured")
+        raise ConversationError("the reported supported recall disagrees with the counts")
     gain = float(_gate_criteria().get("min_supported_recall_gain_over_full_passage", 0.0))
     if window_recall <= full_recall + gain:
         raise ConversationError(
@@ -224,7 +289,7 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
     if not isinstance(approved, list) or approved:
         raise ConversationError("the adopted test report records approved mandatory controls")
     total = mandatory.get("total")
-    if not isinstance(total, int) or total != _mandatory_total():
+    if not _is_count(total) or total != _mandatory_total():
         raise ConversationError("the adopted mandatory control set is incomplete")
     verifier = outcome.get("verifier")
     if (
@@ -266,6 +331,33 @@ def load_conversation_adoption(path: Path) -> AdoptedConversationPolicy:
         raise ConversationError("the frozen run manifest lacks the calibration hash")
     if not calibration_path.is_file() or file_sha256(calibration_path) != expected_calibration:
         raise ConversationError("the frozen calibration evidence is missing or changed")
+    # Corrections r03, finding 2: the calibration contents must match the run.
+    calibration = read_json(calibration_path)
+    chosen = calibration.get("chosen")
+    if not isinstance(chosen, dict) or chosen.get("policy") != raw:
+        raise ConversationError("the frozen calibration chose a different policy")
+    if calibration.get("comparators") != manifest.get("comparators"):
+        raise ConversationError("the frozen comparator settings disagree with the calibration")
+    calibration_verifier = calibration.get("verifier")
+    if not isinstance(calibration_verifier, dict):
+        raise ConversationError("the frozen calibration lacks the verifier identity")
+    for key in ("checkpoint_revision", "model_version", "temperature"):
+        if calibration_verifier.get(key) != verifier.get(key):
+            raise ConversationError("the calibration and test runs used different verifiers")
+    # The frozen checkpoint identity is recomputed from the approved local
+    # checkpoint, never taken from a report-supplied path.
+    actual_checkpoint = _manifest_checkpoint_identity()
+    if actual_checkpoint is None or actual_checkpoint != inputs.get("checkpoint_sha256"):
+        raise ConversationError(
+            "the frozen checkpoint identity does not match the approved verifier"
+        )
+    # Remaining frozen fingerprints: the label assignments of both suites.
+    from app.conversation.longcontext import label_fingerprint, load_cases
+
+    for split in ("calibration", "test"):
+        expected_labels = label_fingerprint(list(load_cases(split)))["labels_sha256"]
+        if inputs.get(f"{split}_labels_sha256") != expected_labels:
+            raise ConversationError(f"the frozen {split} label assignments changed after the run")
     digest = file_sha256(manifest_path)
     for name in ("heldout.lock", "scored.lock"):
         lock = path.parent / name
