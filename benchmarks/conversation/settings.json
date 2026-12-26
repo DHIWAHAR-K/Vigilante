@@ -1,0 +1,25 @@
+{
+  "settings_version": "conversation-settings-1",
+  "alignment": {
+    "max_window_sentences": 3,
+    "max_window_code_points": 240
+  },
+  "selection": {
+    "candidate_grid": [4, 6, 8, 12],
+    "window_sentence_grid": [1, 2, 3]
+  },
+  "threshold_grid": {
+    "low": 0.5,
+    "high": 0.99,
+    "steps": 50
+  },
+  "gate": {
+    "max_false_approval_rate": 0.05,
+    "min_support_precision": 0.95,
+    "min_approvals": 30,
+    "min_supported_recall_gain_over_full_passage": 0.0
+  },
+  "mandatory": {
+    "max_approvals": 0
+  }
+}

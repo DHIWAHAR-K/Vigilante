@@ -29,7 +29,7 @@ from app.retrieval.ranking import (
 from app.validate import check
 
 UNVERIFIED_NOTE = (
-    "Unverified extract: lexical overlap does not imply support; no verifier exists yet."
+    "This extract has not been automatically checked. Lexical overlap does not imply support."
 )
 
 

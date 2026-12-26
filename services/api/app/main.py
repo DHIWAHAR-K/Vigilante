@@ -6,6 +6,7 @@ Endpoints:
 - POST /v1/ask       -> draft retrieval transport as UTF-8 NDJSON
 - GET  /v1/evidence  -> one verified passage span with bounded context
 - POST /v1/verify    -> claim checks against cited passages (disabled by default)
+- POST /v1/conversation/turn -> conversational answer stream (disabled by default)
 
 Interactive docs are disabled because they load remote assets. Retrieval is
 configured explicitly from the environment and loaded once per process; a
@@ -25,6 +26,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
+from app.conversation import ConversationError
+from app.conversation.service import (
+    E_CONVERSATION_REQUEST,
+    E_CONVERSATION_UNAVAILABLE,
+    conversation_runtime_from_env,
+)
+from app.conversation.transport import parse_request as parse_turn_request
 from app.errors import E_PARSE
 from app.retrieval.corpus import parse_passage_id
 from app.retrieval.errors import CorpusError, RetrievalError
@@ -55,7 +63,9 @@ _NO_STORE = {"cache-control": "no-store"}
 
 
 def create_app(
-    runtime: RetrievalRuntime | None = None, verifier: VerifierRuntime | None = None
+    runtime: RetrievalRuntime | None = None,
+    verifier: VerifierRuntime | None = None,
+    conversation: Any | None = None,
 ) -> FastAPI:
     """Create an app with one retrieval runtime loaded once."""
     retrieval = runtime if runtime is not None else RetrievalRuntime.from_env()
@@ -69,11 +79,15 @@ def create_app(
     )
     application.state.retrieval = retrieval
     application.state.verifier = verifier if verifier is not None else VerifierRuntime.from_env()
+    application.state.conversation = (
+        conversation if conversation is not None else conversation_runtime_from_env()
+    )
     application.add_api_route("/health", health, methods=["GET"])
     application.add_api_route("/v1/validate", validate, methods=["POST"])
     application.add_api_route("/v1/ask", ask_endpoint, methods=["POST"])
     application.add_api_route("/v1/evidence", evidence_endpoint, methods=["GET"])
     application.add_api_route("/v1/verify", verify_endpoint, methods=["POST"])
+    application.add_api_route("/v1/conversation/turn", conversation_turn, methods=["POST"])
     return application
 
 
@@ -261,6 +275,48 @@ async def verify_endpoint(request: Request) -> Response:
         # Inference failures never become verdicts and never echo claim text.
         return _verifier_unavailable()
     return JSONResponse(response, headers=_NO_STORE)
+
+
+async def conversation_turn(request: Request) -> Response:
+    """Run one conversational turn as an NDJSON stream of checked events."""
+    conversation = request.app.state.conversation
+    if conversation is None:
+        return _api_error(
+            503,
+            E_CONVERSATION_UNAVAILABLE,
+            "Conversation mode is unavailable; no adopted policy is active.",
+        )
+    try:
+        snapshot = _runtime(request).require_ready()
+    except RetrievalUnavailable:
+        return _retrieval_unavailable()
+    body = await asyncio.wait_for(_read_bounded(request, 16384), 10.0)
+    try:
+        turn = parse_turn_request(body)
+    except ConversationError:
+        return _api_error(
+            422,
+            E_CONVERSATION_REQUEST,
+            "Send one trimmed question of 1-500 code points with an optional session.",
+        )
+
+    corpus = {
+        "name": snapshot.corpus.name,
+        "manifest_digest": snapshot.corpus.manifest_digest,
+        "source_count": snapshot.corpus.source_count,
+        "passage_count": snapshot.corpus.passage_count,
+    }
+    request_id = uuid.uuid4().hex
+
+    async def events() -> AsyncIterator[bytes]:
+        async for event in conversation.run_turn(snapshot.index, corpus, turn):
+            yield _ndjson(event)
+
+    return StreamingResponse(
+        events(),
+        media_type="application/x-ndjson; charset=utf-8",
+        headers={**_NO_STORE, "x-request-id": request_id},
+    )
 
 
 async def _read_bounded(request: Request, limit: int) -> bytes:

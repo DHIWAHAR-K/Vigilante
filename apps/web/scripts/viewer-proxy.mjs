@@ -241,6 +241,16 @@ export function createViewerServer({
       proxy(request, response, "/v1/ask", apiHost, apiPort);
       return;
     }
+    if (url.pathname === "/api/v1/conversation/turn") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, {
+          error: { code: "E_METHOD", message: "Use POST for /api/v1/conversation/turn." },
+        });
+        return;
+      }
+      proxy(request, response, "/v1/conversation/turn", apiHost, apiPort);
+      return;
+    }
     if (url.pathname === "/api/v1/verify") {
       if (request.method !== "POST") {
         sendJson(response, 405, {

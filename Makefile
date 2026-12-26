@@ -11,7 +11,7 @@ setup:
 	cd apps/web && npm ci
 
 ## check: run every offline quality gate; all must exit zero
-check: python-checks web-checks exchange ranking-smoke verifier-smoke
+check: python-checks web-checks exchange ranking-smoke verifier-smoke conversation-smoke
 	@echo "All checks passed."
 
 ## python-checks: formatting, lint, types and tests for services/api
@@ -160,3 +160,38 @@ verifier-freeze:
 ## verifier-eval: development by default; HELD_OUT=1 MANIFEST=path for the one final run
 verifier-eval:
 	$(VERIFIER_RUN) eval --device $(DEVICE) $(if $(filter 1,$(HELD_OUT)),--held-out --manifest $(MANIFEST))
+
+## Phase 06 conversational engine (see docs/conversation.md). Real stages reuse
+## the Phase 05 verifier read-only through its adoption record.
+CONVERSATION_RUN = cd services/api && uv run --no-sync python -m app.conversation.cli
+
+## conversation-smoke: offline fake end-to-end run; no models or optional dependencies
+conversation-smoke:
+	cd services/api && uv run --no-sync python -m app.conversation.smoke
+
+conversation-calibrate:
+	$(CONVERSATION_RUN) calibrate --device $(DEVICE)
+
+conversation-freeze:
+	$(CONVERSATION_RUN) freeze
+
+## conversation-eval: the single untouched test run; refused after the lock
+conversation-eval:
+	$(CONVERSATION_RUN) eval-test --device $(DEVICE)
+
+## conversation-e2e-dev: frozen 50-turn suite with fake adapters; a harness check
+conversation-e2e-dev:
+	$(CONVERSATION_RUN) eval-e2e
+
+## conversation-e2e-real: frozen 50-turn suite with the approved local model and
+## the Phase 05 verifier; needs VIGILANTE_VERIFIER_ADOPTION and
+## VIGILANTE_CONVERSATION_MODEL (and VIGILANTE_CONVERSATION_ADOPTION when the
+## conversation policy is adopted; otherwise the support gate stays disabled).
+conversation-e2e-real:
+ifndef VIGILANTE_VERIFIER_ADOPTION
+	$(error set VIGILANTE_VERIFIER_ADOPTION to the Phase 05 adoption record)
+endif
+ifndef VIGILANTE_CONVERSATION_MODEL
+	$(error set VIGILANTE_CONVERSATION_MODEL to the approved local model directory)
+endif
+	$(CONVERSATION_RUN) eval-e2e --real --device $(DEVICE)

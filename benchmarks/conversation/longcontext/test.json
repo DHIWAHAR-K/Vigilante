@@ -1,0 +1,1099 @@
+{
+  "version": "conversation-longcontext-1",
+  "split": "test",
+  "note": "Original fictional long-passage pairs. Frozen untouched test side: scored once, never used for training, calibration, selection or threshold fitting. Disjoint from Phase 05 probes, challenge and prior diagnostics. Mandatory wrong-date and negation controls require zero approvals.",
+  "cases": [
+    {
+      "id": "lct-01-s",
+      "family": "lct-01",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Ashfield Ropewalk stretched 1,100 feet from the harbor gate to the tar house. Hemp was laid and tarred by teams walking backward, five turns to the cable. The walk was roofed in 1812 after a hailstorm ruined a season's work. Output supplied colliers and the coastal trade at 30 tons a year. Apprentice boys began at eleven years old, half time at school. The ropery closed in 1861 with the coal fleet's decline. The roofless walk is now an allotment path. Its footings show as ridges in the grass.",
+      "claim": "The Ashfield Ropewalk was roofed in 1812 after hail destroyed a season's work.",
+      "rationale": "Roofing year and cause restated."
+    },
+    {
+      "id": "lct-01-c",
+      "family": "lct-01",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "The Ashfield Ropewalk stretched 1,100 feet from the harbor gate to the tar house. Hemp was laid and tarred by teams walking backward, five turns to the cable. The walk was roofed in 1812 after a hailstorm ruined a season's work. Output supplied colliers and the coastal trade at 30 tons a year. Apprentice boys began at eleven years old, half time at school. The ropery closed in 1861 with the coal fleet's decline. The roofless walk is now an allotment path. Its footings show as ridges in the grass.",
+      "claim": "The Ashfield Ropewalk closed in 1916.",
+      "rationale": "Closing year altered."
+    },
+    {
+      "id": "lct-01-i",
+      "family": "lct-01",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Ashfield Ropewalk stretched 1,100 feet from the harbor gate to the tar house. Hemp was laid and tarred by teams walking backward, five turns to the cable. The walk was roofed in 1812 after a hailstorm ruined a season's work. Output supplied colliers and the coastal trade at 30 tons a year. Apprentice boys began at eleven years old, half time at school. The ropery closed in 1861 with the coal fleet's decline. The roofless walk is now an allotment path. Its footings show as ridges in the grass.",
+      "claim": "Ashfield rope was exported to Caribbean plantations.",
+      "rationale": "No export trade is stated."
+    },
+    {
+      "id": "lct-02-s",
+      "family": "lct-02",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Brackenhill Observatory time ball dropped each day at one o'clock from 1853. The ball, four feet across, was raised by hand and released by an electric signal keyed from the standard clock. Ships in the roads checked chronometers against the drop. The mechanism was the work of resident astronomer Philip Maddox. Dense fog defeated the ball twice in a typical winter. A time gun at the castle supplemented it from 1861. The ball froze solid in January 1894 and cracked. Service ended with the gun's removal in 1910.",
+      "claim": "Brackenhill's time ball, dropped daily at one, let ships in the roads check their chronometers.",
+      "rationale": "Ball purpose restated."
+    },
+    {
+      "id": "lct-02-c",
+      "family": "lct-02",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Brackenhill Observatory time ball dropped each day at one o'clock from 1853. The ball, four feet across, was raised by hand and released by an electric signal keyed from the standard clock. Ships in the roads checked chronometers against the drop. The mechanism was the work of resident astronomer Philip Maddox. Dense fog defeated the ball twice in a typical winter. A time gun at the castle supplemented it from 1861. The ball froze solid in January 1894 and cracked. Service ended with the gun's removal in 1910.",
+      "claim": "The time ball's mechanism was designed by the castle's gunner.",
+      "rationale": "Designer was astronomer Philip Maddox."
+    },
+    {
+      "id": "lct-02-i",
+      "family": "lct-02",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Brackenhill Observatory time ball dropped each day at one o'clock from 1853. The ball, four feet across, was raised by hand and released by an electric signal keyed from the standard clock. Ships in the roads checked chronometers against the drop. The mechanism was the work of resident astronomer Philip Maddox. Dense fog defeated the ball twice in a typical winter. A time gun at the castle supplemented it from 1861. The ball froze solid in January 1894 and cracked. Service ended with the gun's removal in 1910.",
+      "claim": "Maddox was dismissed over the frozen ball of 1894.",
+      "rationale": "No dismissal appears."
+    },
+    {
+      "id": "lct-03-s",
+      "family": "lct-03",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Hermitage Quarries employed 300 men cutting paving flags by hand. Each setter worked a dressing bench shared with his mate. The quarry's sick club, founded 1843, paid ten shillings a week in injury. Water power drove the saw mills until steam took over in 1878. A branch tramway of 1849 linked the terraces to the canal basin. Union membership reached every bench by 1890. The last flags were cut in 1923 for the city's rebuilding works. The flooded terraces are now a nature reserve.",
+      "claim": "Steam replaced water power at the Hermitage saw mills in 1878.",
+      "rationale": "Power change year restated."
+    },
+    {
+      "id": "lct-03-c",
+      "family": "lct-03",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Hermitage Quarries employed 300 men cutting paving flags by hand. Each setter worked a dressing bench shared with his mate. The quarry's sick club, founded 1843, paid ten shillings a week in injury. Water power drove the saw mills until steam took over in 1878. A branch tramway of 1849 linked the terraces to the canal basin. Union membership reached every bench by 1890. The last flags were cut in 1923 for the city's rebuilding works. The flooded terraces are now a nature reserve.",
+      "claim": "The Hermitage sick club paid ten pounds a week in injury.",
+      "rationale": "Sick pay amount altered."
+    },
+    {
+      "id": "lct-03-i",
+      "family": "lct-03",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Hermitage Quarries employed 300 men cutting paving flags by hand. Each setter worked a dressing bench shared with his mate. The quarry's sick club, founded 1843, paid ten shillings a week in injury. Water power drove the saw mills until steam took over in 1878. A branch tramway of 1849 linked the terraces to the canal basin. Union membership reached every bench by 1890. The last flags were cut in 1923 for the city's rebuilding works. The flooded terraces are now a nature reserve.",
+      "claim": "The union of 1890 won the sick club's ten-shilling rate, founded in 1843.",
+      "rationale": "Both dates are stated but the causal link is not."
+    },
+    {
+      "id": "lct-04-s",
+      "family": "lct-04",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Ravensworth Pier opened in 1880 as a wooden jetty for the packet steamers. The pier head carried a bandstand where the volunteer band played on Sundays. A storm in 1899 twisted the landing stage, closing sailings for a season. The corporation bought and rebuilt the pier in steel by 1904. The electric tram terminus moved beside the toll gate in 1907. Summer excursions carried 200,000 passengers in 1911. Winter gales closed it most Januaries. Demolition came in 1961, ending sixty years of sailings.",
+      "claim": "The corporation rebuilt Ravensworth Pier in steel by 1904 after 1899 storm damage.",
+      "rationale": "Storm and rebuild restated."
+    },
+    {
+      "id": "lct-04-c",
+      "family": "lct-04",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "Ravensworth Pier opened in 1880 as a wooden jetty for the packet steamers. The pier head carried a bandstand where the volunteer band played on Sundays. A storm in 1899 twisted the landing stage, closing sailings for a season. The corporation bought and rebuilt the pier in steel by 1904. The electric tram terminus moved beside the toll gate in 1907. Summer excursions carried 200,000 passengers in 1911. Winter gales closed it most Januaries. Demolition came in 1961, ending sixty years of sailings.",
+      "claim": "Ravensworth Pier was demolished in 1969.",
+      "rationale": "Demolition year altered."
+    },
+    {
+      "id": "lct-04-i",
+      "family": "lct-04",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Ravensworth Pier opened in 1880 as a wooden jetty for the packet steamers. The pier head carried a bandstand where the volunteer band played on Sundays. A storm in 1899 twisted the landing stage, closing sailings for a season. The corporation bought and rebuilt the pier in steel by 1904. The electric tram terminus moved beside the toll gate in 1907. Summer excursions carried 200,000 passengers in 1911. Winter gales closed it most Januaries. Demolition came in 1961, ending sixty years of sailings.",
+      "claim": "The pier's bandstand concerts were broadcast by the early BBC.",
+      "rationale": "No broadcast is mentioned."
+    },
+    {
+      "id": "lct-05-s",
+      "family": "lct-05",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Tolby Almshouses were endowed in 1712 by clothier Samuel Tolby for twelve aged men. Each resident received a gown, a weekly loaf and two shillings. The houses form two terraces of six around a green with a pump. A chapel stands at the closed end, seats forty. The trust deed forbade strong drink on the green. Repairs in 1851 replaced the pump with a well and canopy. Bomb blast unroofed two houses in 1941. The almshouses were modernized in 1974 and house twelve again.",
+      "claim": "Samuel Tolby, a clothier, endowed twelve almshouses in 1712.",
+      "rationale": "Founder and year restated."
+    },
+    {
+      "id": "lct-05-c",
+      "family": "lct-05",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "The Tolby Almshouses were endowed in 1712 by clothier Samuel Tolby for twelve aged men. Each resident received a gown, a weekly loaf and two shillings. The houses form two terraces of six around a green with a pump. A chapel stands at the closed end, seats forty. The trust deed forbade strong drink on the green. Repairs in 1851 replaced the pump with a well and canopy. Bomb blast unroofed two houses in 1941. The almshouses were modernized in 1974 and house twelve again.",
+      "claim": "The Tolby Almshouses form a single terrace of six houses.",
+      "rationale": "Passage states two terraces of six."
+    },
+    {
+      "id": "lct-05-i",
+      "family": "lct-05",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Tolby Almshouses were endowed in 1712 by clothier Samuel Tolby for twelve aged men. Each resident received a gown, a weekly loaf and two shillings. The houses form two terraces of six around a green with a pump. A chapel stands at the closed end, seats forty. The trust deed forbade strong drink on the green. Repairs in 1851 replaced the pump with a well and canopy. Bomb blast unroofed two houses in 1941. The almshouses were modernized in 1974 and house twelve again.",
+      "claim": "Tolby made his fortune in the wool staple at Calais.",
+      "rationale": "No source of the fortune beyond clothier is given."
+    },
+    {
+      "id": "lct-06-s",
+      "family": "lct-06",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Duncarrick Weaving Village grew around a handloom linen works of 1790. Forty looms stood in weavers' cottages, each with a north window for even light. The bleaching green of four acres spread along the river. Master manufacturer Ewan Blair supplied flax from Baltic ports by way of the coast traders. Wages were paid in coin, unusual for the era, each Saturday noon. The 1845 famine emptied the village in two years. Power looms in the town ended the hand trade by 1860. Eleven families remain, keeping cottages as holiday homes.",
+      "claim": "Duncarrick weavers worked forty handlooms in their cottages, paid weekly in coin.",
+      "rationale": "Loom count and pay practice restated."
+    },
+    {
+      "id": "lct-06-c",
+      "family": "lct-06",
+      "label": "contradicted",
+      "category": "negation",
+      "mandatory_negation": true,
+      "passage": "Duncarrick Weaving Village grew around a handloom linen works of 1790. Forty looms stood in weavers' cottages, each with a north window for even light. The bleaching green of four acres spread along the river. Master manufacturer Ewan Blair supplied flax from Baltic ports by way of the coast traders. Wages were paid in coin, unusual for the era, each Saturday noon. The 1845 famine emptied the village in two years. Power looms in the town ended the hand trade by 1860. Eleven families remain, keeping cottages as holiday homes.",
+      "claim": "Duncarrick weavers were paid in truck tokens rather than coin.",
+      "rationale": "Passage states coin payment."
+    },
+    {
+      "id": "lct-06-i",
+      "family": "lct-06",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Duncarrick Weaving Village grew around a handloom linen works of 1790. Forty looms stood in weavers' cottages, each with a north window for even light. The bleaching green of four acres spread along the river. Master manufacturer Ewan Blair supplied flax from Baltic ports by way of the coast traders. Wages were paid in coin, unusual for the era, each Saturday noon. The 1845 famine emptied the village in two years. Power looms in the town ended the hand trade by 1860. Eleven families remain, keeping cottages as holiday homes.",
+      "claim": "The bleaching green was sold for a railway yard.",
+      "rationale": "The green's fate is unstated."
+    },
+    {
+      "id": "lct-07-s",
+      "family": "lct-07",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Weirside Knitting Frames ran 60 frames in three lofts above the warehouse. Framework knitters rented frames at a shilling a week from the hosiers. The 1819 Combination Act made their friendly society illegal for a time. Truck wages and frame rents provoked riots in 1820, when frames were smashed in two lofts. The hosiers conceded rent reductions that autumn. Silk gloves replaced cotton hose as the main line by 1835. The frames fell silent in 1861. The warehouse is now a canoe store.",
+      "claim": "Riots in 1820 over truck wages and rents led to smashed frames and rent cuts that autumn.",
+      "rationale": "Riot course restated."
+    },
+    {
+      "id": "lct-07-c",
+      "family": "lct-07",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "The Weirside Knitting Frames ran 60 frames in three lofts above the warehouse. Framework knitters rented frames at a shilling a week from the hosiers. The 1819 Combination Act made their friendly society illegal for a time. Truck wages and frame rents provoked riots in 1820, when frames were smashed in two lofts. The hosiers conceded rent reductions that autumn. Silk gloves replaced cotton hose as the main line by 1835. The frames fell silent in 1861. The warehouse is now a canoe store.",
+      "claim": "The knitting frames fell silent in 1916.",
+      "rationale": "Silence year altered."
+    },
+    {
+      "id": "lct-07-i",
+      "family": "lct-07",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Weirside Knitting Frames ran 60 frames in three lofts above the warehouse. Framework knitters rented frames at a shilling a week from the hosiers. The 1819 Combination Act made their friendly society illegal for a time. Truck wages and frame rents provoked riots in 1820, when frames were smashed in two lofts. The hosiers conceded rent reductions that autumn. Silk gloves replaced cotton hose as the main line by 1835. The frames fell silent in 1861. The warehouse is now a canoe store.",
+      "claim": "The smashed frames were replaced by the hosiers at their own cost.",
+      "rationale": "Replacement funding is unstated."
+    },
+    {
+      "id": "lct-08-s",
+      "family": "lct-08",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Kirkmichael Spa drew drinkers to its chalybeate spring from 1740. The pump room of 1780 charged twopence a glass. A library and card room kept visitors through wet Septembers. Doctor's orders restricted the water to three glasses a day. The spa's rival, the inland baths at Strathmore, siphoned the carriage trade after 1810. The pump room became the parish hall in 1879. The spring still runs, tasting of iron. The spa gardens hold a grotto built for a royal visit that never came.",
+      "claim": "The Kirkmichael spring water was limited by doctors to three glasses daily.",
+      "rationale": "Dose limit restated."
+    },
+    {
+      "id": "lct-08-c",
+      "family": "lct-08",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Kirkmichael Spa drew drinkers to its chalybeate spring from 1740. The pump room of 1780 charged twopence a glass. A library and card room kept visitors through wet Septembers. Doctor's orders restricted the water to three glasses a day. The spa's rival, the inland baths at Strathmore, siphoned the carriage trade after 1810. The pump room became the parish hall in 1879. The spring still runs, tasting of iron. The spa gardens hold a grotto built for a royal visit that never came.",
+      "claim": "A glass of Kirkmichael spa water cost a shilling.",
+      "rationale": "Price contradicted."
+    },
+    {
+      "id": "lct-08-i",
+      "family": "lct-08",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Kirkmichael Spa drew drinkers to its chalybeate spring from 1740. The pump room of 1780 charged twopence a glass. A library and card room kept visitors through wet Septembers. Doctor's orders restricted the water to three glasses a day. The spa's rival, the inland baths at Strathmore, siphoned the carriage trade after 1810. The pump room became the parish hall in 1879. The spring still runs, tasting of iron. The spa gardens hold a grotto built for a royal visit that never came.",
+      "claim": "The grotto was built for Queen Victoria, whose visit never came.",
+      "rationale": "A royal visit that never came is stated; the monarch is not named."
+    },
+    {
+      "id": "lct-09-s",
+      "family": "lct-09",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Bell Foundry at Marchmont cast bells for three centuries until 1911. Its last master, Gilbert Gow, poured the tenor for St. Aidan's in 1908. Bell metal ran seventy-eight percent copper to twenty-two tin. Moulds were built in loam over brick cores in the casting pit. A failed pour in 1884 flooded the pit and ended a week's work. Peals from Marchmont hang in nine counties. The foundry gate piers carry a bell on each. The site is a bus depot today.",
+      "claim": "Marchmont bell metal used twenty-two parts tin to seventy-eight copper.",
+      "rationale": "Alloy ratio restated."
+    },
+    {
+      "id": "lct-09-c",
+      "family": "lct-09",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Bell Foundry at Marchmont cast bells for three centuries until 1911. Its last master, Gilbert Gow, poured the tenor for St. Aidan's in 1908. Bell metal ran seventy-eight percent copper to twenty-two tin. Moulds were built in loam over brick cores in the casting pit. A failed pour in 1884 flooded the pit and ended a week's work. Peals from Marchmont hang in nine counties. The foundry gate piers carry a bell on each. The site is a bus depot today.",
+      "claim": "Marchmont bell metal ran sixty percent copper.",
+      "rationale": "Alloy ratio contradicted."
+    },
+    {
+      "id": "lct-09-i",
+      "family": "lct-09",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Bell Foundry at Marchmont cast bells for three centuries until 1911. Its last master, Gilbert Gow, poured the tenor for St. Aidan's in 1908. Bell metal ran seventy-eight percent copper to twenty-two tin. Moulds were built in loam over brick cores in the casting pit. A failed pour in 1884 flooded the pit and ended a week's work. Peals from Marchmont hang in nine counties. The foundry gate piers carry a bell on each. The site is a bus depot today.",
+      "claim": "St. Aidan's tenor is the largest bell Marchmont ever cast.",
+      "rationale": "No bell sizes are compared."
+    },
+    {
+      "id": "lct-10-s",
+      "family": "lct-10",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Larkholt Airship Station moored its first coastal patrol ship in 1916. The shed, 400 feet long, was hand-winched round on rails to face the wind. Crews of nine flew twelve-hour patrols hunting mines. Two ships were lost, one to lightning in 1917 and one to a squall off the point. The station's bonus was a canteen famed for its fry-ups. The armistice idle lasted until peacetime pleasure flying began in 1922. The shed burned down in 1934. The mooring circle is a crop mark in dry summers.",
+      "claim": "Larkholt's airship shed, 400 feet long, was rotated on rails by hand winch.",
+      "rationale": "Shed size and turning restated."
+    },
+    {
+      "id": "lct-10-c",
+      "family": "lct-10",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "Larkholt Airship Station moored its first coastal patrol ship in 1916. The shed, 400 feet long, was hand-winched round on rails to face the wind. Crews of nine flew twelve-hour patrols hunting mines. Two ships were lost, one to lightning in 1917 and one to a squall off the point. The station's bonus was a canteen famed for its fry-ups. The armistice idle lasted until peacetime pleasure flying began in 1922. The shed burned down in 1934. The mooring circle is a crop mark in dry summers.",
+      "claim": "The Larkholt shed burned down in 1943.",
+      "rationale": "Fire year altered."
+    },
+    {
+      "id": "lct-10-i",
+      "family": "lct-10",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Larkholt Airship Station moored its first coastal patrol ship in 1916. The shed, 400 feet long, was hand-winched round on rails to face the wind. Crews of nine flew twelve-hour patrols hunting mines. Two ships were lost, one to lightning in 1917 and one to a squall off the point. The station's bonus was a canteen famed for its fry-ups. The armistice idle lasted until peacetime pleasure flying began in 1922. The shed burned down in 1934. The mooring circle is a crop mark in dry summers.",
+      "claim": "Larkholt crews sank three enemy submarines.",
+      "rationale": "Mine hunting is stated; no submarines appear."
+    },
+    {
+      "id": "lct-11-s",
+      "family": "lct-11",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Osmund Tannery cured hides in oak bark along the Alderbrook from 1689. Its twenty tan pits were floored with stone and flushed by sluice. Sole leather took eighteen months; harness leather nine. The tanyard's bark store, lofted over the pits, kept three years' cut. Effluent complaints from millers downstream began in the 1850s. A chrome tanning plant came in 1895, ending the bark trade. Closure followed in 1927. The pits are ponds for newts.",
+      "claim": "The Osmund Tannery's sole leather cured for eighteen months.",
+      "rationale": "Cure time restated."
+    },
+    {
+      "id": "lct-11-c",
+      "family": "lct-11",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Osmund Tannery cured hides in oak bark along the Alderbrook from 1689. Its twenty tan pits were floored with stone and flushed by sluice. Sole leather took eighteen months; harness leather nine. The tanyard's bark store, lofted over the pits, kept three years' cut. Effluent complaints from millers downstream began in the 1850s. A chrome tanning plant came in 1895, ending the bark trade. Closure followed in 1927. The pits are ponds for newts.",
+      "claim": "The Osmund Tannery ran twelve tan pits.",
+      "rationale": "Pit count contradicted."
+    },
+    {
+      "id": "lct-11-i",
+      "family": "lct-11",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Osmund Tannery cured hides in oak bark along the Alderbrook from 1689. Its twenty tan pits were floored with stone and flushed by sluice. Sole leather took eighteen months; harness leather nine. The tanyard's bark store, lofted over the pits, kept three years' cut. Effluent complaints from millers downstream began in the 1850s. A chrome tanning plant came in 1895, ending the bark trade. Closure followed in 1927. The pits are ponds for newts.",
+      "claim": "The millers won a court order against the tannery.",
+      "rationale": "Complaints only are recorded."
+    },
+    {
+      "id": "lct-12-s",
+      "family": "lct-12",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Standish Signal Box controlled the junction from 1872 with a twenty-lever frame. Its first signalman, Ezra Dodd, kept bees beside the box for forty years. The block instruments ticked train departures to the neighboring boxes. A crossing keeper's cottage stood by the level gates, wound by hand. The frame was relocked for twenty-eight levers in 1902. Diesel's arrival in 1960 halved the staff. The box closed in 1986 with the junction's singling. Volunteers restored the frame, and it works museum trains.",
+      "claim": "Standish box's lever frame was enlarged from twenty to twenty-eight levers in 1902.",
+      "rationale": "Frame growth restated."
+    },
+    {
+      "id": "lct-12-c",
+      "family": "lct-12",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Standish Signal Box controlled the junction from 1872 with a twenty-lever frame. Its first signalman, Ezra Dodd, kept bees beside the box for forty years. The block instruments ticked train departures to the neighboring boxes. A crossing keeper's cottage stood by the level gates, wound by hand. The frame was relocked for twenty-eight levers in 1902. Diesel's arrival in 1960 halved the staff. The box closed in 1986 with the junction's singling. Volunteers restored the frame, and it works museum trains.",
+      "claim": "The level crossing gates were wound by the signalman Ezra Dodd.",
+      "rationale": "A crossing keeper wound the gates; Dodd signalled."
+    },
+    {
+      "id": "lct-12-i",
+      "family": "lct-12",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Standish Signal Box controlled the junction from 1872 with a twenty-lever frame. Its first signalman, Ezra Dodd, kept bees beside the box for forty years. The block instruments ticked train departures to the neighboring boxes. A crossing keeper's cottage stood by the level gates, wound by hand. The frame was relocked for twenty-eight levers in 1902. Diesel's arrival in 1960 halved the staff. The box closed in 1986 with the junction's singling. Volunteers restored the frame, and it works museum trains.",
+      "claim": "Dodd's honey won prizes at the county show.",
+      "rationale": "Beekeeping is stated; no honey prizes appear."
+    },
+    {
+      "id": "lct-13-s",
+      "family": "lct-13",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Whitmore Asylum garden farm fed the hospital from its 200 acres. Patients worked the fields as therapy, milking 60 shorthorns before breakfast. The market garden supplied the kitchens with year-round greens from glass houses. Farm steward Ned Harker kept Clydesdales for the heavy haul. The farm's prize wheat took a county medal in 1912. The estate was broken up for smallholdings in 1948. The glass houses grew tomatoes for town shops until 1961. The last barn fell in the 1987 storm.",
+      "claim": "Patients at the Whitmore asylum milked 60 shorthorns as therapeutic farm work.",
+      "rationale": "Herd size and therapy aim restated."
+    },
+    {
+      "id": "lct-13-c",
+      "family": "lct-13",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "The Whitmore Asylum garden farm fed the hospital from its 200 acres. Patients worked the fields as therapy, milking 60 shorthorns before breakfast. The market garden supplied the kitchens with year-round greens from glass houses. Farm steward Ned Harker kept Clydesdales for the heavy haul. The farm's prize wheat took a county medal in 1912. The estate was broken up for smallholdings in 1948. The glass houses grew tomatoes for town shops until 1961. The last barn fell in the 1987 storm.",
+      "claim": "The estate was broken up for smallholdings in 1938.",
+      "rationale": "Breakup year altered."
+    },
+    {
+      "id": "lct-13-i",
+      "family": "lct-13",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Whitmore Asylum garden farm fed the hospital from its 200 acres. Patients worked the fields as therapy, milking 60 shorthorns before breakfast. The market garden supplied the kitchens with year-round greens from glass houses. Farm steward Ned Harker kept Clydesdales for the heavy haul. The farm's prize wheat took a county medal in 1912. The estate was broken up for smallholdings in 1948. The glass houses grew tomatoes for town shops until 1961. The last barn fell in the 1987 storm.",
+      "claim": "Harker's Clydesdales were bought from a Scottish breeder.",
+      "rationale": "No horse source is named."
+    },
+    {
+      "id": "lct-14-s",
+      "family": "lct-14",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Harefield Cooperage made barrels for the powder mills from 1811. Its wettest work, the whale-oil casks, went to the northern fleets. Apprentice coopers served seven years, two of them firewood duty. Elm and oak staves were seasoned in the yard for three winters. A steam saw house arrived in 1870, replacing pit saws. The powder trade's end in 1905 brought a move to cider barrels. The cooperage closed in 1932. The last master cooper died in 1949, untrained successors none.",
+      "claim": "Harefield cooper apprentices served seven years, two of them on firewood duty.",
+      "rationale": "Term length restated."
+    },
+    {
+      "id": "lct-14-c",
+      "family": "lct-14",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Harefield Cooperage made barrels for the powder mills from 1811. Its wettest work, the whale-oil casks, went to the northern fleets. Apprentice coopers served seven years, two of them firewood duty. Elm and oak staves were seasoned in the yard for three winters. A steam saw house arrived in 1870, replacing pit saws. The powder trade's end in 1905 brought a move to cider barrels. The cooperage closed in 1932. The last master cooper died in 1949, untrained successors none.",
+      "claim": "Staves at Harefield were seasoned for twelve winters.",
+      "rationale": "Seasoning span contradicted."
+    },
+    {
+      "id": "lct-14-i",
+      "family": "lct-14",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Harefield Cooperage made barrels for the powder mills from 1811. Its wettest work, the whale-oil casks, went to the northern fleets. Apprentice coopers served seven years, two of them firewood duty. Elm and oak staves were seasoned in the yard for three winters. A steam saw house arrived in 1870, replacing pit saws. The powder trade's end in 1905 brought a move to cider barrels. The cooperage closed in 1932. The last master cooper died in 1949, untrained successors none.",
+      "claim": "Harefield whale-oil casks were stamped with the fleet's mark.",
+      "rationale": "No cask stamping is mentioned."
+    },
+    {
+      "id": "lct-15-s",
+      "family": "lct-15",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Frome Valley Tramroad opened in 1812 with stone-block rails for horse traffic. Its inclines at Netherstow let loaded waggons haul empty ones up by rope. Coal moved coastward, iron ore inward, at six miles an hour. The tramroad's plateway wore out in fourteen years and was re-railed in iron. A locomotive trial in 1828 ended when the brittle plates cracked. Traffic peaked at 130,000 tons in the 1840s. The railway bought and lifted the line in 1856. The Netherstow incline is a bridleway.",
+      "claim": "The 1828 locomotive trial ended when brittle rails cracked.",
+      "rationale": "Trial outcome restated."
+    },
+    {
+      "id": "lct-15-c",
+      "family": "lct-15",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Frome Valley Tramroad opened in 1812 with stone-block rails for horse traffic. Its inclines at Netherstow let loaded waggons haul empty ones up by rope. Coal moved coastward, iron ore inward, at six miles an hour. The tramroad's plateway wore out in fourteen years and was re-railed in iron. A locomotive trial in 1828 ended when the brittle plates cracked. Traffic peaked at 130,000 tons in the 1840s. The railway bought and lifted the line in 1856. The Netherstow incline is a bridleway.",
+      "claim": "The Frome Valley Tramroad opened in 1821.",
+      "rationale": "Opening year digits reversed."
+    },
+    {
+      "id": "lct-15-i",
+      "family": "lct-15",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Frome Valley Tramroad opened in 1812 with stone-block rails for horse traffic. Its inclines at Netherstow let loaded waggons haul empty ones up by rope. Coal moved coastward, iron ore inward, at six miles an hour. The tramroad's plateway wore out in fourteen years and was re-railed in iron. A locomotive trial in 1828 ended when the brittle plates cracked. Traffic peaked at 130,000 tons in the 1840s. The railway bought and lifted the line in 1856. The Netherstow incline is a bridleway.",
+      "claim": "The 1828 locomotive was built in Newcastle.",
+      "rationale": "No locomotive builder is given."
+    },
+    {
+      "id": "lct-16-s",
+      "family": "lct-16",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Meare End lighthouse keepers kept a weather log unbroken from 1861 to 1934. Barometer and sea temperature were read at six, noon and six. The log's drought of 1887 recorded forty days without rain. Keepers' children walked the causeway to school at low tide. A wireless set ended the isolation in 1921. The last keeper, Aneurin Price, rowed to his retirement in 1934. The light was automated that winter. The log survives in the county record office.",
+      "claim": "Keepers at Meare End read barometer and sea temperature three times daily from 1861.",
+      "rationale": "Observation schedule restated."
+    },
+    {
+      "id": "lct-16-c",
+      "family": "lct-16",
+      "label": "contradicted",
+      "category": "negation",
+      "mandatory_negation": true,
+      "passage": "Meare End lighthouse keepers kept a weather log unbroken from 1861 to 1934. Barometer and sea temperature were read at six, noon and six. The log's drought of 1887 recorded forty days without rain. Keepers' children walked the causeway to school at low tide. A wireless set ended the isolation in 1921. The last keeper, Aneurin Price, rowed to his retirement in 1934. The light was automated that winter. The log survives in the county record office.",
+      "claim": "The Meare End weather log was broken by gaps during storms.",
+      "rationale": "Passage calls the log unbroken."
+    },
+    {
+      "id": "lct-16-i",
+      "family": "lct-16",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Meare End lighthouse keepers kept a weather log unbroken from 1861 to 1934. Barometer and sea temperature were read at six, noon and six. The log's drought of 1887 recorded forty days without rain. Keepers' children walked the causeway to school at low tide. A wireless set ended the isolation in 1921. The last keeper, Aneurin Price, rowed to his retirement in 1934. The light was automated that winter. The log survives in the county record office.",
+      "claim": "The county record office displays the log open to the drought pages.",
+      "rationale": "The log's survival is stated; display is not."
+    },
+    {
+      "id": "lct-17-s",
+      "family": "lct-17",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Carrow Shipyard built wooden trawlers on two slips from 1875. Its yard launched 90 vessels before steel ended the trade. Each trawler took eleven months from keel to steam trial. Elm keels came from the flooded pens at Withyham. The yard's blacksmith made all ironwork, including the winch mountings. A 1914 Navy order kept the slips full through the war. The last launch slipped in 1924, named Persistence. The sheds now build yacht masts.",
+      "claim": "Carrow's last trawler, launched in 1924, was named Persistence.",
+      "rationale": "Final launch name and year restated."
+    },
+    {
+      "id": "lct-17-c",
+      "family": "lct-17",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Carrow Shipyard built wooden trawlers on two slips from 1875. Its yard launched 90 vessels before steel ended the trade. Each trawler took eleven months from keel to steam trial. Elm keels came from the flooded pens at Withyham. The yard's blacksmith made all ironwork, including the winch mountings. A 1914 Navy order kept the slips full through the war. The last launch slipped in 1924, named Persistence. The sheds now build yacht masts.",
+      "claim": "Each Carrow trawler took two years from keel to trial.",
+      "rationale": "Build time contradicted."
+    },
+    {
+      "id": "lct-17-i",
+      "family": "lct-17",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Carrow Shipyard built wooden trawlers on two slips from 1875. Its yard launched 90 vessels before steel ended the trade. Each trawler took eleven months from keel to steam trial. Elm keels came from the flooded pens at Withyham. The yard's blacksmith made all ironwork, including the winch mountings. A 1914 Navy order kept the slips full through the war. The last launch slipped in 1924, named Persistence. The sheds now build yacht masts.",
+      "claim": "Withyham elm was chosen for its resistance to shipworm.",
+      "rationale": "Keel source is stated; the reason is not."
+    },
+    {
+      "id": "lct-18-s",
+      "family": "lct-18",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Thornbury Racecourse ran its first flat meeting in 1834. The grandstand of 1840 was paid for by subscription among the gentry. Annual meetings in June drew 8,000 by rail until the 1870s. Bookmakers stood in a ring roped off from the cider tents. The course's steeplechase fences were made of thorn cut from a nearby hedge. Racing lapsed in 1901 after a betting scandal involving the clerk of the course. The stand became a barn. The track is visible in dry pasture.",
+      "claim": "Thornbury's 1840 grandstand was subscription-funded.",
+      "rationale": "Funding method restated."
+    },
+    {
+      "id": "lct-18-c",
+      "family": "lct-18",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "Thornbury Racecourse ran its first flat meeting in 1834. The grandstand of 1840 was paid for by subscription among the gentry. Annual meetings in June drew 8,000 by rail until the 1870s. Bookmakers stood in a ring roped off from the cider tents. The course's steeplechase fences were made of thorn cut from a nearby hedge. Racing lapsed in 1901 after a betting scandal involving the clerk of the course. The stand became a barn. The track is visible in dry pasture.",
+      "claim": "Racing at Thornbury lapsed in 1910.",
+      "rationale": "Lapse year altered."
+    },
+    {
+      "id": "lct-18-i",
+      "family": "lct-18",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Thornbury Racecourse ran its first flat meeting in 1834. The grandstand of 1840 was paid for by subscription among the gentry. Annual meetings in June drew 8,000 by rail until the 1870s. Bookmakers stood in a ring roped off from the cider tents. The course's steeplechase fences were made of thorn cut from a nearby hedge. Racing lapsed in 1901 after a betting scandal involving the clerk of the course. The stand became a barn. The track is visible in dry pasture.",
+      "claim": "The betting scandal of 1901 involved the bookmakers in the roped ring.",
+      "rationale": "A scandal involving the clerk is stated; bookmakers are not implicated."
+    },
+    {
+      "id": "lct-19-s",
+      "family": "lct-19",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Kendal Street Mission printed a penny monthly for canal families from 1869. Its press, a secondhand Albion, lived in a back room over the stable. Bible notes, market prices and lost-dog notices shared each issue. Printers' devils delivered by bicycle along the towpath. Circulation held at 2,000 for a decade. The mission closed in 1902 when the canals emptied. The press went to a museum in 1935. One complete run of the monthly survives.",
+      "claim": "The Kendal Street Mission's monthly cost a penny and circulated among canal families.",
+      "rationale": "Price and readership restated."
+    },
+    {
+      "id": "lct-19-c",
+      "family": "lct-19",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Kendal Street Mission printed a penny monthly for canal families from 1869. Its press, a secondhand Albion, lived in a back room over the stable. Bible notes, market prices and lost-dog notices shared each issue. Printers' devils delivered by bicycle along the towpath. Circulation held at 2,000 for a decade. The mission closed in 1902 when the canals emptied. The press went to a museum in 1935. One complete run of the monthly survives.",
+      "claim": "The monthly was delivered along the towpath by the mission's stable hand.",
+      "rationale": "Printers' devils did the towpath deliveries."
+    },
+    {
+      "id": "lct-19-i",
+      "family": "lct-19",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Kendal Street Mission printed a penny monthly for canal families from 1869. Its press, a secondhand Albion, lived in a back room over the stable. Bible notes, market prices and lost-dog notices shared each issue. Printers' devils delivered by bicycle along the towpath. Circulation held at 2,000 for a decade. The mission closed in 1902 when the canals emptied. The press went to a museum in 1935. One complete run of the monthly survives.",
+      "claim": "The Albion press had been owned by a newspaper before the mission bought it.",
+      "rationale": "Only that it was secondhand is stated."
+    },
+    {
+      "id": "lct-20-s",
+      "family": "lct-20",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Glenbranter Smelter worked lead ore from 1838 with three hearths. Fumes killed the alder woods for a mile downwind, known as the black gap. Peat fired the hearths until a coal chute was built in 1851. The smelter's wage bill fed 40 families in the glen. A new flue, run two miles uphill in 1863, eased but never cured the fumes. Closure came in 1873 when the ore ran out. The black gap regrew as birch. Chimney stumps dot the hillside.",
+      "claim": "Glenbranter's 1863 flue, two miles uphill, eased the fume damage without curing it.",
+      "rationale": "Flue effect restated."
+    },
+    {
+      "id": "lct-20-c",
+      "family": "lct-20",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "Glenbranter Smelter worked lead ore from 1838 with three hearths. Fumes killed the alder woods for a mile downwind, known as the black gap. Peat fired the hearths until a coal chute was built in 1851. The smelter's wage bill fed 40 families in the glen. A new flue, run two miles uphill in 1863, eased but never cured the fumes. Closure came in 1873 when the ore ran out. The black gap regrew as birch. Chimney stumps dot the hillside.",
+      "claim": "The Glenbranter smelter closed in 1937.",
+      "rationale": "Closure year digits reversed."
+    },
+    {
+      "id": "lct-20-i",
+      "family": "lct-20",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Glenbranter Smelter worked lead ore from 1838 with three hearths. Fumes killed the alder woods for a mile downwind, known as the black gap. Peat fired the hearths until a coal chute was built in 1851. The smelter's wage bill fed 40 families in the glen. A new flue, run two miles uphill in 1863, eased but never cured the fumes. Closure came in 1873 when the ore ran out. The black gap regrew as birch. Chimney stumps dot the hillside.",
+      "claim": "Glenbranter ore also yielded silver in paying quantities.",
+      "rationale": "No silver is mentioned."
+    },
+    {
+      "id": "lct-21-s",
+      "family": "lct-21",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Bardsea Salt Pans boiled seawater in iron pans over coal fires from 1690. Salters worked in shifts, skimming the crystals as they crowned. Each pan yielded a wagon load of salt a week. Coal arrived by keg-line from the Whillan mine adit. The pans moved inland to brine springs in 1745, halving the coal bill. A storm tide flooded the works in 1751. The trade ended in 1793 on the duty's repeal. Pan foundations surface after winter tides.",
+      "claim": "The Bardsea pans moved inland to brine springs in 1745 to cut coal costs.",
+      "rationale": "Move and motive restated."
+    },
+    {
+      "id": "lct-21-c",
+      "family": "lct-21",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Bardsea Salt Pans boiled seawater in iron pans over coal fires from 1690. Salters worked in shifts, skimming the crystals as they crowned. Each pan yielded a wagon load of salt a week. Coal arrived by keg-line from the Whillan mine adit. The pans moved inland to brine springs in 1745, halving the coal bill. A storm tide flooded the works in 1751. The trade ended in 1793 on the duty's repeal. Pan foundations surface after winter tides.",
+      "claim": "Each Bardsea pan yielded a wagon load of salt each day.",
+      "rationale": "Yield period contradicted."
+    },
+    {
+      "id": "lct-21-i",
+      "family": "lct-21",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Bardsea Salt Pans boiled seawater in iron pans over coal fires from 1690. Salters worked in shifts, skimming the crystals as they crowned. Each pan yielded a wagon load of salt a week. Coal arrived by keg-line from the Whillan mine adit. The pans moved inland to brine springs in 1745, halving the coal bill. A storm tide flooded the works in 1751. The trade ended in 1793 on the duty's repeal. Pan foundations surface after winter tides.",
+      "claim": "Whillan mine coal was unusually low in sulphur.",
+      "rationale": "Coal quality is not described."
+    },
+    {
+      "id": "lct-22-s",
+      "family": "lct-22",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Foxdale Narrow Gauge Railway hauled ore from the mountain adits from 1879. Its two engines, Squirrel and Vixen, ran tanked water from the weir. Wagons were hand-braked by brakemen riding the runs. The line's steepest bank, one in twelve, needed a full head of steam. Passengers, mostly miners on shift, rode in an open wagon. A diesel railcar replaced the engines in 1932. Ore traffic ended in 1949. Tourists rode the last summer of 1955 before lifting.",
+      "claim": "Foxdale's engines, named Squirrel and Vixen, took water from the weir.",
+      "rationale": "Engine names and water source restated."
+    },
+    {
+      "id": "lct-22-c",
+      "family": "lct-22",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "Foxdale Narrow Gauge Railway hauled ore from the mountain adits from 1879. Its two engines, Squirrel and Vixen, ran tanked water from the weir. Wagons were hand-braked by brakemen riding the runs. The line's steepest bank, one in twelve, needed a full head of steam. Passengers, mostly miners on shift, rode in an open wagon. A diesel railcar replaced the engines in 1932. Ore traffic ended in 1949. Tourists rode the last summer of 1955 before lifting.",
+      "claim": "Passengers on the Foxdale line rode in a closed carriage.",
+      "rationale": "Passage states an open wagon."
+    },
+    {
+      "id": "lct-22-i",
+      "family": "lct-22",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Foxdale Narrow Gauge Railway hauled ore from the mountain adits from 1879. Its two engines, Squirrel and Vixen, ran tanked water from the weir. Wagons were hand-braked by brakemen riding the runs. The line's steepest bank, one in twelve, needed a full head of steam. Passengers, mostly miners on shift, rode in an open wagon. A diesel railcar replaced the engines in 1932. Ore traffic ended in 1949. Tourists rode the last summer of 1955 before lifting.",
+      "claim": "The diesel railcar of 1932 was built in the mine's own workshops.",
+      "rationale": "No railcar builder is named."
+    },
+    {
+      "id": "lct-23-s",
+      "family": "lct-23",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Winterley Curling Club played on the mill pond from 1846. Bonspiels ran until the ice bore a chair, by club rule. The pond was cleared of snow by the town's volunteer fire pump, wheels and all. Grand matches against the Ythan club ran to twenty-one ends. The club's silver medal dates from 1860. Warming pans of soup kept the rinks through afternoon. Milder winters ended reliable ice by 1900. The medal sits in the village hall case.",
+      "claim": "Winterley bonspiels began only when ice could bear a chair, per club rule.",
+      "rationale": "Ice-bearing rule restated."
+    },
+    {
+      "id": "lct-23-c",
+      "family": "lct-23",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Winterley Curling Club played on the mill pond from 1846. Bonspiels ran until the ice bore a chair, by club rule. The pond was cleared of snow by the town's volunteer fire pump, wheels and all. Grand matches against the Ythan club ran to twenty-one ends. The club's silver medal dates from 1860. Warming pans of soup kept the rinks through afternoon. Milder winters ended reliable ice by 1900. The medal sits in the village hall case.",
+      "claim": "The Winterley club's silver medal dates from 1906.",
+      "rationale": "Medal year digits reversed."
+    },
+    {
+      "id": "lct-23-i",
+      "family": "lct-23",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Winterley Curling Club played on the mill pond from 1846. Bonspiels ran until the ice bore a chair, by club rule. The pond was cleared of snow by the town's volunteer fire pump, wheels and all. Grand matches against the Ythan club ran to twenty-one ends. The club's silver medal dates from 1860. Warming pans of soup kept the rinks through afternoon. Milder winters ended reliable ice by 1900. The medal sits in the village hall case.",
+      "claim": "The Ythan club folded after a dispute over the rules.",
+      "rationale": "Nothing about the Ythan club's fate is stated."
+    },
+    {
+      "id": "lct-24-s",
+      "family": "lct-24",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Aldergate Music Hall opened above the Barley Mow in 1862. Its programme ran from clog dancing to mind-reading sea lions. The hall's piano, tuned monthly, survived a fire in 1874. Licensing hours kept the two nightly houses apart by an hour. Saturday galleries took a penny, the pit sixpence. Marie Lloyd-style stars bypassed the town for the coastal halls. The music hall became a cinema by 1912. Bingo ended its stage life in 1970. The balcony survives as flats.",
+      "claim": "Aldergate Music Hall's Saturday gallery seats cost a penny and the pit sixpence.",
+      "rationale": "Price tiers restated."
+    },
+    {
+      "id": "lct-24-c",
+      "family": "lct-24",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "Aldergate Music Hall opened above the Barley Mow in 1862. Its programme ran from clog dancing to mind-reading sea lions. The hall's piano, tuned monthly, survived a fire in 1874. Licensing hours kept the two nightly houses apart by an hour. Saturday galleries took a penny, the pit sixpence. Marie Lloyd-style stars bypassed the town for the coastal halls. The music hall became a cinema by 1912. Bingo ended its stage life in 1970. The balcony survives as flats.",
+      "claim": "Every major music hall star appeared at Aldergate.",
+      "rationale": "Passage states stars bypassed the town."
+    },
+    {
+      "id": "lct-24-i",
+      "family": "lct-24",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Aldergate Music Hall opened above the Barley Mow in 1862. Its programme ran from clog dancing to mind-reading sea lions. The hall's piano, tuned monthly, survived a fire in 1874. Licensing hours kept the two nightly houses apart by an hour. Saturday galleries took a penny, the pit sixpence. Marie Lloyd-style stars bypassed the town for the coastal halls. The music hall became a cinema by 1912. Bingo ended its stage life in 1970. The balcony survives as flats.",
+      "claim": "The 1874 fire began in the piano's candle lighting.",
+      "rationale": "Fire survival is stated; its cause is not."
+    },
+    {
+      "id": "lct-25-s",
+      "family": "lct-25",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Dyrach Forest was planted by the water board in 1921 to slow the gathering ground's runoff. A million sitka and larch went in over nine seasons by unemployed townsmen's spades. The rides were set a chain apart for fire breaks. A wartime felling crew cut 300 acres for pit props in 1943. The forest's deer cull began in 1951 and continues. Storm felling of 1968 flattened the oldest rides. Replanting favoured native broadleaves after 1990. The water works closed as filtration advanced.",
+      "claim": "The water board planted Dyrach Forest from 1921 to slow runoff from the gathering ground.",
+      "rationale": "Founder and purpose restated."
+    },
+    {
+      "id": "lct-25-c",
+      "family": "lct-25",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Dyrach Forest was planted by the water board in 1921 to slow the gathering ground's runoff. A million sitka and larch went in over nine seasons by unemployed townsmen's spades. The rides were set a chain apart for fire breaks. A wartime felling crew cut 300 acres for pit props in 1943. The forest's deer cull began in 1951 and continues. Storm felling of 1968 flattened the oldest rides. Replanting favoured native broadleaves after 1990. The water works closed as filtration advanced.",
+      "claim": "A million trees were planted at Dyrach in a single season.",
+      "rationale": "Passage states nine seasons."
+    },
+    {
+      "id": "lct-25-i",
+      "family": "lct-25",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "Dyrach Forest was planted by the water board in 1921 to slow the gathering ground's runoff. A million sitka and larch went in over nine seasons by unemployed townsmen's spades. The rides were set a chain apart for fire breaks. A wartime felling crew cut 300 acres for pit props in 1943. The forest's deer cull began in 1951 and continues. Storm felling of 1968 flattened the oldest rides. Replanting favoured native broadleaves after 1990. The water works closed as filtration advanced.",
+      "claim": "The unemployed townsmen were housed in a camp among the rides.",
+      "rationale": "Planting labour is stated; housing is not."
+    },
+    {
+      "id": "lct-26-s",
+      "family": "lct-26",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Strathaird Marble Quarries worked serpentine from 1903. Its green stone went to shop counters and church fronts. A rack railway of 1905 lowered blocks to the pier. Forty men were laid off in the slump of 1921. The quarry's donkey, named Chairman, hauled water to the saws. An amateur geologist found fossils in the spoil in 1949. Cutting ended in 1957. The spoil heap is a rock garden on the tourist trail.",
+      "claim": "Strathaird's rack railway of 1905 carried stone blocks down to the pier.",
+      "rationale": "Railway purpose restated."
+    },
+    {
+      "id": "lct-26-c",
+      "family": "lct-26",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "The Strathaird Marble Quarries worked serpentine from 1903. Its green stone went to shop counters and church fronts. A rack railway of 1905 lowered blocks to the pier. Forty men were laid off in the slump of 1921. The quarry's donkey, named Chairman, hauled water to the saws. An amateur geologist found fossils in the spoil in 1949. Cutting ended in 1957. The spoil heap is a rock garden on the tourist trail.",
+      "claim": "Cutting at Strathaird ended in 1975.",
+      "rationale": "End year altered."
+    },
+    {
+      "id": "lct-26-i",
+      "family": "lct-26",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Strathaird Marble Quarries worked serpentine from 1903. Its green stone went to shop counters and church fronts. A rack railway of 1905 lowered blocks to the pier. Forty men were laid off in the slump of 1921. The quarry's donkey, named Chairman, hauled water to the saws. An amateur geologist found fossils in the spoil in 1949. Cutting ended in 1957. The spoil heap is a rock garden on the tourist trail.",
+      "claim": "The donkey Chairman retired to a farm at the pier.",
+      "rationale": "The donkey's fate is unstated."
+    },
+    {
+      "id": "lct-27-s",
+      "family": "lct-27",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Hartwell Permanent Building Society formed in a chapel schoolroom in 1858. Its first mortgages went to shoemakers buying their workshops. Shares were one shilling a month, fines for late arrears. The society survived a run in 1878 by paying out over three days. By 1900 it had lent on half the streets in the parish. A purpose-built office of Portland stone came in 1910. The society merged upriver in 1968. The office is a bakery now.",
+      "claim": "Hartwell Building Society survived the 1878 run by paying out across three days.",
+      "rationale": "Run outcome restated."
+    },
+    {
+      "id": "lct-27-c",
+      "family": "lct-27",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Hartwell Permanent Building Society formed in a chapel schoolroom in 1858. Its first mortgages went to shoemakers buying their workshops. Shares were one shilling a month, fines for late arrears. The society survived a run in 1878 by paying out over three days. By 1900 it had lent on half the streets in the parish. A purpose-built office of Portland stone came in 1910. The society merged upriver in 1968. The office is a bakery now.",
+      "claim": "The society's first mortgages went to chapel schoolteachers.",
+      "rationale": "First borrowers were shoemakers."
+    },
+    {
+      "id": "lct-27-i",
+      "family": "lct-27",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Hartwell Permanent Building Society formed in a chapel schoolroom in 1858. Its first mortgages went to shoemakers buying their workshops. Shares were one shilling a month, fines for late arrears. The society survived a run in 1878 by paying out over three days. By 1900 it had lent on half the streets in the parish. A purpose-built office of Portland stone came in 1910. The society merged upriver in 1968. The office is a bakery now.",
+      "claim": "The 1878 run was started by a rival society's rumor.",
+      "rationale": "No run origin is given."
+    },
+    {
+      "id": "lct-28-s",
+      "family": "lct-28",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Palliser Kinetoscope Parlor opened on Fore Street in 1895 with six machines. Each viewer paid twopence for a minute of Edison films. The parlor's owner, Constance Palliser, had toured seaside piers with peepshows. A fire at the film store in 1897 closed the parlor for a month. Rival lantern shows undercut the price by a penny. The parlor folded in 1903, its machines sold abroad. Cinema's arrival made the peepshow a memory. Mrs. Palliser ran a sweet shop after.",
+      "claim": "Constance Palliser, who had toured piers with peepshows, opened the Kinetoscope Parlor in 1895.",
+      "rationale": "Owner background and opening restated."
+    },
+    {
+      "id": "lct-28-c",
+      "family": "lct-28",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Palliser Kinetoscope Parlor opened on Fore Street in 1895 with six machines. Each viewer paid twopence for a minute of Edison films. The parlor's owner, Constance Palliser, had toured seaside piers with peepshows. A fire at the film store in 1897 closed the parlor for a month. Rival lantern shows undercut the price by a penny. The parlor folded in 1903, its machines sold abroad. Cinema's arrival made the peepshow a memory. Mrs. Palliser ran a sweet shop after.",
+      "claim": "The Palliser Parlor opened with sixteen machines.",
+      "rationale": "Machine count altered."
+    },
+    {
+      "id": "lct-28-i",
+      "family": "lct-28",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Palliser Kinetoscope Parlor opened on Fore Street in 1895 with six machines. Each viewer paid twopence for a minute of Edison films. The parlor's owner, Constance Palliser, had toured seaside piers with peepshows. A fire at the film store in 1897 closed the parlor for a month. Rival lantern shows undercut the price by a penny. The parlor folded in 1903, its machines sold abroad. Cinema's arrival made the peepshow a memory. Mrs. Palliser ran a sweet shop after.",
+      "claim": "The fire of 1897 began in the Edison films, which were highly flammable.",
+      "rationale": "Film store fire is stated; what began it is not."
+    },
+    {
+      "id": "lct-29-s",
+      "family": "lct-29",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Marsh Chantry School taught forty poor boys from 1710 under its founder's will. Reading, writing and the catechism filled the six-hour day in winter. The schoolroom over the market house was reached by an outside stair. Coal for the room was dug free at the Marsh colliery. A girls' school on the same footing followed in 1785. The chantry endowment was lost to a chancery suit in 1832. Subscriptions kept the school to 1870, then board schools came. The market house is now flats.",
+      "claim": "The Marsh Chantry School's coal came free from the Marsh colliery.",
+      "rationale": "Coal source restated."
+    },
+    {
+      "id": "lct-29-c",
+      "family": "lct-29",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "The Marsh Chantry School taught forty poor boys from 1710 under its founder's will. Reading, writing and the catechism filled the six-hour day in winter. The schoolroom over the market house was reached by an outside stair. Coal for the room was dug free at the Marsh colliery. A girls' school on the same footing followed in 1785. The chantry endowment was lost to a chancery suit in 1832. Subscriptions kept the school to 1870, then board schools came. The market house is now flats.",
+      "claim": "The girls' school on the same footing followed in 1857.",
+      "rationale": "Girls' school year digits reversed."
+    },
+    {
+      "id": "lct-29-i",
+      "family": "lct-29",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Marsh Chantry School taught forty poor boys from 1710 under its founder's will. Reading, writing and the catechism filled the six-hour day in winter. The schoolroom over the market house was reached by an outside stair. Coal for the room was dug free at the Marsh colliery. A girls' school on the same footing followed in 1785. The chantry endowment was lost to a chancery suit in 1832. Subscriptions kept the school to 1870, then board schools came. The market house is now flats.",
+      "claim": "The chancery suit was brought by the founder's heirs.",
+      "rationale": "The suit's parties are not named."
+    },
+    {
+      "id": "lct-30-s",
+      "family": "lct-30",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Wren's Nest Brickfields pressed bricks from the clay pit from 1888. Nine circular kilns fired 30,000 bricks a week at peak. The works' chimney rose 130 feet above the clay pit. A narrow gauge line of two miles hauled clay to the presses. Workers' boots dried in a hut known as the sauna. The 1926 stoppage cut the season to nine weeks. The works closed in 1932 on the housing slump. The pit is a fishing lake ringed by brick rubble.",
+      "claim": "At its peak the Wren's Nest kilns fired 30,000 bricks weekly.",
+      "rationale": "Peak output restated."
+    },
+    {
+      "id": "lct-30-c",
+      "family": "lct-30",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Wren's Nest Brickfields pressed bricks from the clay pit from 1888. Nine circular kilns fired 30,000 bricks a week at peak. The works' chimney rose 130 feet above the clay pit. A narrow gauge line of two miles hauled clay to the presses. Workers' boots dried in a hut known as the sauna. The 1926 stoppage cut the season to nine weeks. The works closed in 1932 on the housing slump. The pit is a fishing lake ringed by brick rubble.",
+      "claim": "The brickfields' chimney rose 310 feet.",
+      "rationale": "Chimney height digits reordered."
+    },
+    {
+      "id": "lct-30-i",
+      "family": "lct-30",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Wren's Nest Brickfields pressed bricks from the clay pit from 1888. Nine circular kilns fired 30,000 bricks a week at peak. The works' chimney rose 130 feet above the clay pit. A narrow gauge line of two miles hauled clay to the presses. Workers' boots dried in a hut known as the sauna. The 1926 stoppage cut the season to nine weeks. The works closed in 1932 on the housing slump. The pit is a fishing lake ringed by brick rubble.",
+      "claim": "The narrow gauge engines were bought second-hand from a Welsh slate quarry.",
+      "rationale": "No engine origin is stated."
+    },
+    {
+      "id": "lct-31-s",
+      "family": "lct-31",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Farleigh Water Tower supplied the barracks from 1891, holding 40,000 gallons. Its cast-iron tank on four legs was riveted on site. The tower's plumber, Fred Ayres, climbed the ladder daily for forty years. Gravity pressure fed the horse troughs along the parade. Freeze years saw bonfires lit at the tower's feet. Mains connection made it redundant in 1938. The tank was removed for scrap in 1941. The legs stand as a climbing frame in the park.",
+      "claim": "The Farleigh Water Tower's riveted iron tank stood on four legs.",
+      "rationale": "Tank construction restated."
+    },
+    {
+      "id": "lct-31-c",
+      "family": "lct-31",
+      "label": "contradicted",
+      "category": "negation",
+      "mandatory_negation": true,
+      "passage": "The Farleigh Water Tower supplied the barracks from 1891, holding 40,000 gallons. Its cast-iron tank on four legs was riveted on site. The tower's plumber, Fred Ayres, climbed the ladder daily for forty years. Gravity pressure fed the horse troughs along the parade. Freeze years saw bonfires lit at the tower's feet. Mains connection made it redundant in 1938. The tank was removed for scrap in 1941. The legs stand as a climbing frame in the park.",
+      "claim": "The Farleigh tank still holds water today.",
+      "rationale": "Passage states the tank was scrapped in 1941."
+    },
+    {
+      "id": "lct-31-i",
+      "family": "lct-31",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Farleigh Water Tower supplied the barracks from 1891, holding 40,000 gallons. Its cast-iron tank on four legs was riveted on site. The tower's plumber, Fred Ayres, climbed the ladder daily for forty years. Gravity pressure fed the horse troughs along the parade. Freeze years saw bonfires lit at the tower's feet. Mains connection made it redundant in 1938. The tank was removed for scrap in 1941. The legs stand as a climbing frame in the park.",
+      "claim": "Fred Ayres never missed a day's climb.",
+      "rationale": "Daily climbing for forty years is stated; perfect attendance is not."
+    },
+    {
+      "id": "lct-32-s",
+      "family": "lct-32",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Cowal Crofters' Co-op shipped live lambs by steamer from 1901. Shares of one pound each were held by 84 crofts. The co-op's spring sales at the mainland market beat the dealers by two shillings a head. Wool was pooled and sold to the Galashiels mills. A hailstorm claim on the steamer shed was refused in 1909. The co-op wound up in 1918 on the crofters' wartime absence. The pier office is a shell. The sales ledger survives with the county archive.",
+      "claim": "The Cowal Co-op's 84 crofts held one-pound shares.",
+      "rationale": "Shareholding restated."
+    },
+    {
+      "id": "lct-32-c",
+      "family": "lct-32",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Cowal Crofters' Co-op shipped live lambs by steamer from 1901. Shares of one pound each were held by 84 crofts. The co-op's spring sales at the mainland market beat the dealers by two shillings a head. Wool was pooled and sold to the Galashiels mills. A hailstorm claim on the steamer shed was refused in 1909. The co-op wound up in 1918 on the crofters' wartime absence. The pier office is a shell. The sales ledger survives with the county archive.",
+      "claim": "The co-op's wool went to the mainland market for sale.",
+      "rationale": "Wool went to the Galashiels mills; the market was for lambs."
+    },
+    {
+      "id": "lct-32-i",
+      "family": "lct-32",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Cowal Crofters' Co-op shipped live lambs by steamer from 1901. Shares of one pound each were held by 84 crofts. The co-op's spring sales at the mainland market beat the dealers by two shillings a head. Wool was pooled and sold to the Galashiels mills. A hailstorm claim on the steamer shed was refused in 1909. The co-op wound up in 1918 on the crofters' wartime absence. The pier office is a shell. The sales ledger survives with the county archive.",
+      "claim": "The refused hailstorm claim of 1909 bankrupted the co-op's insurer.",
+      "rationale": "The refusal is stated; nothing about insurers."
+    },
+    {
+      "id": "lct-33-s",
+      "family": "lct-33",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Beddoe Tram Substation fed the hill cars from 1904. Its rotary converter hummed behind a public gallery window. School parties were shown the switchboard on winter Fridays. The substation's gardener kept a lawn on the flat roof, mown by donkey. Power cuts in 1912 saw the cars pushed by their passengers. The substation closed in 1931 on bus conversion. The building is an electrical museum. The roof lawn is a wildflower patch now.",
+      "claim": "Beddoe substation's rotary converter ran behind a window where the public could watch.",
+      "rationale": "Gallery window restated."
+    },
+    {
+      "id": "lct-33-c",
+      "family": "lct-33",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Beddoe Tram Substation fed the hill cars from 1904. Its rotary converter hummed behind a public gallery window. School parties were shown the switchboard on winter Fridays. The substation's gardener kept a lawn on the flat roof, mown by donkey. Power cuts in 1912 saw the cars pushed by their passengers. The substation closed in 1931 on bus conversion. The building is an electrical museum. The roof lawn is a wildflower patch now.",
+      "claim": "The Beddoe Tram Substation closed in 1913 on bus conversion.",
+      "rationale": "Closure year altered."
+    },
+    {
+      "id": "lct-33-i",
+      "family": "lct-33",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Beddoe Tram Substation fed the hill cars from 1904. Its rotary converter hummed behind a public gallery window. School parties were shown the switchboard on winter Fridays. The substation's gardener kept a lawn on the flat roof, mown by donkey. Power cuts in 1912 saw the cars pushed by their passengers. The substation closed in 1931 on bus conversion. The building is an electrical museum. The roof lawn is a wildflower patch now.",
+      "claim": "The roof donkey was stabled on the ground floor.",
+      "rationale": "No donkey stabling is described."
+    },
+    {
+      "id": "lct-34-s",
+      "family": "lct-34",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Penhale Fog Signal sounded its two horns from 1912. Compressed air came from a diesel house on the cliff path. The signal answered the island light's call in fog code. Keepers' logs record 200 sounding days in the worst winter. A 1934 gale toppled the seaward horn into the rocks. The landward horn carried on alone for a decade. Radio beacons made it silent in 1951. The diesel house is a bothy for climbers.",
+      "claim": "After a 1934 gale toppled the seaward horn, the landward horn worked alone.",
+      "rationale": "Horn fate restated."
+    },
+    {
+      "id": "lct-34-c",
+      "family": "lct-34",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "The Penhale Fog Signal sounded its two horns from 1912. Compressed air came from a diesel house on the cliff path. The signal answered the island light's call in fog code. Keepers' logs record 200 sounding days in the worst winter. A 1934 gale toppled the seaward horn into the rocks. The landward horn carried on alone for a decade. Radio beacons made it silent in 1951. The diesel house is a bothy for climbers.",
+      "claim": "Keepers' logs record twenty sounding days in the worst winter.",
+      "rationale": "Sounding days count altered."
+    },
+    {
+      "id": "lct-34-i",
+      "family": "lct-34",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Penhale Fog Signal sounded its two horns from 1912. Compressed air came from a diesel house on the cliff path. The signal answered the island light's call in fog code. Keepers' logs record 200 sounding days in the worst winter. A 1934 gale toppled the seaward horn into the rocks. The landward horn carried on alone for a decade. Radio beacons made it silent in 1951. The diesel house is a bothy for climbers.",
+      "claim": "The fog code was agreed with the island light by treaty.",
+      "rationale": "A call-and-answer in fog code is stated; no treaty appears."
+    },
+    {
+      "id": "lct-35-s",
+      "family": "lct-35",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Ythan Cockle Shed graded and pickled shellfish from 1880. Its boats were pushed by pole across the sands at low water. Pickling brine was boiled over a coke stove in shed corners. The Ythan trade sent cockles by rail as far as Manchester. Women gatherers were paid by the pint, men by the tide. A 1901 poisoning scare, later traced to mussels elsewhere, cut sales for a season. The shed burned in 1920. The site is a car park with one wall standing.",
+      "claim": "Ythan cockles travelled by rail as far as Manchester.",
+      "rationale": "Rail reach restated."
+    },
+    {
+      "id": "lct-35-c",
+      "family": "lct-35",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Ythan Cockle Shed graded and pickled shellfish from 1880. Its boats were pushed by pole across the sands at low water. Pickling brine was boiled over a coke stove in shed corners. The Ythan trade sent cockles by rail as far as Manchester. Women gatherers were paid by the pint, men by the tide. A 1901 poisoning scare, later traced to mussels elsewhere, cut sales for a season. The shed burned in 1920. The site is a car park with one wall standing.",
+      "claim": "The 1901 poisoning was traced to Ythan cockles.",
+      "rationale": "Passage traces it to mussels elsewhere."
+    },
+    {
+      "id": "lct-35-i",
+      "family": "lct-35",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Ythan Cockle Shed graded and pickled shellfish from 1880. Its boats were pushed by pole across the sands at low water. Pickling brine was boiled over a coke stove in shed corners. The Ythan trade sent cockles by rail as far as Manchester. Women gatherers were paid by the pint, men by the tide. A 1901 poisoning scare, later traced to mussels elsewhere, cut sales for a season. The shed burned in 1920. The site is a car park with one wall standing.",
+      "claim": "The women gatherers, paid by the pint, also boiled the pickling brine.",
+      "rationale": "Pay practice and brine boiling are both stated; who boiled the brine is not."
+    },
+    {
+      "id": "lct-36-s",
+      "family": "lct-36",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Merrivale Drift Mine worked a shallow seam by candle until 1932. Its ponies lived below and came up blind for summer holidays. Drift means the entrance tunneled the hillside, needing no shaft. Coal was screened at the mouth and trammed to the county road. The mine's 22 men came from three families. A boundary dispute with the estate stopped work in 1927 for a winter. The seam was worked out in 1932. The drift mouth is a bat hibernaculum.",
+      "claim": "Merrivale ponies, housed underground, came up blind for summer holidays.",
+      "rationale": "Pony practice restated."
+    },
+    {
+      "id": "lct-36-c",
+      "family": "lct-36",
+      "label": "contradicted",
+      "category": "changed_date",
+      "mandatory_wrong_date": true,
+      "passage": "The Merrivale Drift Mine worked a shallow seam by candle until 1932. Its ponies lived below and came up blind for summer holidays. Drift means the entrance tunneled the hillside, needing no shaft. Coal was screened at the mouth and trammed to the county road. The mine's 22 men came from three families. A boundary dispute with the estate stopped work in 1927 for a winter. The seam was worked out in 1932. The drift mouth is a bat hibernaculum.",
+      "claim": "The boundary dispute stopped work in 1927, five years before the 1936 seam exhaustion.",
+      "rationale": "The seam was worked out in 1932, not 1936."
+    },
+    {
+      "id": "lct-36-i",
+      "family": "lct-36",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Merrivale Drift Mine worked a shallow seam by candle until 1932. Its ponies lived below and came up blind for summer holidays. Drift means the entrance tunneled the hillside, needing no shaft. Coal was screened at the mouth and trammed to the county road. The mine's 22 men came from three families. A boundary dispute with the estate stopped work in 1927 for a winter. The seam was worked out in 1932. The drift mouth is a bat hibernaculum.",
+      "claim": "The three mining families owned the mine between them.",
+      "rationale": "Family staffing is stated; ownership is not."
+    },
+    {
+      "id": "lct-37-s",
+      "family": "lct-37",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "Lochfoot Creamery separated milk for the glen farms from 1905. Its separator bowls were spun by water from the mill lade. Butter was printed with a thistle stamp and wrapped in parchment. The creamery's ice house, cut into the hill, held winter's cut blocks. Sweet cream butter, then a novelty, outsold the salted kind by 1910. A rail siding took churns to the Glasgow market. The creamery closed in 1947. The ice house keeps mushrooms now.",
+      "claim": "Lochfoot butter carried a thistle stamp under parchment wrapping.",
+      "rationale": "Butter marking restated."
+    },
+    {
+      "id": "lct-37-c",
+      "family": "lct-37",
+      "label": "contradicted",
+      "category": "quantity",
+      "passage": "Lochfoot Creamery separated milk for the glen farms from 1905. Its separator bowls were spun by water from the mill lade. Butter was printed with a thistle stamp and wrapped in parchment. The creamery's ice house, cut into the hill, held winter's cut blocks. Sweet cream butter, then a novelty, outsold the salted kind by 1910. A rail siding took churns to the Glasgow market. The creamery closed in 1947. The ice house keeps mushrooms now.",
+      "claim": "A rail siding took Lochfoot churns to the Edinburgh market.",
+      "rationale": "The market was Glasgow."
+    },
+    {
+      "id": "lct-37-i",
+      "family": "lct-37",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "Lochfoot Creamery separated milk for the glen farms from 1905. Its separator bowls were spun by water from the mill lade. Butter was printed with a thistle stamp and wrapped in parchment. The creamery's ice house, cut into the hill, held winter's cut blocks. Sweet cream butter, then a novelty, outsold the salted kind by 1910. A rail siding took churns to the Glasgow market. The creamery closed in 1947. The ice house keeps mushrooms now.",
+      "claim": "The mill lade also served a saw mill upstream.",
+      "rationale": "Only the creamery's use of the lade is stated."
+    },
+    {
+      "id": "lct-38-s",
+      "family": "lct-38",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Gretna Bandstand on the sea front was gifted by a shipowner's widow in 1888. Its octagon roof rests on eight cast-iron columns. The band of the volunteer rifles played Thursdays in season. Promenade concerts ended with the same march each night by custom. A storm rolled the bandstand five feet in 1903; it was rebedded and bolted. Dance troupes took over between the wars. The last concert came in 1954. The stand is restored and holds weddings now.",
+      "claim": "After the 1903 storm moved it, the Gretna bandstand was rebedded and bolted.",
+      "rationale": "Storm repair restated."
+    },
+    {
+      "id": "lct-38-c",
+      "family": "lct-38",
+      "label": "contradicted",
+      "category": "changed_date",
+      "passage": "The Gretna Bandstand on the sea front was gifted by a shipowner's widow in 1888. Its octagon roof rests on eight cast-iron columns. The band of the volunteer rifles played Thursdays in season. Promenade concerts ended with the same march each night by custom. A storm rolled the bandstand five feet in 1903; it was rebedded and bolted. Dance troupes took over between the wars. The last concert came in 1954. The stand is restored and holds weddings now.",
+      "claim": "The bandstand was gifted in 1888, and its last concert came in 1945.",
+      "rationale": "Last concert year is given as 1954."
+    },
+    {
+      "id": "lct-38-i",
+      "family": "lct-38",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Gretna Bandstand on the sea front was gifted by a shipowner's widow in 1888. Its octagon roof rests on eight cast-iron columns. The band of the volunteer rifles played Thursdays in season. Promenade concerts ended with the same march each night by custom. A storm rolled the bandstand five feet in 1903; it was rebedded and bolted. Dance troupes took over between the wars. The last concert came in 1954. The stand is restored and holds weddings now.",
+      "claim": "The closing march was chosen by the widow herself.",
+      "rationale": "The custom is stated; its origin is not."
+    },
+    {
+      "id": "lct-39-s",
+      "family": "lct-39",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Silverton Camera Club met above the chemist's from 1901. Members printed postcards of local views in the darkroom cupboard. Annual exhibitions hung in the reading room each November. The club's outing wagon photographed the district's farms in a single summer. Two members were fined for photographing the fort in 1910. Colour experiments with autochrome plates began in 1911. The club amalgamated with the town photographic society in 1926. Its glass negatives are held by the museum.",
+      "claim": "Silverton Camera Club printed local-view postcards in a darkroom cupboard above the chemist's.",
+      "rationale": "Printing place and subject restated."
+    },
+    {
+      "id": "lct-39-c",
+      "family": "lct-39",
+      "label": "contradicted",
+      "category": "conflicting_qualifier",
+      "passage": "The Silverton Camera Club met above the chemist's from 1901. Members printed postcards of local views in the darkroom cupboard. Annual exhibitions hung in the reading room each November. The club's outing wagon photographed the district's farms in a single summer. Two members were fined for photographing the fort in 1910. Colour experiments with autochrome plates began in 1911. The club amalgamated with the town photographic society in 1926. Its glass negatives are held by the museum.",
+      "claim": "Two club members were jailed for photographing the fort in 1910.",
+      "rationale": "Passage says fined, not jailed."
+    },
+    {
+      "id": "lct-39-i",
+      "family": "lct-39",
+      "label": "insufficient",
+      "category": "mixed_clause",
+      "passage": "The Silverton Camera Club met above the chemist's from 1901. Members printed postcards of local views in the darkroom cupboard. Annual exhibitions hung in the reading room each November. The club's outing wagon photographed the district's farms in a single summer. Two members were fined for photographing the fort in 1910. Colour experiments with autochrome plates began in 1911. The club amalgamated with the town photographic society in 1926. Its glass negatives are held by the museum.",
+      "claim": "The autochrome plates of 1911 were bought with the fort fine money.",
+      "rationale": "Fines and plates are separately stated; no connection appears."
+    },
+    {
+      "id": "lct-40-s",
+      "family": "lct-40",
+      "label": "supported",
+      "category": "paraphrase",
+      "passage": "The Keld Archive of Agricultural Songs holds 800 field recordings made from 1954. Collector Miriam Hess bicycled the dales with a clockwork disc cutter. Singers were paid a shilling a side and given a copy. The archive's wax cylinder forebears date to 1902. Broadcasting drew on the collection for a 1965 series. Storage in the salt mine keeps the discs at steady damp. Digitisation finished in 2004. The song maps are online.",
+      "claim": "Collector Miriam Hess recorded the Keld songs with a clockwork disc cutter from 1954.",
+      "rationale": "Collector and means restated."
+    },
+    {
+      "id": "lct-40-c",
+      "family": "lct-40",
+      "label": "contradicted",
+      "category": "wrong_subject",
+      "passage": "The Keld Archive of Agricultural Songs holds 800 field recordings made from 1954. Collector Miriam Hess bicycled the dales with a clockwork disc cutter. Singers were paid a shilling a side and given a copy. The archive's wax cylinder forebears date to 1902. Broadcasting drew on the collection for a 1965 series. Storage in the salt mine keeps the discs at steady damp. Digitisation finished in 2004. The song maps are online.",
+      "claim": "The 1965 broadcast series was narrated by Miriam Hess.",
+      "rationale": "Hess collected the songs; the series drew on the collection."
+    },
+    {
+      "id": "lct-40-i",
+      "family": "lct-40",
+      "label": "insufficient",
+      "category": "missing_fact",
+      "passage": "The Keld Archive of Agricultural Songs holds 800 field recordings made from 1954. Collector Miriam Hess bicycled the dales with a clockwork disc cutter. Singers were paid a shilling a side and given a copy. The archive's wax cylinder forebears date to 1902. Broadcasting drew on the collection for a 1965 series. Storage in the salt mine keeps the discs at steady damp. Digitisation finished in 2004. The song maps are online.",
+      "claim": "Hess made recordings in every dale village.",
+      "rationale": "The dales were bicycled; village coverage is unstated."
+    }
+  ]
+}

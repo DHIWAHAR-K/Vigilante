@@ -45,7 +45,7 @@ def test_ask_returns_verbatim_unverified_extract(tmp_path: Path) -> None:
     assert citation["source_url"] == "https://observatory.example.invalid/history"
     assert citation["start"] == 0
     assert citation["end"] == 69
-    assert "unverified" in draft["note"].casefold()
+    assert "not been automatically checked" in draft["note"].casefold()
     assert "support" in draft["note"].casefold()
 
 
