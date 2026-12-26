@@ -11,7 +11,8 @@ setup:
 	cd apps/web && npm ci
 
 ## check: run every offline quality gate; all must exit zero
-check: python-checks web-checks exchange ranking-smoke verifier-smoke conversation-smoke
+check: python-checks web-checks exchange ranking-smoke verifier-smoke conversation-smoke \
+	conversation-v2-smoke
 	@echo "All checks passed."
 
 ## python-checks: formatting, lint, types and tests for services/api
@@ -195,3 +196,36 @@ ifndef VIGILANTE_CONVERSATION_MODEL
 	$(error set VIGILANTE_CONVERSATION_MODEL to the approved local model directory)
 endif
 	$(CONVERSATION_RUN) eval-e2e --real --device $(DEVICE)
+
+## Phase 06B Stage A: the v2 evaluation pipeline (see docs/conversation-v2.md).
+## Separate from every Phase 06 (v1) command; nothing here runs real inference.
+CONVERSATION_V2_RUN = cd services/api && uv run --no-sync python -m app.conversation.v2.cli
+
+## conversation-v2-smoke: offline synthetic rehearsal on disposable temp
+## directories; safe in CI; no models, no real data, no research claims.
+conversation-v2-smoke:
+	$(CONVERSATION_V2_RUN) smoke
+
+## conversation-v2-preflight: offline readiness checks for the private run
+## root and the owner-approved independent backup destination.
+conversation-v2-preflight:
+	$(CONVERSATION_V2_RUN) preflight
+
+## Real stages below: each refuses without its stage authorization
+## environment variable, approved inputs, completed earlier stages and a
+## valid backup receipt. Real inference is not authorized in Stage A, so
+## calibration and evaluation accept synthetic rehearsal runs only.
+conversation-v2-freeze:
+	$(CONVERSATION_V2_RUN) freeze --run-id $(RUN_ID) --cases $(CASES) --signoff $(SIGNOFF)
+
+conversation-v2-calibrate:
+	$(CONVERSATION_V2_RUN) calibrate --run-id $(RUN_ID)
+
+conversation-v2-evaluate:
+	$(CONVERSATION_V2_RUN) evaluate --run-id $(RUN_ID)
+
+conversation-v2-export-traces:
+	$(CONVERSATION_V2_RUN) export-traces --run-id $(RUN_ID)
+
+conversation-v2-import-labels:
+	$(CONVERSATION_V2_RUN) import-labels --run-id $(RUN_ID) --labels $(LABELS)
