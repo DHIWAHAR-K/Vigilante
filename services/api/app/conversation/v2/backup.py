@@ -166,7 +166,13 @@ def write_receipt(run: ResearchRun, stage: str, report: dict[str, Any]) -> Path:
     if directory.is_symlink():
         raise ConversationError("the receipts directory is a symlink; refusing")
     target = directory / f"{stage}.json"
-    document = {"stage": stage, "written": _now(), **report}
+    document = {
+        "stage": stage,
+        "run_id": run.path.name,
+        "manifest_sha256": run.manifest_digest(),
+        "written": _now(),
+        **report,
+    }
     try:
         _exclusive_write(target, (canonical_json(document) + "\n").encode("utf-8"))
     except FileExistsError:
@@ -191,6 +197,16 @@ def require_receipt(run: ResearchRun, stage: str) -> dict[str, Any]:
     document = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(document, dict) or document.get("stage") != stage:
         raise ConversationError(f"the {stage} backup receipt is malformed")
+    # Corrections r01, finding 2: receipts are bound to one run, its
+    # manifest and its stage; a swapped receipt refuses.
+    if document.get("run_id") != run.path.name:
+        raise ConversationError(
+            f"the {stage} backup receipt belongs to another run; progression blocked"
+        )
+    if document.get("manifest_sha256") != run.manifest_digest():
+        raise ConversationError(
+            f"the {stage} backup receipt was written under a different manifest"
+        )
     if not document.get("verified"):
         raise ConversationError(f"the {stage} backup receipt is not verified")
     destination = Path(str(document.get("destination")))

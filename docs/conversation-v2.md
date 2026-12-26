@@ -1,8 +1,8 @@
 # Phase 06B Stage A: the v2 evaluation pipeline
 
 Stage A of Phase 06B (`vigilante-phase-06b-answer-quality.md`, r1,
-2026-12-26) delivers experiment readiness, not demonstrated model
-quality. Everything here is offline: no model or dataset acquisition, no
+2026-12-26, with corrections r01, 2026-12-26) delivers experiment
+readiness, not demonstrated model quality. Everything here is offline: no model or dataset acquisition, no
 real inference, no held-out scoring, no activation. The v1 suites,
 locks, traces and reports are preserved read-only and are never reused
 for a fresh test.
@@ -58,14 +58,20 @@ record binds to the manifest digest it ran under.
 
 Real stages require an owner-approved independent backup destination
 (`--backup-destination` or `VIGILANTE_V2_BACKUP_DEST`) outside the run
-root. Each stage inventories the run, mirrors it without overwriting,
-restores into empty scratch storage, compares every byte by digest and
-verifies counts; the receipt blocks progression when missing, unverified
-or when the mirror changed. Nothing ever uploads automatically — there
-is no network code. Demonstrating this on disposable synthetic
-directories (the rehearsal and tests) is not proof of an independent
-backup; that requires an owner-approved destination on separate
-storage.
+root. The freeze snapshots the canonical inputs and sign-off privately
+inside the run, so the backup protects the data the stages actually
+consume: each stage verifies the snapshot digests before reading, and
+the mirror alone restores the consumed snapshot into empty scratch
+(corrections r01, finding 2). Receipts are bound to one run, its
+manifest and its stage; a receipt swapped from another run, stage or
+manifest blocks progression. The export covers exactly the evaluation
+turns frozen at evaluation time — removed or changed rows refuse. Each
+stage inventories the run, mirrors it without overwriting, restores into
+empty scratch storage, compares every byte by digest and verifies
+counts. Nothing ever uploads automatically — there is no network code.
+Demonstrating this on disposable synthetic directories (the rehearsal
+and tests) is not proof of an independent backup; that requires an
+owner-approved destination on separate storage.
 
 ### Stage authorization
 
@@ -91,18 +97,26 @@ expected dispositions).
 
 `AUTHORING_TEMPLATE` in `authoring.py` shows the required fields. New
 cases must be disjoint from the prior v1 splits, article families,
-questions and the Phase 05 diagnostics; the exclusion inventory fails
-closed when any source is missing. Only synthetic smoke fixtures are
-authored in Stage A; original or rights-cleared material and reviewer
-staffing are proposed for owner review before any real freeze.
+questions, the frozen conversational turn set (questions and IDs) and
+the Phase 05 diagnostics; the exclusion inventory fails closed when any
+source is missing. Calibration and evaluation each consume their own
+bundle: the two partitions never share IDs, families, normalized claims
+or passages, and each stage reads only its assigned bundle from the
+verified run snapshot (corrections r01, finding 1). Only synthetic
+fixtures are authored in Stage A; original or rights-cleared material
+and reviewer staffing are proposed for owner review before any real
+freeze.
 
 ### The candidate selection
 
 The candidate reuses the existing bounded sentence windows unchanged
-and only changes prioritization: windows containing claim entities and
-numeric or date qualifiers first, conflict-carrying windows reserved so
-the unchanged contradiction veto can see them (precision is never
-relaxed for coverage), adjacent context retained, then lexical fill.
+and only changes prioritization: the top-ranked conflict-carrying window
+reserves one slot before anything else, so contradictory evidence can
+never be crowded out of the cap (corrections r01, finding 3); windows
+containing claim entities and numeric or date qualifiers follow
+(precision is never relaxed for coverage, and a window that is both a
+conflict and a priority hit serves both), adjacent context is retained,
+then lexical fill.
 Selection is deterministic, caps stay fixed, the NLI direction and
 aggregation policy are reused from Phase 06, and missing scores stay
 unavailable. `compare_with_phase06` reports both selections on

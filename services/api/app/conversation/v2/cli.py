@@ -20,7 +20,8 @@ Options:
   --backup-destination PATH   owner-approved independent backup
                        destination (default: $VIGILANTE_V2_BACKUP_DEST)
   --run-id ID          the single-use run id for real stages
-  --cases PATH         authored v2 case file (freeze)
+  --calibration PATH   authored v2 calibration bundle (freeze)
+  --test PATH          authored v2 test bundle (freeze)
   --signoff PATH       human sign-off file (freeze)
   --labels PATH        human label file (import-labels)
 """
@@ -74,7 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=None)
     parser.add_argument("--backup-destination", type=Path, default=None)
     parser.add_argument("--run-id", default=None)
-    parser.add_argument("--cases", type=Path, default=None)
+    parser.add_argument("--calibration", type=Path, default=None)
+    parser.add_argument("--test", type=Path, default=None)
     parser.add_argument("--signoff", type=Path, default=None)
     parser.add_argument("--labels", type=Path, default=None)
     parser.add_argument("--scratch", type=Path, default=None)
@@ -90,17 +92,24 @@ def main(argv: list[str] | None = None) -> int:
             from app.conversation.v2.authoring import load_v2_cases
             from app.neural_ranking.settings import read_json
 
-            if args.run_id is None or args.cases is None or args.signoff is None:
+            if (
+                args.run_id is None
+                or args.calibration is None
+                or args.test is None
+                or args.signoff is None
+            ):
                 raise ConversationError(
-                    "freeze needs --run-id, --cases and --signoff (explicit stage "
-                    "selection and approved inputs)"
+                    "freeze needs --run-id, --calibration, --test and --signoff "
+                    "(explicit stage selection and approved inputs)"
                 )
-            cases = load_v2_cases(args.cases.expanduser())
+            calibration = load_v2_cases(args.calibration.expanduser())
+            test = load_v2_cases(args.test.expanduser())
             signoff = read_json(args.signoff.expanduser())
             run = pipeline.freeze(
                 root,
                 args.run_id,
-                cases,
+                calibration,
+                test,
                 signoff,
                 backup_destination=_backup_destination(args),
                 scratch=_scratch(args),

@@ -8,7 +8,11 @@ import pytest
 
 from app.conversation import ConversationError
 from app.conversation.v2 import cli, pipeline
-from app.conversation.v2.authoring import digests_for_signoff, synthetic_smoke_cases
+from app.conversation.v2.authoring import (
+    digests_for_signoff,
+    synthetic_calibration_cases,
+    synthetic_test_cases,
+)
 from app.conversation.v2.pipeline import AUTHORIZATION_ENVS, synthetic_manifest
 
 
@@ -18,6 +22,10 @@ def _signoff(cases: list[object]) -> dict[str, object]:
         "approved": True,
         **digests_for_signoff(cases),  # type: ignore[arg-type]
     }
+
+
+def _bundles() -> tuple[list[object], list[object]]:
+    return synthetic_calibration_cases(), synthetic_test_cases()
 
 
 @pytest.fixture
@@ -36,29 +44,31 @@ def workspace(tmp_path: Path) -> dict[str, Path]:
 
 
 def _freeze(workspace: dict[str, Path], run_id: str = "run-01") -> object:
-    cases = synthetic_smoke_cases()
+    calibration, test = _bundles()
     return pipeline.freeze(
         workspace["root"],
         run_id,
-        cases,
-        _signoff(cases),
+        calibration,  # type: ignore[arg-type]
+        test,  # type: ignore[arg-type]
+        _signoff(calibration + test),
         backup_destination=workspace["destination"],
         scratch=workspace["scratch"],
-        manifest=synthetic_manifest(run_id, cases),
+        manifest=synthetic_manifest(run_id, calibration, test),  # type: ignore[arg-type]
     )
 
 
 def test_stages_refuse_without_authorization(workspace: dict[str, Path]) -> None:
-    cases = synthetic_smoke_cases()
+    calibration, test = _bundles()
     with pytest.raises(ConversationError, match="not authorized"):
         pipeline.freeze(
             workspace["root"],
             "run-01",
-            cases,
-            _signoff(cases),
+            calibration,
+            test,
+            _signoff(calibration + test),
             backup_destination=workspace["destination"],
             scratch=workspace["scratch"],
-            manifest=synthetic_manifest("run-01", cases),
+            manifest=synthetic_manifest("run-01", calibration, test),
         )
 
 
@@ -110,16 +120,19 @@ def test_real_runs_refuse_inference_in_stage_a(
     """A non-synthetic manifest cannot be frozen with the smoke set (the
     real minimum is 40 per label), and a manifest patched after the freeze
     refuses as tampering."""
-    cases = synthetic_smoke_cases()
+    calibration, test = _bundles()
     with pytest.raises(ConversationError, match="unbalanced"):
         pipeline.freeze(
             workspace["root"],
             "run-01",
-            cases,
-            _signoff(cases),
+            calibration,
+            test,
+            _signoff(calibration + test),
             backup_destination=workspace["destination"],
             scratch=workspace["scratch"],
-            manifest=pipeline.research_manifest("run-01", cases, _signoff(cases)),
+            manifest=pipeline.research_manifest(
+                "run-01", calibration, test, _signoff(calibration + test)
+            ),
         )
     # A frozen run's manifest patched to claim real status refuses.
     _freeze(workspace)
@@ -156,12 +169,12 @@ def test_label_import_validations(authorized: None, workspace: dict[str, Path]) 
         backup_destination=workspace["destination"],
         scratch=workspace["scratch"],
     )
-    cases = synthetic_smoke_cases()
+    _calibration, test = _bundles()
     valid = {
         "reviewer": "human-reviewer",
         "labels": [
             {"trace_id": f"trace-evaluation:{case.case_id}", "correct": case.label == "supported"}
-            for case in cases
+            for case in test
         ],
     }
     base = dict(
@@ -184,7 +197,7 @@ def test_label_import_validations(authorized: None, workspace: dict[str, Path]) 
         "reviewer": "r",
         "labels": [
             {"trace_id": f"trace-evaluation:{case.case_id}", "correct": True}
-            for case in cases + cases
+            for case in test + test
         ],
     }
     with pytest.raises(ConversationError, match="twice"):
@@ -196,7 +209,7 @@ def test_label_import_validations(authorized: None, workspace: dict[str, Path]) 
                 "reviewer": "r",
                 "labels": [
                     {"trace_id": f"trace-evaluation:{case.case_id}", "correct": "yes"}
-                    for case in cases
+                    for case in test
                 ],
             },
             **base,
@@ -209,6 +222,13 @@ def test_label_import_validations(authorized: None, workspace: dict[str, Path]) 
         pipeline.import_labels(labels={"labels": []}, **base)
     imported = pipeline.import_labels(labels=valid, **base)
     assert imported == {"reviewed": 9, "correct": 3}
+    # The labels cover the independent test bundle, not the calibration set.
+    assert all(
+        case.case_id.startswith("v2-smoke-")
+        and case.case_id.rsplit("-", 1)[0]
+        not in {"v2-smoke-harbor", "v2-smoke-lantern", "v2-smoke-relay"}
+        for case in test
+    )
 
 
 def test_zero_denominators_are_never_passes() -> None:
@@ -293,6 +313,10 @@ def test_rehearsal_covers_the_chain_and_every_failure_mode(tmp_path: Path) -> No
         "restore-failure",
         "unauthorized-freeze",
         "leakage",
+        "partition-overlap",
+        "removed-turn",
+        "changed-turn",
+        "swapped-receipt",
         "missing-labels",
         "unchecked-output",
         "interrupted-run-blocked",
@@ -301,6 +325,10 @@ def test_rehearsal_covers_the_chain_and_every_failure_mode(tmp_path: Path) -> No
     assert set(report["failures"]) == expected_failures
     for name, outcome in report["failures"].items():
         assert outcome["refused"] is True, name
+    # Corrections r01: the rehearsal restores the consumed snapshot from
+    # the backup mirror alone, and both independent bundles ran.
+    assert report["restore-from-backup"]["ok"] is True
+    assert report["evaluation"]["summary"]["case_count"] == 9
 
 
 def test_cli_smoke_exits_zero_and_reports() -> None:

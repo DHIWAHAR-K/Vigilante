@@ -12,6 +12,7 @@ failure mode the specification lists.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import platform
 import subprocess
@@ -31,14 +32,17 @@ from app.conversation.aggregation import (
     supported_recall,
 )
 from app.conversation.alignment import Window
-from app.conversation.v2 import V2_SUITE_VERSION
+from app.conversation.v2 import V2_SUITE_VERSION, backup
 from app.conversation.v2.authoring import (
     V2Case,
+    cases_from_document,
     check_disjoint,
+    check_partitions_disjoint,
     digests_for_signoff,
     exclusion_inventory,
     label_balances,
-    synthetic_smoke_cases,
+    synthetic_calibration_cases,
+    synthetic_test_cases,
     validate_freeze_readiness,
     verify_signoff,
 )
@@ -114,16 +118,22 @@ def _file_digest(path: Path) -> str:
     return file_sha256(path)
 
 
-def research_manifest(run_id: str, cases: list[V2Case], signoff: dict[str, Any]) -> dict[str, Any]:
+def research_manifest(
+    run_id: str,
+    calibration: list[V2Case],
+    test: list[V2Case],
+    signoff: dict[str, Any],
+) -> dict[str, Any]:
     """The immutable manifest for a real (non-synthetic) run."""
     facts = _repo_facts()
-    digests = digests_for_signoff(cases)
+    digests = digests_for_signoff(calibration + test)
     return {
         "run_id": run_id,
         "suite_version": V2_SUITE_VERSION,
-        "split": "calibration",
+        "split": "calibration+test",
         "inputs": [
-            {"name": "authored-cases", "sha256": _cases_digest(cases)},
+            {"name": "calibration-cases", "sha256": _cases_digest(calibration)},
+            {"name": "test-cases", "sha256": _cases_digest(test)},
             {"name": "signoff", "sha256": _document_digest(signoff)},
         ],
         "labels_sha256": digests["labels_sha256"],
@@ -144,14 +154,19 @@ def research_manifest(run_id: str, cases: list[V2Case], signoff: dict[str, Any])
     }
 
 
-def synthetic_manifest(run_id: str, cases: list[V2Case]) -> dict[str, Any]:
+def synthetic_manifest(
+    run_id: str, calibration: list[V2Case], test: list[V2Case]
+) -> dict[str, Any]:
     """The manifest for offline rehearsals; never a research claim."""
-    digests = digests_for_signoff(cases)
+    digests = digests_for_signoff(calibration + test)
     return {
         "run_id": run_id,
         "suite_version": V2_SUITE_VERSION,
-        "split": "calibration",
-        "inputs": [{"name": "synthetic-smoke-cases", "sha256": _cases_digest(cases)}],
+        "split": "calibration+test",
+        "inputs": [
+            {"name": "synthetic-calibration-cases", "sha256": _cases_digest(calibration)},
+            {"name": "synthetic-test-cases", "sha256": _cases_digest(test)},
+        ],
         "labels_sha256": digests["labels_sha256"],
         "code_revision": SYNTHETIC_REVISION,
         "generator_revision": SYNTHETIC_REVISION,
@@ -188,10 +203,36 @@ def _document_digest(document: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_json(document).encode("utf-8")).hexdigest()
 
 
+def _bundle_bytes(split: str, cases: list[V2Case]) -> bytes:
+    """The canonical serialized form of one authored bundle."""
+    document = {
+        "version": V2_SUITE_VERSION,
+        "split": split,
+        "cases": [
+            {
+                "id": case.case_id,
+                "family": case.family,
+                "label": case.label,
+                "category": case.category,
+                "claim": case.claim,
+                "passage": case.passage,
+                "rationale": case.rationale,
+                "evidence_start": case.evidence_start,
+                "evidence_end": case.evidence_end,
+                "mandatory_wrong_date": case.mandatory_wrong_date,
+                "mandatory_negation": case.mandatory_negation,
+            }
+            for case in cases
+        ],
+    }
+    return (canonical_json(document) + "\n").encode("utf-8")
+
+
 def freeze(
     root: Path,
     run_id: str,
-    cases: list[V2Case],
+    calibration: list[V2Case],
+    test: list[V2Case],
     signoff: dict[str, Any],
     *,
     backup_destination: Path,
@@ -200,27 +241,46 @@ def freeze(
 ) -> ResearchRun:
     """Reserve a run, freeze the authored material and back it up.
 
-    Requires stage authorization, disjoint cases, freeze readiness and a
-    matching human sign-off; fails closed on every mismatch.
+    Requires stage authorization, disjoint and independent calibration
+    and test bundles, freeze readiness and a matching human sign-off;
+    fails closed on every mismatch. The canonical inputs and sign-off
+    are snapshotted privately inside the run so the backup protects the
+    data the stages actually consume (corrections r01, finding 2).
     """
     require_authorization("freeze")
-    check_disjoint(cases, exclusion_inventory())
-    document = manifest if manifest is not None else research_manifest(run_id, cases, signoff)
+    inventory = exclusion_inventory()
+    check_disjoint(calibration, inventory)
+    check_disjoint(test, inventory)
+    check_partitions_disjoint(calibration, test)
+    document = (
+        manifest if manifest is not None else research_manifest(run_id, calibration, test, signoff)
+    )
     if document.get("run_id") != run_id:
         raise ConversationError("the manifest names a different run id")
     minimum = SYNTHETIC_MINIMUM_PER_LABEL if document.get("synthetic") else REAL_MINIMUM_PER_LABEL
-    validate_freeze_readiness(cases, minimum_per_label=minimum)
-    reviewer = verify_signoff(signoff, cases)
+    validate_freeze_readiness(calibration, minimum_per_label=minimum)
+    validate_freeze_readiness(test, minimum_per_label=minimum)
+    reviewer = verify_signoff(signoff, calibration + test)
     run = ResearchRun.create(root, run_id, document)
     run.reserve_stage("freeze")
+    snapshot = run.write_snapshot(
+        "frozen",
+        {
+            "calibration.json": _bundle_bytes("calibration", calibration),
+            "test.json": _bundle_bytes("test", test),
+            "signoff.json": (canonical_json(signoff) + "\n").encode("utf-8"),
+        },
+    )
     run.complete_stage(
         "freeze",
         {
             "reviewer": reviewer,
-            "case_count": len(cases),
-            "cases_sha256": _cases_digest(cases),
+            "calibration_case_count": len(calibration),
+            "test_case_count": len(test),
+            "cases_sha256": _cases_digest(calibration + test),
             "signoff_sha256": _document_digest(signoff),
-            "labels": label_balances(cases),
+            "labels": label_balances(calibration + test),
+            "snapshot": snapshot,
         },
     )
     receipt = backup_and_verify(run.path, backup_destination / run_id, scratch / run_id)
@@ -228,21 +288,37 @@ def freeze(
     return run
 
 
-def _load_cases_for_run(run: ResearchRun) -> list[V2Case]:
-    """Synthetic runs re-derive their cases and verify the digest."""
+def _load_cases_for_run(run: ResearchRun, stage: str) -> list[V2Case]:
+    """Load the bundle one stage consumes, from the verified snapshot.
+
+    Corrections r01: calibration reads the calibration bundle and
+    evaluation reads the independent test bundle; both are verified
+    against the digests frozen at the freeze stage before use, so the
+    stages consume exactly what was backed up.
+    """
     manifest = run.manifest()
     if not manifest.get("synthetic"):
         raise ConversationError(
             "real calibration and evaluation require Stage B approval of exact "
             "model revisions; real inference is not authorized in Stage A"
         )
-    cases = synthetic_smoke_cases()
+    record = run.require_stage("freeze")
+    snapshot: dict[str, str] = record["snapshot"]
+    run.verify_snapshot("frozen", snapshot)
+    bundle_name = "calibration" if stage == "calibration" else "test"
     expected = next(
-        (item["sha256"] for item in manifest["inputs"] if item["name"] == "synthetic-smoke-cases"),
+        (
+            item["sha256"]
+            for item in manifest["inputs"]
+            if item["name"].endswith(f"{bundle_name}-cases")
+        ),
         None,
     )
-    if expected != _cases_digest(cases):
-        raise ConversationError("the synthetic cases drifted from the frozen manifest")
+    payload = run.snapshot_bytes("frozen", f"{bundle_name}.json")
+    document = json.loads(payload)
+    cases = cases_from_document(document, f"run snapshot {bundle_name}")
+    if expected is not None and _cases_digest(cases) != expected:
+        raise ConversationError("the frozen cases drifted from the manifest")
     return cases
 
 
@@ -297,7 +373,7 @@ def calibrate(
     run = ResearchRun.open(root, run_id)
     run.require_stage("freeze")
     require_receipt(run, "freeze")
-    cases = _load_cases_for_run(run)
+    cases = _load_cases_for_run(run, "calibration")
     run.reserve_stage("calibration")
     decisions = _decide(cases, _phase06_policy(), fault_ids or set(), candidate=True)
     rows = [
@@ -360,7 +436,7 @@ def evaluate(
     run = ResearchRun.open(root, run_id)
     run.require_stage("calibration")
     require_receipt(run, "calibration")
-    cases = _load_cases_for_run(run)
+    cases = _load_cases_for_run(run, "evaluation")
     run.reserve_stage("evaluation")
     faults = fault_ids or set()
     paired: list[dict[str, Any]] = []
@@ -398,7 +474,18 @@ def evaluate(
         )
     report = _paired_report(paired)
     run.write_summary("evaluation", report["summary"])
-    run.complete_stage("evaluation", report["stage_record"])
+    # Corrections r01, finding 2: the export must cover exactly these
+    # turns; anything removed or changed afterwards refuses.
+    evaluation_turn_ids = sorted(f"evaluation:{case.case_id}" for case in cases)
+    turns_digest = hashlib.sha256((run.raw_path / "turns.ndjson").read_bytes()).hexdigest()
+    run.complete_stage(
+        "evaluation",
+        {
+            **report["stage_record"],
+            "evaluation_turn_ids": evaluation_turn_ids,
+            "turns_sha256": turns_digest,
+        },
+    )
     receipt = backup_and_verify(
         run.path, backup_destination / f"{run_id}-evaluation", scratch / f"{run_id}-evaluation"
     )
@@ -477,12 +564,26 @@ def export_traces(
     """
     require_authorization("trace-export")
     run = ResearchRun.open(root, run_id)
-    run.require_stage("evaluation")
+    evaluation = run.require_stage("evaluation")
     require_receipt(run, "evaluation")
-    run.reserve_stage("trace-export")
+    # Corrections r01, finding 2: the turns must be exactly the ones the
+    # evaluation stage froze; removed or changed rows refuse before any
+    # downstream write.
+    turns_path = run.raw_path / "turns.ndjson"
+    current_digest = hashlib.sha256(turns_path.read_bytes()).hexdigest()
+    if current_digest != evaluation.get("turns_sha256"):
+        raise ConversationError(
+            "the evaluation turns changed after the evaluation stage; export blocked"
+        )
     turns = [turn for turn in run.read_turns() if turn.get("stage") == "evaluation"]
+    current_ids = sorted(turn["turn_id"] for turn in turns)
+    if current_ids != evaluation.get("evaluation_turn_ids"):
+        raise ConversationError(
+            "the evaluation turns do not match the frozen expectations; export blocked"
+        )
     if not turns:
         raise ConversationError("no evaluation turns to export")
+    run.reserve_stage("trace-export")
     seen: set[str] = set()
     traces: list[dict[str, Any]] = []
     for turn in turns:
@@ -648,7 +749,9 @@ def run_rehearsal(base: Path | None = None) -> dict[str, Any]:
     root = temporary / "runs"
     destination = temporary / "backups"
     scratch = temporary / "scratch"
-    cases = synthetic_smoke_cases()
+    calibration = synthetic_calibration_cases()
+    test = synthetic_test_cases()
+    cases = calibration + test
     signoff = {
         "reviewer": "synthetic-rehearsal-owner",
         "approved": True,
@@ -663,18 +766,19 @@ def run_rehearsal(base: Path | None = None) -> dict[str, Any]:
         run = freeze(
             root,
             "rehearsal-01",
-            cases,
+            calibration,
+            test,
             signoff,
             backup_destination=destination,
             scratch=scratch,
-            manifest=synthetic_manifest("rehearsal-01", cases),
+            manifest=synthetic_manifest("rehearsal-01", calibration, test),
         )
         results["freeze"] = {"ok": True, "run": str(run.path)}
-        calibration = calibrate(
+        calibration_report = calibrate(
             root, "rehearsal-01", backup_destination=destination, scratch=scratch
         )
-        results["calibration"] = {"ok": True, "counts": calibration["counts"]}
-        fault_ids = {"v2-smoke-relay-3"}
+        results["calibration"] = {"ok": True, "counts": calibration_report["counts"]}
+        fault_ids = {"v2-smoke-bridge-3"}
         report = evaluate(
             root,
             "rehearsal-01",
@@ -701,7 +805,7 @@ def run_rehearsal(base: Path | None = None) -> dict[str, Any]:
         results["trace-export"] = {"ok": True, **exported}
         # Session isolation holds on the exported material: every family
         # owns its own session, and no session spans two families.
-        families = {case.case_id.rsplit("-", 1)[0] for case in cases}
+        families = {case.case_id.rsplit("-", 1)[0] for case in test}
         if len(exported["sessions"]) != len(families):
             raise ConversationError("session isolation does not hold on the traces")
         results["session-isolation"] = True
@@ -713,13 +817,23 @@ def run_rehearsal(base: Path | None = None) -> dict[str, Any]:
                     "correct": case.label == "supported",
                     "adjudicated": case.mandatory,
                 }
-                for case in cases
+                for case in test
             ],
         }
         imported = import_labels(
             root, "rehearsal-01", labels, backup_destination=destination, scratch=scratch
         )
         results["label-import"] = {"ok": True, **imported}
+        # Corrections r01, finding 2: the backup mirror alone restores the
+        # consumed snapshot into empty scratch, verified by digest.
+        restore_scratch = temporary / "restore-scratch" / "rehearsal-01"
+        backup.restore(destination / "rehearsal-01", restore_scratch)
+        snapshot = run.require_stage("freeze")["snapshot"]
+        for file_name, digest in snapshot.items():
+            restored = restore_scratch / "inputs" / "frozen" / file_name
+            if hashlib.sha256(restored.read_bytes()).hexdigest() != digest:
+                raise ConversationError("the restored snapshot does not match the freeze")
+        results["restore-from-backup"] = {"ok": True, "files": len(snapshot)}
     finally:
         for variable, value in saved.items():
             if value is None:
@@ -727,12 +841,12 @@ def run_rehearsal(base: Path | None = None) -> dict[str, Any]:
             else:
                 os.environ[variable] = value
 
-    results["failures"] = _negative_rehearsals(temporary, cases, signoff)
+    results["failures"] = _negative_rehearsals(temporary, calibration, test, signoff)
     return results
 
 
 def _negative_rehearsals(
-    temporary: Path, cases: list[V2Case], signoff: dict[str, Any]
+    temporary: Path, calibration: list[V2Case], test: list[V2Case], signoff: dict[str, Any]
 ) -> dict[str, Any]:
     """Every failure mode refuses; each refusal is recorded, not raised."""
     failures: dict[str, Any] = {}
@@ -754,15 +868,16 @@ def _negative_rehearsals(
         else:
             os.environ[name] = value
 
-    saved_freeze = os.environ.get(AUTHORIZATION_ENVS["freeze"])
-    saved_labels = os.environ.get(AUTHORIZATION_ENVS["label-import"])
+    saved_stage_envs = {
+        name: os.environ.get(variable) for name, variable in AUTHORIZATION_ENVS.items()
+    }
     os.environ[AUTHORIZATION_ENVS["freeze"]] = "1"
     try:
         # Duplicate run id.
         refuses(
             "duplicate-run-id",
             lambda: ResearchRun.create(
-                root, "rehearsal-01", synthetic_manifest("rehearsal-01", cases)
+                root, "rehearsal-01", synthetic_manifest("rehearsal-01", calibration, test)
             ),
         )
         # Concurrent stage reservation on an already reserved stage.
@@ -791,24 +906,26 @@ def _negative_rehearsals(
             lambda: freeze(
                 root,
                 "unauthorized-02",
-                cases,
+                calibration,
+                test,
                 signoff,
                 backup_destination=destination,
                 scratch=scratch,
-                manifest=synthetic_manifest("unauthorized-02", cases),
+                manifest=synthetic_manifest("unauthorized-02", calibration, test),
             ),
         )
         restore_env(AUTHORIZATION_ENVS["freeze"], "1")
-        # Leakage: a case reusing v1 material refuses at the disjointness check.
+        # Leakage: a case reusing prior material refuses at the disjointness
+        # check (claims, questions, passages, families or IDs).
         inventory = exclusion_inventory()
         any_text = next(iter(inventory["texts"]))
         from dataclasses import replace
 
-        leaking = [cases[0], replace(cases[1], claim=any_text)]
+        leaking = [replace(calibration[0], claim=any_text), *calibration[1:]]
         leaking_signoff = {
             "reviewer": "synthetic-rehearsal-owner",
             "approved": True,
-            **digests_for_signoff(leaking),
+            **digests_for_signoff(leaking + test),
         }
         refuses(
             "leakage",
@@ -816,12 +933,86 @@ def _negative_rehearsals(
                 root,
                 "leaky-03",
                 leaking,
+                test,
                 leaking_signoff,
                 backup_destination=destination,
                 scratch=scratch,
-                manifest=synthetic_manifest("leaky-03", leaking),
+                manifest=synthetic_manifest("leaky-03", leaking, test),
             ),
         )
+        # Cross-partition reuse refuses: the test bundle reusing a
+        # calibration family never freezes.
+        shared = [replace(test[0], family=calibration[0].family), *test[1:]]
+        shared_signoff = {
+            "reviewer": "synthetic-rehearsal-owner",
+            "approved": True,
+            **digests_for_signoff(calibration + shared),
+        }
+        refuses(
+            "partition-overlap",
+            lambda: freeze(
+                root,
+                "shared-05",
+                calibration,
+                shared,
+                shared_signoff,
+                backup_destination=destination,
+                scratch=scratch,
+                manifest=synthetic_manifest("shared-05", calibration, shared),
+            ),
+        )
+        # Removed and changed evaluation turns refuse the export.
+        restore_env(AUTHORIZATION_ENVS["calibration"], "1")
+        restore_env(AUTHORIZATION_ENVS["evaluation"], "1")
+        tampered = freeze(
+            root,
+            "tamper-06",
+            calibration,
+            test,
+            signoff,
+            backup_destination=destination,
+            scratch=scratch,
+            manifest=synthetic_manifest("tamper-06", calibration, test),
+        )
+        calibrate(root, "tamper-06", backup_destination=destination, scratch=scratch)
+        evaluate(root, "tamper-06", backup_destination=destination, scratch=scratch)
+        turns_path = tampered.raw_path / "turns.ndjson"
+        original_turns = turns_path.read_text(encoding="utf-8")
+        removed_line = next(line for line in original_turns.splitlines() if '"evaluation:' in line)
+        turns_path.write_text(original_turns.replace(removed_line + "\n", ""), encoding="utf-8")
+        restore_env(AUTHORIZATION_ENVS["trace-export"], "1")
+        refuses(
+            "removed-turn",
+            lambda: export_traces(
+                root, "tamper-06", backup_destination=destination, scratch=scratch
+            ),
+        )
+        turns_path.write_text(
+            original_turns.replace('"stage":"evaluation"', '"stage":"evaluation "'),
+            encoding="utf-8",
+        )
+        refuses(
+            "changed-turn",
+            lambda: export_traces(
+                root, "tamper-06", backup_destination=destination, scratch=scratch
+            ),
+        )
+        turns_path.write_text(original_turns, encoding="utf-8")
+        # A receipt swapped from another run refuses.
+        swapped = json.loads(
+            (tampered.receipts_path / "evaluation.json").read_text(encoding="utf-8")
+        )
+        swapped["run_id"] = "rehearsal-01"
+        (tampered.receipts_path / "evaluation.json").write_text(
+            json.dumps(swapped), encoding="utf-8"
+        )
+        refuses(
+            "swapped-receipt",
+            lambda: export_traces(
+                root, "tamper-06", backup_destination=destination, scratch=scratch
+            ),
+        )
+        restore_env(AUTHORIZATION_ENVS["trace-export"], None)
         # Missing labels block conclusions.
         restore_env(AUTHORIZATION_ENVS["label-import"], "1")
         refuses(
@@ -834,24 +1025,24 @@ def _negative_rehearsals(
                 scratch=scratch,
             ),
         )
-        restore_env(AUTHORIZATION_ENVS["label-import"], saved_labels)
+        restore_env(AUTHORIZATION_ENVS["label-import"], saved_stage_envs["label-import"])
         # No unchecked output: private material refuses in summaries.
         refuses("unchecked-output", lambda: run.write_summary("bad", {"claim": "private text"}))
         # Interruption: a reserved-but-incomplete stage never replays.
         interrupted = ResearchRun.create(
-            root, "interrupted-04", synthetic_manifest("interrupted-04", cases)
+            root, "interrupted-04", synthetic_manifest("interrupted-04", calibration, test)
         )
         interrupted.reserve_stage("freeze")
         refuses("interrupted-run-blocked", lambda: interrupted.reserve_stage("freeze"))
         refuses(
             "interrupted-no-replay",
             lambda: ResearchRun.create(
-                root, "interrupted-04", synthetic_manifest("interrupted-04", cases)
+                root, "interrupted-04", synthetic_manifest("interrupted-04", calibration, test)
             ),
         )
     finally:
-        restore_env(AUTHORIZATION_ENVS["freeze"], saved_freeze)
-        restore_env(AUTHORIZATION_ENVS["label-import"], saved_labels)
+        for name, variable in AUTHORIZATION_ENVS.items():
+            restore_env(variable, saved_stage_envs[name])
     return failures
 
 

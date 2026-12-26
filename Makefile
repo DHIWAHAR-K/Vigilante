@@ -216,7 +216,8 @@ conversation-v2-preflight:
 ## valid backup receipt. Real inference is not authorized in Stage A, so
 ## calibration and evaluation accept synthetic rehearsal runs only.
 conversation-v2-freeze:
-	$(CONVERSATION_V2_RUN) freeze --run-id $(RUN_ID) --cases $(CASES) --signoff $(SIGNOFF)
+	$(CONVERSATION_V2_RUN) freeze --run-id $(RUN_ID) \
+	--calibration $(CALIBRATION) --test $(TEST) --signoff $(SIGNOFF)
 
 conversation-v2-calibrate:
 	$(CONVERSATION_V2_RUN) calibrate --run-id $(RUN_ID)

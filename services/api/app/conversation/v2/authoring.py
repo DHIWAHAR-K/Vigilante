@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from app.conversation import ConversationError
-from app.conversation.longcontext import LONGCONTEXT_DIR
+from app.conversation.longcontext import BENCHMARK_DIR, LONGCONTEXT_DIR
 from app.conversation.v2 import V2_SUITE_VERSION
 from app.neural_ranking.settings import read_json
 from app.retrieval.corpus import canonical_json
@@ -30,12 +30,15 @@ from app.verification.pairs import normalize
 from app.verification.settings import BENCHMARK_DIR as VERIFIER_BENCHMARK_DIR
 from app.verification.settings import FIXTURE_DIR as VERIFIER_FIXTURE_DIR
 
-# Every prior source new v2 cases must stay disjoint from.
+# Every prior source new v2 cases must stay disjoint from: the v1 pair
+# suites, the Phase 05 diagnostics and the frozen conversational turn
+# set with its questions (corrections r01, finding 1).
 EXCLUSION_SOURCES = (
     LONGCONTEXT_DIR / "calibration.json",
     LONGCONTEXT_DIR / "test.json",
     VERIFIER_FIXTURE_DIR / "probes.json",
     VERIFIER_BENCHMARK_DIR / "challenge.json",
+    BENCHMARK_DIR / "e2e" / "turns.json",
 )
 
 SIGNOFF_KEYS = (
@@ -97,18 +100,22 @@ AUTHORING_TEMPLATE: dict[str, Any] = {
 }
 
 
-def load_v2_cases(path: Path) -> list[V2Case]:
-    """Load and structurally validate one authored v2 case file."""
-    document = read_json(path)
+def cases_from_document(document: dict[str, Any], origin: str) -> list[V2Case]:
+    """Validate and parse one authored v2 case document."""
     if document.get("version") != V2_SUITE_VERSION:
-        raise ConversationError(f"{path} is not a v2 authoring file")
+        raise ConversationError(f"{origin} is not a v2 authoring file")
     entries = document.get("cases")
     if not isinstance(entries, list) or not entries:
-        raise ConversationError(f"{path} carries no cases")
+        raise ConversationError(f"{origin} carries no cases")
     cases = [parse_case(entry) for entry in entries]
     if len({case.case_id for case in cases}) != len(cases):
-        raise ConversationError(f"{path} has duplicate case IDs")
+        raise ConversationError(f"{origin} has duplicate case IDs")
     return cases
+
+
+def load_v2_cases(path: Path) -> list[V2Case]:
+    """Load and structurally validate one authored v2 case file."""
+    return cases_from_document(read_json(path), str(path))
 
 
 def parse_case(entry: dict[str, Any]) -> V2Case:
@@ -157,9 +164,14 @@ def exclusion_inventory(sources: Sequence[Path] = EXCLUSION_SOURCES) -> dict[str
         if not source.is_file():
             raise ConversationError(f"cannot establish disjointness: {source} is missing")
         document = read_json(source)
-        for entry in document["cases"]:
+        entries = document.get("cases")
+        if entries is None and "turns" in document:
+            entries = document["turns"]
+        if not isinstance(entries, list):
+            raise ConversationError(f"cannot establish disjointness: {source} is malformed")
+        for entry in entries:
             case_ids.add(entry["id"])
-            families.add(entry["family"])
+            families.add(entry.get("family", ""))
             if "claim" in entry:
                 texts.add(normalize(entry["claim"]))
                 questions.add(normalize(entry["claim"]))
@@ -167,11 +179,12 @@ def exclusion_inventory(sources: Sequence[Path] = EXCLUSION_SOURCES) -> dict[str
                 texts.add(normalize(entry["passage"]))
             if "question" in entry:
                 questions.add(normalize(entry["question"]))
+    families.discard("")
     return {"texts": texts, "families": families, "case_ids": case_ids, "questions": questions}
 
 
 def check_disjoint(cases: Sequence[V2Case], inventory: dict[str, set[str]]) -> None:
-    """Refuse any overlap with prior splits, families or questions."""
+    """Refuse any overlap with prior splits, families, questions or texts."""
     collisions: list[str] = []
     for case in cases:
         if case.case_id in inventory["case_ids"]:
@@ -180,10 +193,37 @@ def check_disjoint(cases: Sequence[V2Case], inventory: dict[str, set[str]]) -> N
             collisions.append(f"family:{case.family}")
         if normalize(case.claim) in inventory["texts"]:
             collisions.append(f"claim:{case.case_id}")
+        # Corrections r01, finding 1: claims equal to prior conversational
+        # turn questions are collisions too.
+        if normalize(case.claim) in inventory["questions"]:
+            collisions.append(f"question:{case.case_id}")
         if normalize(case.passage) in inventory["texts"]:
             collisions.append(f"passage:{case.case_id}")
     if collisions:
         raise ConversationError(f"v2 cases overlap prior material: {sorted(collisions)}")
+
+
+def check_partitions_disjoint(calibration: Sequence[V2Case], test: Sequence[V2Case]) -> None:
+    """Corrections r01, finding 1: the calibration and test partitions
+    never share IDs, families, claims or passages."""
+    collisions: list[str] = []
+    test_ids = {case.case_id for case in test}
+    test_families = {case.family for case in test}
+    test_claims = {normalize(case.claim) for case in test}
+    test_passages = {normalize(case.passage) for case in test}
+    for case in calibration:
+        if case.case_id in test_ids:
+            collisions.append(f"id:{case.case_id}")
+        if case.family in test_families:
+            collisions.append(f"family:{case.family}")
+        if normalize(case.claim) in test_claims:
+            collisions.append(f"claim:{case.case_id}")
+        if normalize(case.passage) in test_passages:
+            collisions.append(f"passage:{case.case_id}")
+    if len(test_ids) != len(test) or len(test_claims) != len(test):
+        collisions.append("duplicate-ids-or-claims-in-test")
+    if collisions:
+        raise ConversationError(f"calibration and test partitions overlap: {sorted(collisions)}")
 
 
 def label_balances(cases: Sequence[V2Case]) -> dict[str, int]:
@@ -241,12 +281,11 @@ def verify_signoff(signoff: dict[str, Any], cases: Sequence[V2Case]) -> str:
     return reviewer
 
 
-def synthetic_smoke_cases() -> list[V2Case]:
-    """Original fictional smoke fixtures for offline rehearsals only.
+def synthetic_calibration_cases() -> list[V2Case]:
+    """The synthetic calibration bundle (corrections r01, finding 1).
 
-    These carry no research claims: they exist so the pipeline, its
-    guards and its failure modes can be exercised without any real
-    material, and they stay disjoint from every prior suite.
+    Original fictional fixtures for offline rehearsals only: no research
+    claims, disjoint from every prior suite and from the test bundle.
     """
     harbor = (
         "The Meridian Wind Observatory commissioned its first coastal array in "
@@ -397,18 +436,184 @@ def synthetic_smoke_cases() -> list[V2Case]:
     ]
 
 
+def synthetic_test_cases() -> list[V2Case]:
+    """The synthetic test bundle (corrections r01, finding 1).
+
+    Separate families, IDs, passages and claims from the calibration
+    bundle; original fictional fixtures, disjoint from prior material.
+    """
+    clock = (
+        "The Maren clock tower was completed in 1887 with a mechanical "
+        "movement. The mechanism struck the hour bell 96 times during the "
+        "dedication ceremony. The tower keeper, Oskar Lindqvist, wound the "
+        "movement weekly. A later inspection found the escapement was not "
+        "replaced until 1921. The tower stopped in 1954."
+    )
+    garden = (
+        "The Solvei Botanical Garden opened its glass pavilion in 1932. The "
+        "pavilion housed 350 tropical species at its peak. The head gardener, "
+        "Marta Voss, introduced nightly watering in 1936. The garden records "
+        "do not mention any orchid collection. The pavilion was dismantled "
+        "in 1960."
+    )
+    bridge = (
+        "The Torvald road bridge opened in 1904 and carried two tram lines. "
+        "The bridge was repainted in 1948 using 3000 liters of paint. The "
+        "city engineer, Nils Halvorsen, signed the completion certificate. "
+        "The ledger does not record any toll collection before 1910. The "
+        "bridge closed to trams in 1951."
+    )
+    return [
+        parse_case(
+            {
+                "id": "v2-smoke-clock-1",
+                "family": "v2-smoke-clock",
+                "label": "supported",
+                "category": "quantity",
+                "claim": (
+                    "The Maren clock tower mechanism struck the hour bell "
+                    "96 times during the dedication ceremony."
+                ),
+                "passage": clock,
+                "rationale": "The passage states the strike count directly.",
+                "evidence_start": clock.index("The mechanism struck"),
+                "evidence_end": clock.index("during the dedication") + len("during the dedication"),
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-clock-2",
+                "family": "v2-smoke-clock",
+                "label": "contradicted",
+                "category": "changed_date",
+                "claim": "The Maren clock tower was completed in 1897.",
+                "passage": clock,
+                "rationale": "The passage fixes the completion year at 1887, not 1897.",
+                "evidence_start": clock.index("The Maren clock tower"),
+                "evidence_end": clock.index("in 1887") + len("in 1887"),
+                "mandatory_wrong_date": True,
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-clock-3",
+                "family": "v2-smoke-clock",
+                "label": "insufficient",
+                "category": "missing_fact",
+                "claim": "The Maren clock tower cost 40000 crowns to build.",
+                "passage": clock,
+                "rationale": "The passage never states a construction cost.",
+                "evidence_start": clock.index("The Maren clock tower"),
+                "evidence_end": clock.index("mechanical ") + len("mechanical "),
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-garden-1",
+                "family": "v2-smoke-garden",
+                "label": "supported",
+                "category": "quantity",
+                "claim": "The Solvei pavilion housed 350 tropical species at its peak.",
+                "passage": garden,
+                "rationale": "The passage states the species count directly.",
+                "evidence_start": garden.index("The pavilion housed"),
+                "evidence_end": garden.index("at its peak.") + len("at its peak."),
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-garden-2",
+                "family": "v2-smoke-garden",
+                "label": "contradicted",
+                "category": "wrong_subject",
+                "claim": "The Solvei glass pavilion housed 350 orchid species at its peak.",
+                "passage": garden,
+                "rationale": (
+                    "The passage says 350 tropical species and that the records "
+                    "do not mention any orchid collection."
+                ),
+                "evidence_start": garden.index("The garden records"),
+                "evidence_end": garden.index("orchid collection.") + len("orchid collection."),
+                "mandatory_negation": True,
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-garden-3",
+                "family": "v2-smoke-garden",
+                "label": "insufficient",
+                "category": "missing_fact",
+                "claim": "The Solvei garden charged admission from its opening day.",
+                "passage": garden,
+                "rationale": "The passage never mentions admission.",
+                "evidence_start": garden.index("The Solvei Botanical"),
+                "evidence_end": garden.index("in 1932.") + len("in 1932."),
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-bridge-1",
+                "family": "v2-smoke-bridge",
+                "label": "supported",
+                "category": "mixed_clause",
+                "claim": ("The Torvald road bridge opened in 1904 and carried two tram lines."),
+                "passage": bridge,
+                "rationale": "Both clauses are stated in the passage.",
+                "evidence_start": bridge.index("The Torvald road bridge"),
+                "evidence_end": bridge.index("two tram lines.") + len("two tram lines."),
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-bridge-2",
+                "family": "v2-smoke-bridge",
+                "label": "contradicted",
+                "category": "changed_date",
+                "claim": "The Torvald bridge was repainted in 1958 using 3000 liters of paint.",
+                "passage": bridge,
+                "rationale": "The passage fixes the repainting year at 1948, not 1958.",
+                "evidence_start": bridge.index("The bridge was repainted"),
+                "evidence_end": bridge.index("in 1948") + len("in 1948"),
+                "mandatory_wrong_date": True,
+            }
+        ),
+        parse_case(
+            {
+                "id": "v2-smoke-bridge-3",
+                "family": "v2-smoke-bridge",
+                "label": "insufficient",
+                "category": "missing_fact",
+                "claim": "The Torvald bridge used steel imported from Sheffield.",
+                "passage": bridge,
+                "rationale": "The passage never states the origin of the steel.",
+                "evidence_start": bridge.index("The Torvald road bridge"),
+                "evidence_end": bridge.index("tram lines.") + len("tram lines."),
+            }
+        ),
+    ]
+
+
+def synthetic_smoke_cases() -> list[V2Case]:
+    """Both synthetic bundles, calibration first; compatibility helper."""
+    return synthetic_calibration_cases() + synthetic_test_cases()
+
+
 __all__ = [
     "AUTHORING_TEMPLATE",
     "EXCLUSION_SOURCES",
     "SIGNOFF_KEYS",
     "V2Case",
+    "cases_from_document",
     "check_disjoint",
+    "check_partitions_disjoint",
     "digests_for_signoff",
     "exclusion_inventory",
     "label_balances",
     "load_v2_cases",
     "parse_case",
+    "synthetic_calibration_cases",
     "synthetic_smoke_cases",
+    "synthetic_test_cases",
     "validate_freeze_readiness",
     "verify_signoff",
 ]

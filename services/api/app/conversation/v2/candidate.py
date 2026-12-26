@@ -4,13 +4,14 @@ The candidate uses the existing bounded sentence windows unchanged —
 same alignment, same caps, same offsets — and only changes which windows
 are prioritized for verification:
 
-1. Windows containing claim entities (deterministic capitalized tokens
-   that are not the claim's first word) come first.
-2. Windows containing numeric or date qualifiers from the claim come
-   next; changed dates and quantities are the classic failure modes.
-3. Windows carrying conflict markers are reserved so the existing
-   contradiction veto can see them. Conflict reservation precedes
-   coverage: precision is never relaxed to gain coverage.
+1. The top-ranked window carrying a conflict marker reserves one slot
+   before anything else, so contradictory evidence can never be crowded
+   out of the cap (corrections r01, finding 3).
+2. Windows containing claim entities (deterministic capitalized tokens
+   that are not the claim's first word) and numeric or date qualifiers
+   follow; changed dates and quantities are the classic failure modes.
+   A window that is both a conflict and a priority hit serves both.
+3. Remaining conflict windows are added within the cap.
 4. Windows adjacent to an already selected window are retained as
    context.
 5. Remaining windows fill by lexical overlap.
@@ -190,17 +191,25 @@ def select_candidate_windows(
         selected.append(index)
         roles[index] = role
 
-    # 1. Priority: entity and qualifier windows, deterministically ranked.
+    # 1. Conflict reservation first (corrections r01, finding 3): the
+    #    top-ranked conflict window claims one slot before any benign hit
+    #    can fill the cap, so contradictory evidence can never be crowded
+    #    out. Overlapping hits are reused later: a window that is both a
+    #    conflict and a priority hit serves both purposes.
+    for index in order:
+        if features[index].conflict:
+            take(index, "conflict_veto")
+            break
+    # 2. Priority: entity and qualifier windows, deterministically ranked.
     for index in order:
         if features[index].entity_hits or features[index].qualifier_hits:
             take(index, "priority")
-    # 2. Conflict reservation: the veto must see contradictory evidence
-    #    before coverage is extended.
+    # 3. Remaining conflicts, within the cap.
     for index in order:
         if features[index].conflict:
             take(index, "conflict_veto")
 
-    # 3. Adjacent context around already selected windows.
+    # 4. Adjacent context around already selected windows.
     def chosen_spans() -> set[tuple[int, int]]:
         return {(windows[index].sentence_first, windows[index].sentence_last) for index in selected}
 
@@ -222,7 +231,7 @@ def select_candidate_windows(
                 changed = True
                 if len(selected) >= cap:
                     break
-    # 4. Fill by overlap, ties by sentence order.
+    # 5. Fill by overlap, ties by sentence order.
     for index in order:
         take(index, "fill")
 

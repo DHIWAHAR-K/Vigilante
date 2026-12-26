@@ -39,6 +39,7 @@ DEFAULT_RUN_ROOT = Path.home() / "Vigilante-research-artifacts"
 
 _RUN_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
+INPUTS_DIR = "inputs"
 MANIFEST_NAME = "manifest.json"
 STATE_NAME = "state.json"
 RAW_DIR = "raw"
@@ -326,6 +327,45 @@ class ResearchRun:
             document = _load_json_bytes(line.encode("utf-8"))
             records.append(document)
         return records
+
+    def write_snapshot(self, name: str, files: dict[str, bytes]) -> dict[str, str]:
+        """Privately snapshot canonical input files inside the run.
+
+        Corrections r01, finding 2: the run carries restorable copies of
+        the data its stages actually consume, written exclusively so a
+        snapshot never changes after the freeze.
+        """
+        if not re.match(r"^[a-z0-9][a-z0-9-]{0,63}$", name):
+            raise ConversationError("snapshot names are lowercase slugs")
+        directory = self._path / INPUTS_DIR / name
+        _ensure_real_dir(directory)
+        digests: dict[str, str] = {}
+        for file_name, payload in sorted(files.items()):
+            if "/" in file_name or not file_name.endswith(".json"):
+                raise ConversationError("snapshot file names are flat JSON names")
+            target = directory / file_name
+            try:
+                _exclusive_write(target, payload)
+            except FileExistsError:
+                raise ConversationError(
+                    f"snapshot {name}/{file_name} already exists; runs never replay"
+                ) from None
+            digests[file_name] = _digest(payload)
+        return digests
+
+    def verify_snapshot(self, name: str, digests: dict[str, str]) -> None:
+        """Fail closed when snapshotted inputs changed or went missing."""
+        directory = self._path / INPUTS_DIR / name
+        for file_name, expected in sorted(digests.items()):
+            target = directory / file_name
+            if target.is_symlink() or not target.is_file():
+                raise ConversationError(f"snapshot {name}/{file_name} is missing")
+            if _digest(target.read_bytes()) != expected:
+                raise ConversationError(f"snapshot {name}/{file_name} changed after the freeze")
+
+    def snapshot_bytes(self, name: str, file_name: str) -> bytes:
+        target = self._path / INPUTS_DIR / name / file_name
+        return self._read_bytes(target)
 
     def write_summary(self, name: str, document: dict[str, Any]) -> Path:
         """Write one redacted summary; private material refuses.
