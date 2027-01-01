@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "question": {
+    "question_id": "question-1",
+    "text": "\u001c"
+  },
+  "outcome": "answered",
+  "sources": [
+    {
+      "source_id": "source-1",
+      "snapshot_id": "snapshot-1",
+      "title": "Synthetic observatory notes",
+      "url": "https://example.org/observatory",
+      "text": "\ud83d\udd2c Synthetic observatory notes. The dome is blue. The gate is closed."
+    }
+  ],
+  "passages": [
+    {
+      "passage_id": "passage-1",
+      "source_id": "source-1",
+      "start": 31,
+      "end": 48,
+      "retrieval_score": 0.9
+    },
+    {
+      "passage_id": "passage-2",
+      "source_id": "source-1",
+      "start": 49,
+      "end": 68,
+      "retrieval_score": 0.7
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "claim-1",
+      "text": "The dome is blue and the gate is closed.",
+      "passage_ids": [
+        "passage-2",
+        "passage-1"
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "claim_id": "claim-1",
+      "passage_id": "passage-2",
+      "label": "supported",
+      "confidence": 1.0,
+      "model_version": "fixture-v1",
+      "evidence": {
+        "start": 49,
+        "end": 68
+      }
+    },
+    {
+      "claim_id": "claim-1",
+      "passage_id": "passage-1",
+      "label": "supported",
+      "confidence": 1.0,
+      "model_version": "fixture-v1",
+      "evidence": {
+        "start": 31,
+        "end": 48
+      }
+    }
+  ]
+}

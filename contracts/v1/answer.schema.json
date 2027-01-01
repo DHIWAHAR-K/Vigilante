@@ -1,0 +1,358 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "question": {
+      "$ref": "#/$defs/question"
+    },
+    "outcome": {
+      "enum": [
+        "answered",
+        "insufficient_evidence"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "passages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/passage"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verdict"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "question",
+    "outcome",
+    "sources",
+    "passages",
+    "claims",
+    "verdicts"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/contracts/v1/answer.schema.json",
+  "$defs": {
+    "question": {
+      "type": "object",
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "text": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        }
+      },
+      "required": [
+        "question_id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "title": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://example\\.org(?:/[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*)?(?![\\s\\S])"
+        },
+        "text": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        }
+      },
+      "required": [
+        "source_id",
+        "snapshot_id",
+        "title",
+        "url",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "passage": {
+      "type": "object",
+      "properties": {
+        "passage_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "source_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Nonnegative mathematical integer (including integral JSON floats), at most 9007199254740991; zero-based Unicode code-point offset."
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Nonnegative mathematical integer (including integral JSON floats), at most 9007199254740991; zero-based Unicode code-point offset."
+        },
+        "retrieval_score": {
+          "type": "number",
+          "minimum": -1.7976931348623157e308,
+          "maximum": 1.7976931348623157e308,
+          "description": "Finite number within the IEEE 754 binary64 range for numeric interoperability. JSON integers beyond the safe-integer range may lose precision in JavaScript; exact cross-runtime value preservation is required for shared fixtures, not every accepted score."
+        }
+      },
+      "required": [
+        "passage_id",
+        "source_id",
+        "start",
+        "end",
+        "retrieval_score"
+      ],
+      "additionalProperties": false
+    },
+    "claim": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "text": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "passage_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+            "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "claim_id",
+        "text",
+        "passage_ids"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Nonnegative mathematical integer (including integral JSON floats), at most 9007199254740991; zero-based Unicode code-point offset."
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Nonnegative mathematical integer (including integral JSON floats), at most 9007199254740991; zero-based Unicode code-point offset."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "verdict": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "passage_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+        },
+        "label": {
+          "enum": [
+            "supported",
+            "contradicted",
+            "insufficient",
+            "unchecked"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "model_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "claim_id",
+        "passage_id",
+        "label",
+        "confidence",
+        "model_version",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "unchecked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence": {
+                "type": "null"
+              },
+              "model_version": {
+                "type": "null"
+              },
+              "evidence": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence": {
+                "type": "number"
+              },
+              "model_version": {
+                "type": "string",
+                "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+                "description": "Must contain a character outside the shared whitespace set: U+0009\u2013000D, U+001C\u20130020, U+0085, U+00A0, U+1680, U+2000\u2013200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Surrounding whitespace is preserved."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "enum": [
+                  "supported",
+                  "contradicted"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidence"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "evidence": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "answered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claims": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "claims": {
+            "maxItems": 0
+          },
+          "verdicts": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}
