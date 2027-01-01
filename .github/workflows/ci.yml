@@ -1,0 +1,93 @@
+name: Repository hygiene
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check committed whitespace
+        run: git show --format= --check HEAD
+      - name: Check documentation and privacy exclusions
+        shell: python
+        run: |
+          import fnmatch
+          import pathlib
+          import re
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(['git', *args]).decode('utf-8')
+
+          required = (
+              '.gitignore', 'README.md', 'AGENTS.md', 'CONTRIBUTING.md',
+              '.github/pull_request_template.md', '.github/workflows/ci.yml',
+          )
+          tracked = git('ls-files', '-z').split('\0')[:-1]
+          unfinished = re.compile(
+              r'\{\{|\}\}|\b(?:TO' + r'DO|TB' + r'D|FIX' + r'ME|TB' + r'A|PLACE' + r'HOLDER)\b',
+              re.IGNORECASE,
+          )
+          for name in required:
+              path = pathlib.Path(name)
+              assert name in tracked, f'Required file is not tracked: {name}'
+              assert path.is_file() and not path.is_symlink(), f'Invalid file: {name}'
+              text = path.read_text(encoding='utf-8').strip()
+              assert text, f'Empty required file: {name}'
+              assert not unfinished.search(text), f'Unfinished starter: {name}'
+          rules = pathlib.Path('.gitignore').read_text().splitlines()
+          assert '# Private Clearcraft workspace\n/.clearcraft/' in '\n'.join(rules)
+          private_dirs = {
+              '.clearcraft', 'secrets', 'credentials', '.venv', 'venv', 'env',
+              '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache',
+              'node_modules', '.next', 'out', 'dist', 'build', 'coverage',
+              'data', 'datasets', 'indexes', 'indices', 'vector_store',
+              'checkpoints', 'models', 'training_outputs', 'outputs', 'runs',
+              'artifacts', 'wandb', 'mlruns', '.cache', '.vercel', '.turbo',
+              'htmlcov', '.idea', '.vscode',
+          }
+          private_patterns = (
+              '.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', '*.pyc',
+              '*.pyo', '*.parquet', '*.arrow', '*.faiss', '*.safetensors',
+              '*.ckpt', '*.pt', '*.pth', '*.onnx', '*.h5', '*.sqlite',
+              '*.sqlite3', '*.log', '*.tsbuildinfo', '.DS_Store', '._*',
+              'Thumbs.db', 'Desktop.ini', '.coverage', '.coverage.*',
+              'next-env.d.ts', '*.swp', '*.swo',
+          )
+          for name in tracked:
+              parts = pathlib.PurePosixPath(name).parts
+              assert not private_dirs.intersection(parts), f'Private/generated path tracked: {name}'
+              for part in parts:
+                  assert not part.endswith('.egg-info'), f'Generated path tracked: {name}'
+                  if part == '.env.example':
+                      continue
+                  assert not any(fnmatch.fnmatchcase(part, pattern) for pattern in private_patterns), (
+                      f'Sensitive/generated file tracked: {name}'
+                  )
+          probes = [
+              '.clearcraft/privacy-check', '.env', '.env.local', 'secrets/key',
+              'credentials/key', '.venv/bin/python', '__pycache__/module.pyc',
+              'node_modules/package/file', '.next/cache/file', 'build/file',
+              'datasets/sample', 'data/sample', 'indexes/sample', 'indices/sample',
+              'vector_store/sample', 'checkpoints/model', 'models/model',
+              'training_outputs/result', 'outputs/result', 'runs/result',
+              'artifacts/result', 'wandb/run', 'mlruns/run', 'weights.safetensors',
+              'weights.pt', 'index.faiss', 'sample.parquet', '.DS_Store',
+              'client.tsbuildinfo', 'next-env.d.ts',
+          ]
+          for name in probes:
+              result = subprocess.run(['git', 'check-ignore', '--no-index', '-q', name])
+              assert result.returncode == 0, f'Privacy exclusion ineffective: {name}'
+          example = subprocess.run(['git', 'check-ignore', '--no-index', '-q', '.env.example'])
+          assert example.returncode == 1, 'Non-secret example configuration must remain eligible'
+          print(f'Repository hygiene passed: {len(required)} required files, '
+                f'{len(tracked)} tracked files, {len(probes)} exclusion probes.')

@@ -1,0 +1,77 @@
+# Private Clearcraft workspace
+/.clearcraft/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+/secrets/
+/credentials/
+
+# Local environments and Python caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Frontend dependencies and generated builds
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.turbo/
+
+# Generated retrieval data and research artifacts
+/data/
+/datasets/
+/indexes/
+/indices/
+/vector_store/
+/checkpoints/
+/models/
+/training_outputs/
+/outputs/
+/runs/
+/artifacts/
+/wandb/
+/mlruns/
+.cache/
+*.parquet
+*.arrow
+*.faiss
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.h5
+*.sqlite
+*.sqlite3
+
+# Logs, editors and platform-specific files
+*.log
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
