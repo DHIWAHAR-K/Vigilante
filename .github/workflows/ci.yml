@@ -1,4 +1,4 @@
-name: Repository hygiene
+name: Repository checks
 
 on:
   push:
@@ -8,6 +8,33 @@ permissions:
   contents: read
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.5.24'
+      - name: Install locked dependencies
+        run: make setup
+      - name: Contract, cross-runtime, API and web tests
+        run: make test
+      - name: Formatting, lint and type checks
+        run: make check
+      - name: Production build
+        run: make build
+
   repository-hygiene:
     runs-on: ubuntu-latest
     steps:

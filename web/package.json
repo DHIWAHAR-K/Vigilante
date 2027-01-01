@@ -1,0 +1,39 @@
+{
+  "name": "vigilante-inspector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "test": "vitest run",
+    "test:contracts": "vitest run tests/contract.test.ts",
+    "test:web": "vitest run tests/inspector.test.tsx tests/route.test.ts",
+    "check": "eslint . && tsc --noEmit && prettier --check .",
+    "roundtrip": "tsx scripts/roundtrip.ts"
+  },
+  "dependencies": {
+    "ajv": "8.21.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "^28.0.0",
+    "prettier": "^3.8.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.0",
+    "vitest": "4.1.12"
+  }
+}

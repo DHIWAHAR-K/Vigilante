@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "question": {
+    "question_id": "question-1",
+    "text": "What color is the synthetic dome?"
+  },
+  "outcome": "insufficient_evidence",
+  "sources": [],
+  "passages": [],
+  "claims": [],
+  "verdicts": []
+}
